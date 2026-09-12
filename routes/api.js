@@ -1,0 +1,118 @@
+const express = require('express');
+const router = express.Router();
+
+// Users routes
+router.get('/users', (req, res) => {
+  res.json({ message: 'Get all users' });
+});
+
+router.post('/users', (req, res) => {
+  res.status(201).json({ message: 'Create user' });
+});
+
+router.get('/users/:id', (req, res) => {
+  res.json({ message: 'Get user by ID' });
+});
+
+router.put('/users/:id', (req, res) => {
+  res.json({ message: 'Update user' });
+});
+
+router.delete('/users/:id', (req, res) => {
+  res.json({ message: 'Delete user' });
+});
+
+// Health profiles routes
+router.get('/health-profiles', (req, res) => {
+  res.json({ message: 'Get all health profiles' });
+});
+
+router.post('/health-profiles', (req, res) => {
+  res.status(201).json({ message: 'Create health profile' });
+});
+
+router.get('/health-profiles/:id', (req, res) => {
+  res.json({ message: 'Get health profile by ID' });
+});
+
+// Weekly plans routes
+router.get('/weekly-plans', (req, res) => {
+  res.json({ message: 'Get all weekly plans' });
+});
+
+router.post('/weekly-plans', (req, res) => {
+  res.status(201).json({ message: 'Create weekly plan' });
+});
+
+router.get('/weekly-plans/:id', (req, res) => {
+  res.json({ message: 'Get weekly plan by ID' });
+});
+
+// Workout plans routes
+router.get('/workout-plans', (req, res) => {
+  res.json({ message: 'Get all workout plans' });
+});
+
+router.post('/workout-plans', (req, res) => {
+  res.status(201).json({ message: 'Create workout plan' });
+});
+
+router.get('/workout-plans/:id', (req, res) => {
+  res.json({ message: 'Get workout plan by ID' });
+});
+
+// Workout items routes
+router.get('/workout-items', (req, res) => {
+  res.json({ message: 'Get all workout items' });
+});
+
+router.post('/workout-items', (req, res) => {
+  res.status(201).json({ message: 'Create workout item' });
+});
+
+// Meal plans routes
+router.get('/meal-plans', (req, res) => {
+  res.json({ message: 'Get all meal plans' });
+});
+
+router.post('/meal-plans', (req, res) => {
+  res.status(201).json({ message: 'Create meal plan' });
+});
+
+// Meal items routes
+router.get('/meal-items', (req, res) => {
+  res.json({ message: 'Get all meal items' });
+});
+
+router.post('/meal-items', (req, res) => {
+  res.status(201).json({ message: 'Create meal item' });
+});
+
+// Daily logs routes
+router.get('/daily-logs', (req, res) => {
+  res.json({ message: 'Get all daily logs' });
+});
+
+router.post('/daily-logs', (req, res) => {
+  res.status(201).json({ message: 'Create daily log' });
+});
+
+// Daily workout logs routes
+router.get('/daily-workout-logs', (req, res) => {
+  res.json({ message: 'Get all daily workout logs' });
+});
+
+router.post('/daily-workout-logs', (req, res) => {
+  res.status(201).json({ message: 'Create daily workout log' });
+});
+
+// Daily meal logs routes
+router.get('/daily-meal-logs', (req, res) => {
+  res.json({ message: 'Get all daily meal logs' });
+});
+
+router.post('/daily-meal-logs', (req, res) => {
+  res.status(201).json({ message: 'Create daily meal log' });
+});
+
+module.exports = router;
