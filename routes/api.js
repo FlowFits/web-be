@@ -22,17 +22,83 @@ router.delete('/users/:id', (req, res) => {
   res.json({ message: 'Delete user' });
 });
 
-// Health profiles routes
-router.get('/health-profiles', (req, res) => {
-  res.json({ message: 'Get all health profiles' });
+// Health profile routes
+
+// GET health profile
+router.get('/health-profile', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Health profile berhasil diambil',
+    data: {
+      healthProfile: null,
+    },
+  });
 });
 
-router.post('/health-profiles', (req, res) => {
-  res.status(201).json({ message: 'Create health profile' });
+// POST health profile
+router.post('/health-profile', (req, res) => {
+  const {
+    currentWeight,
+    height,
+    goal,
+    injuries,
+    allergies,
+  } = req.body;
+
+  // Validation
+  if (!currentWeight || !height || !goal) {
+    return res.status(400).json({
+      status: 'fail',
+      message: 'currentWeight, height, dan goal wajib diisi',
+    });
+  }
+
+  res.status(201).json({
+    status: 'success',
+    message: 'Health profile berhasil dibuat',
+    data: {
+      healthProfile: {
+        currentWeight,
+        height,
+        goal,
+        injuries: injuries || [],
+        allergies: allergies || [],
+      },
+    },
+  });
 });
 
-router.get('/health-profiles/:id', (req, res) => {
-  res.json({ message: 'Get health profile by ID' });
+// PUT health profile
+router.put('/health-profile', (req, res) => {
+  const {
+    currentWeight,
+    height,
+    goal,
+    injuries,
+    allergies,
+  } = req.body;
+
+  // Validation
+  if (!currentWeight || !height || !goal) {
+    return res.status(400).json({
+      status: 'fail',
+      message: 'currentWeight, height, dan goal wajib diisi',
+    });
+  }
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Health profile berhasil diperbarui',
+    data: {
+      healthProfile: {
+        currentWeight,
+        height,
+        goal,
+        injuries: injuries || [],
+        allergies: allergies || [],
+      },
+    },
+  });
 });
 
 // Weekly plans routes
