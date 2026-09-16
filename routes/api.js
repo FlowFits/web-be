@@ -102,6 +102,7 @@ router.put('/health-profile', (req, res) => {
 });
 
 // Weekly plans routes
+
 router.get('/weekly-plans', (req, res) => {
   res.json({ message: 'Get all weekly plans' });
 });
@@ -114,7 +115,41 @@ router.get('/weekly-plans/:id', (req, res) => {
   res.json({ message: 'Get weekly plan by ID' });
 });
 
+// GET trainer clients
+router.get('/trainer/clients', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Get trainer clients',
+    data: {
+      clients: [],
+    },
+  });
+});
+
+// GET weekly plan detail
+router.get('/plans/weekly/:id', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Get weekly plan by ID',
+    data: {
+      weeklyPlan: null,
+    },
+  });
+});
+
+// PUT weekly plan override
+router.put('/plans/weekly/:id/override', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Weekly plan berhasil di-override',
+    data: {
+      weeklyPlan: req.body,
+    },
+  });
+});
+
 // Workout plans routes
+
 router.get('/workout-plans', (req, res) => {
   res.json({ message: 'Get all workout plans' });
 });
@@ -128,6 +163,7 @@ router.get('/workout-plans/:id', (req, res) => {
 });
 
 // Workout items routes
+
 router.get('/workout-items', (req, res) => {
   res.json({ message: 'Get all workout items' });
 });
@@ -137,6 +173,7 @@ router.post('/workout-items', (req, res) => {
 });
 
 // Meal plans routes
+
 router.get('/meal-plans', (req, res) => {
   res.json({ message: 'Get all meal plans' });
 });
@@ -146,6 +183,7 @@ router.post('/meal-plans', (req, res) => {
 });
 
 // Meal items routes
+
 router.get('/meal-items', (req, res) => {
   res.json({ message: 'Get all meal items' });
 });
@@ -155,6 +193,7 @@ router.post('/meal-items', (req, res) => {
 });
 
 // Daily logs routes
+
 router.get('/daily-logs', (req, res) => {
   res.json({ message: 'Get all daily logs' });
 });
@@ -164,6 +203,7 @@ router.post('/daily-logs', (req, res) => {
 });
 
 // Daily workout logs routes
+
 router.get('/daily-workout-logs', (req, res) => {
   res.json({ message: 'Get all daily workout logs' });
 });
@@ -173,6 +213,7 @@ router.post('/daily-workout-logs', (req, res) => {
 });
 
 // Daily meal logs routes
+
 router.get('/daily-meal-logs', (req, res) => {
   res.json({ message: 'Get all daily meal logs' });
 });
