@@ -148,6 +148,22 @@ router.put('/plans/weekly/:id/override', (req, res) => {
   });
 });
 
+// PATCH weekly plan approve
+router.patch('/plans/weekly/:id/approve', (req, res) => {
+  const { id } = req.params;
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Weekly plan berhasil di-approve',
+    data: {
+      weeklyPlan: {
+        id: id,
+        status: 'approved',
+      },
+    },
+  });
+});
+
 // Workout plans routes
 
 router.get('/workout-plans', (req, res) => {
