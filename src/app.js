@@ -16,12 +16,15 @@ app.use(cors);
 app.use('/api/', generalLimiter);
 
 // Health check route
-app.get('/health', (req, res) => {
+app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
 // Base API route
 app.use('/api/v1', require('../routes/api'));
+
+// Auth routes
+app.use('/api/v1/auth', require('../routes/auth'));
 
 // Unknown route handler - 404
 app.use((req, res, next) => {
