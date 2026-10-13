@@ -3,7 +3,8 @@ const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'flowfits-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .env.example)');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 class AuthService {
@@ -14,7 +15,7 @@ class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userRepository.create({ email, fullName, role });
+    const user = await userRepository.create({ email, fullName, role, passwordHash });
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },

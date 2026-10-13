@@ -24,6 +24,7 @@ CREATE TABLE users (
     id CHAR(36) FOR CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     full_name VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
     role user_role NOT NULL DEFAULT 'CLIENT',
     avatar_url TEXT,
     fcm_token TEXT,
