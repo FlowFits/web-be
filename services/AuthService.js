@@ -1,0 +1,59 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const userRepository = require('../repositories/UserRepository');
+const { ApiError } = require('../middleware/errorHandler');
+
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .env.example)');
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
+
+class AuthService {
+  async register({ email, password, fullName, role = 'CLIENT' }) {
+    const existing = await userRepository.findByEmail(email);
+    if (existing) {
+      throw new ApiError(400, 'Email sudah terdaftar');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await userRepository.create({ email, fullName, role, passwordHash });
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return { token, user: this.sanitizeUser(user) };
+  }
+
+  async login({ email, password }) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      throw new ApiError(401, 'Email atau password salah');
+    }
+
+    const passwordMatch = await bcrypt.compare(password, user.password_hash || '');
+    if (!passwordMatch) {
+      throw new ApiError(401, 'Email atau password salah');
+    }
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return { token, user: this.sanitizeUser(user) };
+  }
+
+  verifyToken(token) {
+    return jwt.verify(token, JWT_SECRET);
+  }
+
+  sanitizeUser(user) {
+    const { password_hash, fcm_token, ...safe } = user;
+    return safe;
+  }
+}
+
+module.exports = new AuthService();
