@@ -1,4 +1,4 @@
-const pool = require('../../src/config/database');
+const pool = require('../src/config/database');
 const { v4: uuidv4 } = require('uuid');
 
 class UserRepository {
@@ -12,11 +12,11 @@ class UserRepository {
     return rows[0] || null;
   }
 
-  async create({ email, fullName, role, avatarUrl = null, fcmToken = null }) {
+  async create({ email, fullName, role, passwordHash = null, avatarUrl = null, fcmToken = null }) {
     const id = uuidv4();
     await pool.execute(
-      'INSERT INTO users (id, email, full_name, role, avatar_url, fcm_token) VALUES (?, ?, ?, ?, ?, ?)',
-      [id, email, fullName, role, avatarUrl, fcmToken]
+      'INSERT INTO users (id, email, full_name, password_hash, role, avatar_url, fcm_token) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id, email, fullName, passwordHash, role, avatarUrl, fcmToken]
     );
     return this.findById(id);
   }

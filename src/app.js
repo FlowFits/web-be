@@ -1,16 +1,19 @@
-const express = require("express");
-const cors = require("../middleware/cors");
-const { loginLimiter, generalLimiter, harshLimiter } = require("../middleware/rateLimiter");
-const { errorHandler, ApiError } = require("../middleware/errorHandler");
-const { isTrainer, isClient, verifyRole } = require("../middleware/roleMiddleware");
+const express = require('express');
+const cors = require('../middleware/cors');
+const logger = require('../middleware/logger');
+const { generalLimiter } = require('../middleware/rateLimiter');
+const { errorHandler, ApiError } = require('../middleware/errorHandler');
 
 const app = express();
 
-// Parse JSON body
+// 1. CORS (izinkan origin frontend)
+app.use(cors);
+
+// 2. Parse JSON body
 app.use(express.json({ limit: '10kb' }));
 
-// CORS middleware
-app.use(cors);
+// 3. Logger request
+app.use(logger);
 
 // Rate limiting
 app.use('/api/', generalLimiter);
@@ -20,24 +23,24 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
-// Base API route
+// 4. Router
 app.use('/api/v1', require('../routes/api'));
-
-// Auth routes
 app.use('/api/v1/auth', require('../routes/auth'));
 
-// Unknown route handler - 404
+// 5. Handler 404 (JSON)
 app.use((req, res, next) => {
   next(new ApiError(404, `Route ${req.originalUrl} not found`));
 });
 
-// Custom error handler (should be placed after all other middleware)
+// 6. Error handler 4 parameter (paling akhir)
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
 
 module.exports = app;

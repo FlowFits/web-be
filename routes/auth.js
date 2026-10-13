@@ -1,143 +1,59 @@
 const express = require('express');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-
 const router = express.Router();
+const authService = require('../services/AuthService');
+const userService = require('../services/UserService');
+const { ApiError } = require('../middleware/errorHandler');
 
-// JWT secret sementara
-const JWT_SECRET = 'flowfits-secret-key';
-
-// Demo user sementara karena database belum terhubung
-const demoUser = {
-  id: 'demo-user-001',
-  email: 'demo@flowfits.com',
-  fullName: 'FlowFits Demo User',
-  role: 'CLIENT',
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
 };
 
-// Password demo: flowfits123
-const demoPasswordHash = bcrypt.hashSync('flowfits123', 10);
+const success = (res, message, data = null, statusCode = 200) =>
+  res.status(statusCode).json({ status: 'success', message, data });
+
+// Ambil token dari header Authorization: Bearer <token>
+const getBearerToken = (req) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) throw new ApiError(401, 'Token tidak ditemukan');
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') {
+    throw new ApiError(401, 'Format token tidak valid');
+  }
+  return parts[1];
+};
+
+// REGISTER
+router.post('/register', asyncHandler(async (req, res) => {
+  const { email, password, fullName, role } = req.body;
+  if (!email || !password || !fullName) {
+    throw new ApiError(400, 'email, password, dan fullName wajib diisi');
+  }
+  const result = await authService.register({ email, password, fullName, role });
+  success(res, 'Register berhasil', result, 201);
+}));
 
 // LOGIN
-router.post('/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    // Validasi input
-    if (!email || !password) {
-      return res.status(400).json({
-        status: 'fail',
-        message: 'Email dan password wajib diisi',
-      });
-    }
-
-    // Cek email
-    if (email !== demoUser.email) {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'Email atau password salah',
-      });
-    }
-
-    // Cek password
-    const passwordMatch = await bcrypt.compare(
-      password,
-      demoPasswordHash
-    );
-
-    if (!passwordMatch) {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'Email atau password salah',
-      });
-    }
-
-    // Buat JWT token
-    const token = jwt.sign(
-      {
-        id: demoUser.id,
-        email: demoUser.email,
-        role: demoUser.role,
-      },
-      JWT_SECRET,
-      {
-        expiresIn: '1d',
-      }
-    );
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'Login berhasil',
-      data: {
-        token,
-        user: demoUser,
-      },
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      status: 'error',
-      message: 'Terjadi kesalahan pada server',
-    });
+router.post('/login', asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    throw new ApiError(400, 'Email dan password wajib diisi');
   }
-});
+  const result = await authService.login({ email, password });
+  success(res, 'Login berhasil', result);
+}));
 
 // GET CURRENT USER
-router.get('/me', (req, res) => {
-  try {
-    const authHeader = req.headers.authorization;
-
-    // Cek token
-    if (!authHeader) {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'Token tidak ditemukan',
-      });
-    }
-
-    const parts = authHeader.split(' ');
-
-    // Cek format Bearer token
-    if (parts.length !== 2 || parts[0] !== 'Bearer') {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'Format token tidak valid',
-      });
-    }
-
-    const token = parts[1];
-
-    // Verifikasi token
-    const decoded = jwt.verify(token, JWT_SECRET);
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'User data berhasil diambil',
-      data: {
-        user: {
-          id: decoded.id,
-          email: decoded.email,
-          role: decoded.role,
-        },
-      },
-    });
-
-  } catch (error) {
-    return res.status(401).json({
-      status: 'fail',
-      message: 'Token tidak valid atau sudah expired',
-    });
-  }
-});
+router.get('/me', asyncHandler(async (req, res) => {
+  const token = getBearerToken(req);
+  const decoded = authService.verifyToken(token);
+  const user = await userService.getById(decoded.id);
+  success(res, 'User data berhasil diambil', { user });
+}));
 
 // LOGOUT
 router.post('/logout', (req, res) => {
-  return res.status(200).json({
-    status: 'success',
-    message: 'Logout berhasil',
-  });
+  success(res, 'Logout berhasil');
 });
 
 module.exports = router;

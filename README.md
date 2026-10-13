@@ -32,16 +32,24 @@ Sistem backend menggunakan arsitektur **CSR (Controller-Service-Repository)** mo
 
 ```text
 web-be/
-├── database/            # Skrip migrasi database, koneksi pool, skema Supabase
+├── database.sql          # Struktur tabel + data awal (MariaDB)
 ├── middleware/          # Express middleware
-│   ├── cors.js          # Cross-Origin Resource Sharing configuration
-│   ├── errorHandler.js  # Global API Error & Database exception handler
-│   ├── rateLimiter.js   # Proteksi serangan brute-force & abuse
+│   ├── cors.js          # Cross-Origin Sharing configuration
+│   ├── errorHandler.js  # Global API Error handler
+│   ├── logger.js        # Request logger
+│   ├── rateLimiter.js   # Proteksi brute-force & abuse
+│   ├── authMiddleware.js# Verifikasi JWT
 │   └── roleMiddleware.js# Otorisasi berbasis peran (Trainer vs Client)
 ├── models/              # Definisi model data & validasi entitas
+├── repositories/        # Query SQL per tabel
+├── services/            # Logika bisnis
 ├── routes/              # Routing RESTful API
-│   └── api.js           # Endpoint master seluruh modul
-├── src/                 # Controller, Service, dan integrasi Gemini API
+│   ├── api.js           # Endpoint master seluruh modul
+│   └── auth.js          # Register, login, me, logout
+├── src/
+│   ├── app.js           # Entry point (middleware, router, listen)
+│   └── config/database.js # Koneksi pool MySQL
+├── .env.example
 ├── package.json
 └── README.md
 ```
@@ -55,19 +63,40 @@ Seluruh endpoint mengembalikan format standar:
 
 | Modul | Endpoint | Metode | Deskripsi |
 |---|---|:---:|---|
-| **Users** | `/api/users` | `GET`, `POST` | Manajemen akun pengguna & registrasi |
-| | `/api/users/:id` | `GET`, `PUT`, `DELETE` | Detail profil, update info, dan penonaktifan |
-| **Health Profiles** | `/api/health-profiles` | `GET`, `POST` | Data onboarding (berat, tinggi, target, riwayat) |
-| | `/api/health-profiles/:id` | `GET` | Detail profil kesehatan klien |
-| **Weekly Plans** | `/api/weekly-plans` | `GET`, `POST` | Rencana mingguan hasil generate AI / PT |
-| | `/api/weekly-plans/:id` | `GET` | Detail rencana mingguan per periode |
-| **Workout Plans** | `/api/workout-plans` | `GET`, `POST` | Rencana latihan spesifik harian |
-| **Workout Items** | `/api/workout-items` | `GET`, `POST` | Gerakan spesifik (nama, set, reps, beban) |
-| **Meal Plans** | `/api/meal-plans` | `GET`, `POST` | Target kalori & pembagian porsi makan |
-| **Meal Items** | `/api/meal-items` | `GET`, `POST` | Rincian menu makanan rekomendasi |
-| **Daily Logs** | `/api/daily-logs` | `GET`, `POST` | Log harian (timbangan berat badan & steps) |
-| **Daily Workout Logs**| `/api/daily-workout-logs` | `GET`, `POST` | Checklist pelaksanaan gerakan latihan |
-| **Daily Meal Logs** | `/api/daily-meal-logs`| `GET`, `POST` | Checklist kepatuhan konsumsi makanan |
+| **Auth** | `/api/v1/auth/register` | `POST` | Registrasi (email, password, fullName, role) |
+| | `/api/v1/auth/login` | `POST` | Login, balik JWT + user |
+| | `/api/v1/auth/me` | `GET` | Data user dari token (Bearer) |
+| | `/api/v1/auth/logout` | `POST` | Logout |
+| **Users** | `/api/v1/users` | `GET`, `POST` | Daftar user & buat user |
+| | `/api/v1/users/:id` | `GET`, `PUT`, `DELETE` | Detail, update, hapus user |
+| **Health Profile** | `/api/v1/health-profile?userId=` | `GET`, `DELETE` | Ambil / hapus profil kesehatan |
+| | `/api/v1/health-profile` | `POST`, `PUT` | Buat / upsert profil (body: `userId` + data) |
+| **Weekly Plans** | `/api/v1/weekly-plans?clientId=\|trainerId=` | `GET` | Daftar rencana mingguan |
+| | `/api/v1/weekly-plans` | `POST` | Buat rencana mingguan |
+| | `/api/v1/weekly-plans/:id` | `GET`, `DELETE` | Detail / hapus rencana |
+| | `/api/v1/weekly-plans/:id/override` | `PUT` | Manual override oleh trainer |
+| | `/api/v1/weekly-plans/:id/approve` | `PATCH` | Approve rencana |
+| **Trainer Clients** | `/api/v1/trainer/clients?trainerId=` | `GET` | Daftar klien + statistik kepatuhan |
+| | `/api/v1/trainer/clients` | `POST` | Tambah relasi trainer-klien |
+| | `/api/v1/trainer/clients/:clientId?trainerId=` | `DELETE` | Hapus relasi |
+| **Workout Plans** | `/api/v1/workout-plans?weeklyPlanId=` | `GET`, `POST` | Rencana latihan harian |
+| | `/api/v1/workout-plans/:id` | `GET`, `DELETE` | Detail / hapus |
+| | `/api/v1/workout-plans/:id/items` | `PUT` | Ganti seluruh item latihan |
+| **Workout Items** | `/api/v1/workout-items?workoutPlanId=` | `GET`, `POST` | Gerakan (nama, set, reps, beban) |
+| | `/api/v1/workout-items/:id` | `GET`, `DELETE` | Detail / hapus gerakan |
+| **Meal Plans** | `/api/v1/meal-plans?weeklyPlanId=` | `GET`, `POST` | Target kalori & makro per hari |
+| | `/api/v1/meal-plans/:id` | `GET`, `DELETE` | Detail / hapus |
+| | `/api/v1/meal-plans/:id/items` | `PUT` | Ganti seluruh item makanan |
+| **Meal Items** | `/api/v1/meal-items?mealPlanId=` | `GET`, `POST` | Rincian menu makanan |
+| | `/api/v1/meal-items/:id` | `GET`, `DELETE` | Detail / hapus menu |
+| **Daily Logs** | `/api/v1/daily-logs?clientId=&date\|startDate\|days=` | `GET` | Log harian klien |
+| | `/api/v1/daily-logs` | `POST` | Upsert log harian |
+| | `/api/v1/daily-logs/workout` | `POST` | Checklist gerakan latihan |
+| | `/api/v1/daily-logs/meal` | `POST` | Checklist kepatuhan makan |
+| | `/api/v1/daily-logs/:id/workout-progress` | `GET` | Progress workout harian |
+| | `/api/v1/daily-logs/:id/meal-progress` | `GET` | Progress meal harian |
+| **Client Stats** | `/api/v1/clients/:clientId/stats?days=` | `GET` | Riwayat berat & langkah |
+| **Health Check** | `/api/health` | `GET` | Status server |
 
 ---
 
@@ -98,23 +127,27 @@ npm install
 
 # 3. Konfigurasi file environment
 cp .env.example .env
+# lalu isi JWT_SECRET (wajib, generate: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")
 
-# 4. Jalankan server dalam mode development
+# 4. Buat database & tabel (MySQL/MariaDB)
+mysql -u root -p < database.sql
+
+# 5. Jalankan server
 npm run dev
 # atau
-node src/index.js
+npm start
 ```
 
 ### Konfigurasi `.env`
 ```env
 PORT=5000
-NODE_ENV=development
-DATABASE_URL=postgresql://postgres:...@db.supabase.co:5432/postgres
-SUPABASE_URL=https://<project-id>.supabase.co
-SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...
-GEMINI_API_KEY=AIzaSy...
-JWT_SECRET=your_super_secret_jwt_key
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=fitness_app
+JWT_SECRET=<64+ karakter acak, wajib diisi>
+JWT_EXPIRES_IN=1d
 ```
 
 ---

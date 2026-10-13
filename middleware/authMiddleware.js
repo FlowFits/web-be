@@ -2,7 +2,8 @@ const jwt = require('jsonwebtoken');
 const { ApiError } = require('./errorHandler');
 const userRepository = require('../repositories/UserRepository');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'flowfits-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .env.example)');
 
 const authMiddleware = async (req, res, next) => {
   try {
