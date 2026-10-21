@@ -1,5 +1,5 @@
 const trainerClientRepository = require('../repositories/TrainerClientRepository');
-const dailyLogRepository = require('../repositories/DailyLogRepository');
+const dailyLogService = require('./DailyLogService');
 const { ApiError } = require('../middleware/errorHandler');
 
 class TrainerClientService {
@@ -7,7 +7,7 @@ class TrainerClientService {
     const clients = await trainerClientRepository.findByTrainerId(trainerId);
     const clientsWithStats = await Promise.all(
       clients.map(async (c) => {
-        const recentLogs = await dailyLogRepository.findRecentByClientId(c.client_id, 7);
+        const recentLogs = await dailyLogService.getRecentByClientId(c.client_id, 7);
         const completionRate = this.calcCompletionRate(recentLogs);
         return {
           ...c,

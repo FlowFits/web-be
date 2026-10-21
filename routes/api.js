@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { ApiError } = require('../middleware/errorHandler');
+const authMiddleware = require('../middleware/authMiddleware');
 
 const userService = require('../services/UserService');
 const authService = require('../services/AuthService');
@@ -20,6 +21,9 @@ const asyncHandler = (fn) => (req, res, next) => {
 
 const success = (res, message, data = null, statusCode = 200) =>
   res.status(statusCode).json({ status: 'success', message, data });
+
+// Semua route di bawah ini wajib token
+router.use(authMiddleware);
 
 // ============================================================
 // USERS
