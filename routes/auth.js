@@ -25,11 +25,12 @@ const getBearerToken = (req) => {
 
 // REGISTER
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role } = req.body;
+  const { email, password, fullName } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  const result = await authService.register({ email, password, fullName, role });
+  // Role tidak boleh dari body. Registrasi publik selalu CLIENT.
+  const result = await authService.register({ email, password, fullName });
   success(res, 'Register berhasil', result, 201);
 }));
 
