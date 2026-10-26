@@ -3,6 +3,9 @@ const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
 const mealPlanRepository = require('../repositories/MealPlanRepository');
 const mealItemRepository = require('../repositories/MealItemRepository');
+const workoutPlanService = require('./WorkoutPlanService');
+const mealPlanService = require('./MealPlanService');
+const { withTransaction } = require('../src/config/database');
 const { ApiError } = require('../middleware/errorHandler');
 
 class WeeklyPlanService {
@@ -29,7 +32,21 @@ class WeeklyPlanService {
   }
 
   async create(data) {
-    return weeklyPlanRepository.create(data);
+    const { workoutPlans = [], mealPlans = [], ...planData } = data;
+
+    return withTransaction(async () => {
+      const plan = await weeklyPlanRepository.create(planData);
+
+      for (const workoutPlan of workoutPlans) {
+        await workoutPlanService.create({ ...workoutPlan, weeklyPlanId: plan.id });
+      }
+
+      for (const mealPlan of mealPlans) {
+        await mealPlanService.create({ ...mealPlan, weeklyPlanId: plan.id });
+      }
+
+      return this.enrich(plan);
+    });
   }
 
   async approve(id, trainerId) {
@@ -52,22 +69,24 @@ class WeeklyPlanService {
   }
 
   async delete(id) {
-    const plan = await weeklyPlanRepository.findById(id);
-    if (!plan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
+    return withTransaction(async () => {
+      const plan = await weeklyPlanRepository.findById(id);
+      if (!plan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
 
-    const workoutPlans = await workoutPlanRepository.findByWeeklyPlanId(id);
-    for (const wp of workoutPlans) {
-      await workoutItemRepository.deleteByWorkoutPlanId(wp.id);
-    }
-    await workoutPlanRepository.deleteByWeeklyPlanId(id);
+      const workoutPlans = await workoutPlanRepository.findByWeeklyPlanId(id);
+      for (const wp of workoutPlans) {
+        await workoutItemRepository.deleteByWorkoutPlanId(wp.id);
+      }
+      await workoutPlanRepository.deleteByWeeklyPlanId(id);
 
-    const mealPlans = await mealPlanRepository.findByWeeklyPlanId(id);
-    for (const mp of mealPlans) {
-      await mealItemRepository.deleteByMealPlanId(mp.id);
-    }
-    await mealPlanRepository.deleteByWeeklyPlanId(id);
+      const mealPlans = await mealPlanRepository.findByWeeklyPlanId(id);
+      for (const mp of mealPlans) {
+        await mealItemRepository.deleteByMealPlanId(mp.id);
+      }
+      await mealPlanRepository.deleteByWeeklyPlanId(id);
 
-    await weeklyPlanRepository.delete(id);
+      await weeklyPlanRepository.delete(id);
+    });
   }
 
   async enrich(plan) {

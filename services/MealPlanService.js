@@ -1,5 +1,6 @@
 const mealPlanRepository = require('../repositories/MealPlanRepository');
 const mealItemRepository = require('../repositories/MealItemRepository');
+const { withTransaction } = require('../src/config/database');
 const { ApiError } = require('../middleware/errorHandler');
 
 const VALID_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -19,46 +20,53 @@ class MealPlanService {
 
   async create({ weeklyPlanId, day, targetCalories, targetProtein, targetCarbs, targetFats, items = [] }) {
     this.validate({ day, targetCalories, targetProtein, targetCarbs, targetFats });
-    const plan = await mealPlanRepository.create({ weeklyPlanId, day, targetCalories, targetProtein, targetCarbs, targetFats });
 
-    if (items.length > 0) {
-      const createdItems = await mealItemRepository.bulkCreate(
-        items.map(item => ({
-          mealPlanId: plan.id,
-          mealCategory: item.mealCategory,
-          foodName: item.foodName,
-          portionDescription: item.portionDescription,
-          calories: item.calories,
-        }))
-      );
-      return this.enrich({ ...plan, items: createdItems });
-    }
+    return withTransaction(async () => {
+      const plan = await mealPlanRepository.create({ weeklyPlanId, day, targetCalories, targetProtein, targetCarbs, targetFats });
 
-    return this.enrich(plan);
+      if (items.length > 0) {
+        const createdItems = await mealItemRepository.bulkCreate(
+          items.map(item => ({
+            mealPlanId: plan.id,
+            mealCategory: item.mealCategory,
+            foodName: item.foodName,
+            portionDescription: item.portionDescription,
+            calories: item.calories,
+          }))
+        );
+        return this.enrich({ ...plan, items: createdItems });
+      }
+
+      return this.enrich(plan);
+    });
   }
 
   async updateItems(mealPlanId, items) {
-    await mealItemRepository.deleteByMealPlanId(mealPlanId);
-    if (items.length > 0) {
-      await mealItemRepository.bulkCreate(
-        items.map(item => ({
-          mealPlanId,
-          mealCategory: item.mealCategory,
-          foodName: item.foodName,
-          portionDescription: item.portionDescription,
-          calories: item.calories,
-        }))
-      );
-    }
-    const plan = await mealPlanRepository.findById(mealPlanId);
-    return this.enrich(plan);
+    return withTransaction(async () => {
+      await mealItemRepository.deleteByMealPlanId(mealPlanId);
+      if (items.length > 0) {
+        await mealItemRepository.bulkCreate(
+          items.map(item => ({
+            mealPlanId,
+            mealCategory: item.mealCategory,
+            foodName: item.foodName,
+            portionDescription: item.portionDescription,
+            calories: item.calories,
+          }))
+        );
+      }
+      const plan = await mealPlanRepository.findById(mealPlanId);
+      return this.enrich(plan);
+    });
   }
 
   async delete(id) {
-    const plan = await mealPlanRepository.findById(id);
-    if (!plan) throw new ApiError(404, 'Meal plan tidak ditemukan');
-    await mealItemRepository.deleteByMealPlanId(id);
-    await mealPlanRepository.delete(id);
+    return withTransaction(async () => {
+      const plan = await mealPlanRepository.findById(id);
+      if (!plan) throw new ApiError(404, 'Meal plan tidak ditemukan');
+      await mealItemRepository.deleteByMealPlanId(id);
+      await mealPlanRepository.delete(id);
+    });
   }
 
   async enrich(plan) {
