@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
+const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -35,7 +36,7 @@ router.post('/register', asyncHandler(async (req, res) => {
 }));
 
 // LOGIN
-router.post('/login', asyncHandler(async (req, res) => {
+router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     throw new ApiError(400, 'Email dan password wajib diisi');
