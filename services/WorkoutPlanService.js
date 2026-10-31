@@ -1,5 +1,6 @@
 const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
+const { withTransaction } = require('../src/config/database');
 const { ApiError } = require('../middleware/errorHandler');
 
 const VALID_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -18,50 +19,57 @@ class WorkoutPlanService {
 
   async create({ weeklyPlanId, day, title, items = [] }) {
     this.validateDay(day);
-    const plan = await workoutPlanRepository.create({ weeklyPlanId, day, title });
 
-    if (items.length > 0) {
-      const createdItems = await workoutItemRepository.bulkCreate(
-        items.map((item, idx) => ({
-          workoutPlanId: plan.id,
-          exerciseName: item.exerciseName,
-          sets: item.sets,
-          reps: item.reps,
-          recommendedWeight: item.recommendedWeight,
-          notes: item.notes,
-          orderIndex: idx,
-        }))
-      );
-      return this.enrich({ ...plan, items: createdItems });
-    }
+    return withTransaction(async () => {
+      const plan = await workoutPlanRepository.create({ weeklyPlanId, day, title });
 
-    return this.enrich(plan);
+      if (items.length > 0) {
+        const createdItems = await workoutItemRepository.bulkCreate(
+          items.map((item, idx) => ({
+            workoutPlanId: plan.id,
+            exerciseName: item.exerciseName,
+            sets: item.sets,
+            reps: item.reps,
+            recommendedWeight: item.recommendedWeight,
+            notes: item.notes,
+            orderIndex: idx,
+          }))
+        );
+        return this.enrich({ ...plan, items: createdItems });
+      }
+
+      return this.enrich(plan);
+    });
   }
 
   async updateItems(workoutPlanId, items) {
-    await workoutItemRepository.deleteByWorkoutPlanId(workoutPlanId);
-    if (items.length > 0) {
-      await workoutItemRepository.bulkCreate(
-        items.map((item, idx) => ({
-          workoutPlanId,
-          exerciseName: item.exerciseName,
-          sets: item.sets,
-          reps: item.reps,
-          recommendedWeight: item.recommendedWeight,
-          notes: item.notes,
-          orderIndex: idx,
-        }))
-      );
-    }
-    const plan = await workoutPlanRepository.findById(workoutPlanId);
-    return this.enrich(plan);
+    return withTransaction(async () => {
+      await workoutItemRepository.deleteByWorkoutPlanId(workoutPlanId);
+      if (items.length > 0) {
+        await workoutItemRepository.bulkCreate(
+          items.map((item, idx) => ({
+            workoutPlanId,
+            exerciseName: item.exerciseName,
+            sets: item.sets,
+            reps: item.reps,
+            recommendedWeight: item.recommendedWeight,
+            notes: item.notes,
+            orderIndex: idx,
+          }))
+        );
+      }
+      const plan = await workoutPlanRepository.findById(workoutPlanId);
+      return this.enrich(plan);
+    });
   }
 
   async delete(id) {
-    const plan = await workoutPlanRepository.findById(id);
-    if (!plan) throw new ApiError(404, 'Workout plan tidak ditemukan');
-    await workoutItemRepository.deleteByWorkoutPlanId(id);
-    await workoutPlanRepository.delete(id);
+    return withTransaction(async () => {
+      const plan = await workoutPlanRepository.findById(id);
+      if (!plan) throw new ApiError(404, 'Workout plan tidak ditemukan');
+      await workoutItemRepository.deleteByWorkoutPlanId(id);
+      await workoutPlanRepository.delete(id);
+    });
   }
 
   async enrich(plan) {

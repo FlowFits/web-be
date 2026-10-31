@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
+const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -25,16 +26,17 @@ const getBearerToken = (req) => {
 
 // REGISTER
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role } = req.body;
+  const { email, password, fullName } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  const result = await authService.register({ email, password, fullName, role });
+  // Role tidak boleh dari body. Registrasi publik selalu CLIENT.
+  const result = await authService.register({ email, password, fullName });
   success(res, 'Register berhasil', result, 201);
 }));
 
 // LOGIN
-router.post('/login', asyncHandler(async (req, res) => {
+router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     throw new ApiError(400, 'Email dan password wajib diisi');

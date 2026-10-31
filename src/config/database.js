@@ -1,4 +1,5 @@
 const mysql = require('mysql2/promise');
+const { AsyncLocalStorage } = require('node:async_hooks');
 require('dotenv').config();
 
 const pool = mysql.createPool({
@@ -13,4 +14,45 @@ const pool = mysql.createPool({
   charset: 'utf8mb4',
 });
 
-module.exports = pool;
+// Semua repository memakai `pool.execute`. Saat berada di dalam withTransaction,
+// proxy mengarahkan query ke connection transaksi yang sama.
+const transactionStorage = new AsyncLocalStorage();
+
+async function withTransaction(fn) {
+  const active = transactionStorage.getStore();
+  if (active) return fn(active);
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await transactionStorage.run(connection, () => fn(connection));
+    await connection.commit();
+    return result;
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      // rollback gagal; error asli tetap dilempar
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+function getExecutor() {
+  return transactionStorage.getStore() || pool;
+}
+
+const db = new Proxy(pool, {
+  get(target, prop) {
+    if (prop === 'withTransaction') return withTransaction;
+    if (prop === 'getExecutor') return getExecutor;
+
+    const holder = transactionStorage.getStore() || target;
+    const value = Reflect.get(holder, prop, holder);
+    return typeof value === 'function' ? value.bind(holder) : value;
+  },
+});
+
+module.exports = db;

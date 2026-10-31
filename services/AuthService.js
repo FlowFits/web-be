@@ -8,14 +8,15 @@ if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .en
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 class AuthService {
-  async register({ email, password, fullName, role = 'CLIENT' }) {
+  // Role tidak pernah diterima dari input. Registrasi selalu membuat CLIENT.
+  async register({ email, password, fullName }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userRepository.create({ email, fullName, role, passwordHash });
+    const user = await userRepository.create({ email, fullName, role: 'CLIENT', passwordHash });
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },

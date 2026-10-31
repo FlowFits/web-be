@@ -1,6 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const { ApiError } = require('../middleware/errorHandler');
+const authMiddleware = require('../middleware/authMiddleware');
+const { verifyRole } = require('../middleware/roleMiddleware');
+const {
+  assertClientAccess,
+  assertSelfOrTrainer,
+  assertWeeklyPlanIdAccess,
+  assertWorkoutPlanIdAccess,
+  assertMealPlanIdAccess,
+  assertDailyLogIdAccess,
+} = require('../middleware/accessControl');
 
 const userService = require('../services/UserService');
 const authService = require('../services/AuthService');
@@ -21,30 +31,38 @@ const asyncHandler = (fn) => (req, res, next) => {
 const success = (res, message, data = null, statusCode = 200) =>
   res.status(statusCode).json({ status: 'success', message, data });
 
+const trainerOnly = verifyRole('TRAINER');
+
+// Semua route di bawah ini wajib token. Otorisasi role dipasang per route.
+router.use(authMiddleware);
+
 // ============================================================
 // USERS
 // ============================================================
 
-router.get('/users', asyncHandler(async (req, res) => {
+router.get('/users', trainerOnly, asyncHandler(async (req, res) => {
   const users = await userService.getAll();
   success(res, 'Daftar user berhasil diambil', { users });
 }));
 
 router.get('/users/:id', asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
   const user = await userService.getById(req.params.id);
   success(res, 'User berhasil diambil', { user });
 }));
 
-router.post('/users', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role } = req.body;
+router.post('/users', trainerOnly, asyncHandler(async (req, res) => {
+  const { email, password, fullName } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  const result = await authService.register({ email, password, fullName, role });
+  // Role tidak boleh berasal dari body. Akun baru selalu CLIENT.
+  const result = await authService.register({ email, password, fullName });
   success(res, 'User berhasil dibuat', result, 201);
 }));
 
 router.put('/users/:id', asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
   const { fullName, avatarUrl, fcmToken } = req.body;
   if (!fullName && !avatarUrl && !fcmToken) {
     throw new ApiError(400, 'Minimal satu field (fullName, avatarUrl, fcmToken) harus diisi');
@@ -53,7 +71,10 @@ router.put('/users/:id', asyncHandler(async (req, res) => {
   success(res, 'User berhasil diperbarui', { user });
 }));
 
-router.delete('/users/:id', asyncHandler(async (req, res) => {
+router.delete('/users/:id', trainerOnly, asyncHandler(async (req, res) => {
+  if (req.params.id === req.user.id) {
+    throw new ApiError(400, 'Tidak dapat menghapus akun sendiri');
+  }
   await userService.delete(req.params.id);
   success(res, 'User berhasil dihapus');
 }));
@@ -65,6 +86,7 @@ router.delete('/users/:id', asyncHandler(async (req, res) => {
 router.get('/health-profile', asyncHandler(async (req, res) => {
   const { userId } = req.query;
   if (!userId) throw new ApiError(400, 'userId wajib diisi di query');
+  await assertClientAccess(req, userId);
   const healthProfile = await healthProfileService.getByUserId(userId);
   success(res, 'Health profile berhasil diambil', { healthProfile });
 }));
@@ -75,6 +97,7 @@ router.post('/health-profile', asyncHandler(async (req, res) => {
   if (!data.currentWeight || !data.height || !data.goal) {
     throw new ApiError(400, 'currentWeight, height, dan goal wajib diisi');
   }
+  await assertClientAccess(req, userId);
   const healthProfile = await healthProfileService.create(userId, data);
   success(res, 'Health profile berhasil dibuat', { healthProfile }, 201);
 }));
@@ -85,6 +108,7 @@ router.put('/health-profile', asyncHandler(async (req, res) => {
   if (!data.currentWeight || !data.height || !data.goal) {
     throw new ApiError(400, 'currentWeight, height, dan goal wajib diisi');
   }
+  await assertClientAccess(req, userId);
   const healthProfile = await healthProfileService.upsert(userId, data);
   success(res, 'Health profile berhasil diperbarui', { healthProfile });
 }));
@@ -92,6 +116,7 @@ router.put('/health-profile', asyncHandler(async (req, res) => {
 router.delete('/health-profile', asyncHandler(async (req, res) => {
   const { userId } = req.query;
   if (!userId) throw new ApiError(400, 'userId wajib diisi di query');
+  await assertClientAccess(req, userId);
   await healthProfileService.delete(userId);
   success(res, 'Health profile berhasil dihapus');
 }));
@@ -102,46 +127,70 @@ router.delete('/health-profile', asyncHandler(async (req, res) => {
 
 router.get('/weekly-plans', asyncHandler(async (req, res) => {
   const { clientId, trainerId } = req.query;
+
+  if (req.user.role === 'CLIENT') {
+    if (clientId && clientId !== req.user.id) {
+      throw new ApiError(403, 'Anda hanya boleh melihat plan milik sendiri');
+    }
+    const weeklyPlans = await weeklyPlanService.getByClientId(
+      req.user.id,
+      Number(req.query.limit) || 10
+    );
+    return success(res, 'Weekly plans berhasil diambil', { weeklyPlans });
+  }
+
+  if (trainerId && trainerId !== req.user.id) {
+    throw new ApiError(403, 'Anda hanya boleh melihat plan milik sendiri');
+  }
+
   if (clientId) {
-    const weeklyPlans = await weeklyPlanService.getByClientId(clientId, Number(req.query.limit) || 10);
+    await assertClientAccess(req, clientId);
+    const weeklyPlans = await weeklyPlanService.getByClientId(
+      clientId,
+      Number(req.query.limit) || 10
+    );
     return success(res, 'Weekly plans berhasil diambil', { weeklyPlans });
   }
-  if (trainerId) {
-    const weeklyPlans = await weeklyPlanService.getByTrainerId(trainerId);
-    return success(res, 'Weekly plans berhasil diambil', { weeklyPlans });
-  }
-  throw new ApiError(400, 'clientId atau trainerId wajib diisi di query');
+
+  const weeklyPlans = await weeklyPlanService.getByTrainerId(req.user.id);
+  return success(res, 'Weekly plans berhasil diambil', { weeklyPlans });
 }));
 
-router.post('/weekly-plans', asyncHandler(async (req, res) => {
+router.post('/weekly-plans', trainerOnly, asyncHandler(async (req, res) => {
   const { clientId, weekNumber, startDate, endDate } = req.body;
   if (!clientId || !weekNumber || !startDate || !endDate) {
     throw new ApiError(400, 'clientId, weekNumber, startDate, dan endDate wajib diisi');
   }
-  const weeklyPlan = await weeklyPlanService.create(req.body);
+  await assertClientAccess(req, clientId);
+  const weeklyPlan = await weeklyPlanService.create({
+    ...req.body,
+    clientId,
+    trainerId: req.user.id,
+  });
   success(res, 'Weekly plan berhasil dibuat', { weeklyPlan }, 201);
 }));
 
 router.get('/weekly-plans/:id', asyncHandler(async (req, res) => {
   const weeklyPlan = await weeklyPlanService.getById(req.params.id);
+  await assertClientAccess(req, weeklyPlan.client_id);
   success(res, 'Weekly plan berhasil diambil', { weeklyPlan });
 }));
 
-router.put('/weekly-plans/:id/override', asyncHandler(async (req, res) => {
+router.put('/weekly-plans/:id/override', trainerOnly, asyncHandler(async (req, res) => {
   const { trainerId, ...updates } = req.body;
-  if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi');
-  const weeklyPlan = await weeklyPlanService.override(req.params.id, trainerId, updates);
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const weeklyPlan = await weeklyPlanService.override(req.params.id, req.user.id, updates);
   success(res, 'Weekly plan berhasil di-override', { weeklyPlan });
 }));
 
-router.patch('/weekly-plans/:id/approve', asyncHandler(async (req, res) => {
-  const { trainerId } = req.body;
-  if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi');
-  const weeklyPlan = await weeklyPlanService.approve(req.params.id, trainerId);
+router.patch('/weekly-plans/:id/approve', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const weeklyPlan = await weeklyPlanService.approve(req.params.id, req.user.id);
   success(res, 'Weekly plan berhasil di-approve', { weeklyPlan });
 }));
 
-router.delete('/weekly-plans/:id', asyncHandler(async (req, res) => {
+router.delete('/weekly-plans/:id', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
   await weeklyPlanService.delete(req.params.id);
   success(res, 'Weekly plan berhasil dihapus');
 }));
@@ -150,24 +199,20 @@ router.delete('/weekly-plans/:id', asyncHandler(async (req, res) => {
 // TRAINER CLIENTS
 // ============================================================
 
-router.get('/trainer/clients', asyncHandler(async (req, res) => {
-  const { trainerId } = req.query;
-  if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi di query');
-  const clients = await trainerClientService.getTrainerClients(trainerId);
+router.get('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
+  const clients = await trainerClientService.getTrainerClients(req.user.id);
   success(res, 'Daftar klien trainer berhasil diambil', { clients });
 }));
 
-router.post('/trainer/clients', asyncHandler(async (req, res) => {
-  const { trainerId, clientId } = req.body;
-  if (!trainerId || !clientId) throw new ApiError(400, 'trainerId dan clientId wajib diisi');
-  const relation = await trainerClientService.addClient(trainerId, clientId);
+router.post('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
+  const { clientId } = req.body;
+  if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
+  const relation = await trainerClientService.addClient(req.user.id, clientId);
   success(res, 'Klien berhasil ditambahkan', { relation }, 201);
 }));
 
-router.delete('/trainer/clients/:clientId', asyncHandler(async (req, res) => {
-  const { trainerId } = req.query;
-  if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi di query');
-  await trainerClientService.removeClient(trainerId, req.params.clientId);
+router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req, res) => {
+  await trainerClientService.removeClient(req.user.id, req.params.clientId);
   success(res, 'Klien berhasil dihapus dari trainer');
 }));
 
@@ -178,32 +223,37 @@ router.delete('/trainer/clients/:clientId', asyncHandler(async (req, res) => {
 router.get('/workout-plans', asyncHandler(async (req, res) => {
   const { weeklyPlanId } = req.query;
   if (!weeklyPlanId) throw new ApiError(400, 'weeklyPlanId wajib diisi di query');
+  await assertWeeklyPlanIdAccess(req, weeklyPlanId);
   const workoutPlans = await workoutPlanService.getByWeeklyPlanId(weeklyPlanId);
   success(res, 'Workout plans berhasil diambil', { workoutPlans });
 }));
 
-router.post('/workout-plans', asyncHandler(async (req, res) => {
+router.post('/workout-plans', trainerOnly, asyncHandler(async (req, res) => {
   const { weeklyPlanId, day, title } = req.body;
   if (!weeklyPlanId || !day || !title) {
     throw new ApiError(400, 'weeklyPlanId, day, dan title wajib diisi');
   }
+  await assertWeeklyPlanIdAccess(req, weeklyPlanId);
   const workoutPlan = await workoutPlanService.create(req.body);
   success(res, 'Workout plan berhasil dibuat', { workoutPlan }, 201);
 }));
 
 router.get('/workout-plans/:id', asyncHandler(async (req, res) => {
-  const workoutPlan = await workoutPlanService.getById(req.params.id);
-  success(res, 'Workout plan berhasil diambil', { workoutPlan });
+  const workoutPlan = await assertWorkoutPlanIdAccess(req, req.params.id);
+  const detailed = await workoutPlanService.getById(req.params.id);
+  success(res, 'Workout plan berhasil diambil', { workoutPlan: detailed || workoutPlan });
 }));
 
-router.put('/workout-plans/:id/items', asyncHandler(async (req, res) => {
+router.put('/workout-plans/:id/items', trainerOnly, asyncHandler(async (req, res) => {
   const { items } = req.body;
   if (!Array.isArray(items)) throw new ApiError(400, 'items harus berupa array');
+  await assertWorkoutPlanIdAccess(req, req.params.id);
   const workoutPlan = await workoutPlanService.updateItems(req.params.id, items);
   success(res, 'Workout items berhasil diperbarui', { workoutPlan });
 }));
 
-router.delete('/workout-plans/:id', asyncHandler(async (req, res) => {
+router.delete('/workout-plans/:id', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWorkoutPlanIdAccess(req, req.params.id);
   await workoutPlanService.delete(req.params.id);
   success(res, 'Workout plan berhasil dihapus');
 }));
@@ -215,6 +265,7 @@ router.delete('/workout-plans/:id', asyncHandler(async (req, res) => {
 router.get('/workout-items', asyncHandler(async (req, res) => {
   const { workoutPlanId } = req.query;
   if (!workoutPlanId) throw new ApiError(400, 'workoutPlanId wajib diisi di query');
+  await assertWorkoutPlanIdAccess(req, workoutPlanId);
   const workoutItems = await workoutItemRepository.findByWorkoutPlanId(workoutPlanId);
   success(res, 'Workout items berhasil diambil', { workoutItems });
 }));
@@ -222,21 +273,24 @@ router.get('/workout-items', asyncHandler(async (req, res) => {
 router.get('/workout-items/:id', asyncHandler(async (req, res) => {
   const workoutItem = await workoutItemRepository.findById(req.params.id);
   if (!workoutItem) throw new ApiError(404, 'Workout item tidak ditemukan');
+  await assertWorkoutPlanIdAccess(req, workoutItem.workout_plan_id);
   success(res, 'Workout item berhasil diambil', { workoutItem });
 }));
 
-router.post('/workout-items', asyncHandler(async (req, res) => {
+router.post('/workout-items', trainerOnly, asyncHandler(async (req, res) => {
   const { workoutPlanId, exerciseName, sets, reps } = req.body;
   if (!workoutPlanId || !exerciseName || !sets || !reps) {
     throw new ApiError(400, 'workoutPlanId, exerciseName, sets, dan reps wajib diisi');
   }
+  await assertWorkoutPlanIdAccess(req, workoutPlanId);
   const workoutItem = await workoutItemRepository.create(req.body);
   success(res, 'Workout item berhasil dibuat', { workoutItem }, 201);
 }));
 
-router.delete('/workout-items/:id', asyncHandler(async (req, res) => {
+router.delete('/workout-items/:id', trainerOnly, asyncHandler(async (req, res) => {
   const workoutItem = await workoutItemRepository.findById(req.params.id);
   if (!workoutItem) throw new ApiError(404, 'Workout item tidak ditemukan');
+  await assertWorkoutPlanIdAccess(req, workoutItem.workout_plan_id);
   await workoutItemRepository.delete(req.params.id);
   success(res, 'Workout item berhasil dihapus');
 }));
@@ -248,32 +302,37 @@ router.delete('/workout-items/:id', asyncHandler(async (req, res) => {
 router.get('/meal-plans', asyncHandler(async (req, res) => {
   const { weeklyPlanId } = req.query;
   if (!weeklyPlanId) throw new ApiError(400, 'weeklyPlanId wajib diisi di query');
+  await assertWeeklyPlanIdAccess(req, weeklyPlanId);
   const mealPlans = await mealPlanService.getByWeeklyPlanId(weeklyPlanId);
   success(res, 'Meal plans berhasil diambil', { mealPlans });
 }));
 
-router.post('/meal-plans', asyncHandler(async (req, res) => {
+router.post('/meal-plans', trainerOnly, asyncHandler(async (req, res) => {
   const { weeklyPlanId, day, targetCalories } = req.body;
   if (!weeklyPlanId || !day || !targetCalories) {
     throw new ApiError(400, 'weeklyPlanId, day, dan targetCalories wajib diisi');
   }
+  await assertWeeklyPlanIdAccess(req, weeklyPlanId);
   const mealPlan = await mealPlanService.create(req.body);
   success(res, 'Meal plan berhasil dibuat', { mealPlan }, 201);
 }));
 
 router.get('/meal-plans/:id', asyncHandler(async (req, res) => {
-  const mealPlan = await mealPlanService.getById(req.params.id);
-  success(res, 'Meal plan berhasil diambil', { mealPlan });
+  const mealPlan = await assertMealPlanIdAccess(req, req.params.id);
+  const detailed = await mealPlanService.getById(req.params.id);
+  success(res, 'Meal plan berhasil diambil', { mealPlan: detailed || mealPlan });
 }));
 
-router.put('/meal-plans/:id/items', asyncHandler(async (req, res) => {
+router.put('/meal-plans/:id/items', trainerOnly, asyncHandler(async (req, res) => {
   const { items } = req.body;
   if (!Array.isArray(items)) throw new ApiError(400, 'items harus berupa array');
+  await assertMealPlanIdAccess(req, req.params.id);
   const mealPlan = await mealPlanService.updateItems(req.params.id, items);
   success(res, 'Meal items berhasil diperbarui', { mealPlan });
 }));
 
-router.delete('/meal-plans/:id', asyncHandler(async (req, res) => {
+router.delete('/meal-plans/:id', trainerOnly, asyncHandler(async (req, res) => {
+  await assertMealPlanIdAccess(req, req.params.id);
   await mealPlanService.delete(req.params.id);
   success(res, 'Meal plan berhasil dihapus');
 }));
@@ -285,6 +344,7 @@ router.delete('/meal-plans/:id', asyncHandler(async (req, res) => {
 router.get('/meal-items', asyncHandler(async (req, res) => {
   const { mealPlanId } = req.query;
   if (!mealPlanId) throw new ApiError(400, 'mealPlanId wajib diisi di query');
+  await assertMealPlanIdAccess(req, mealPlanId);
   const mealItems = await mealItemRepository.findByMealPlanId(mealPlanId);
   success(res, 'Meal items berhasil diambil', { mealItems });
 }));
@@ -292,21 +352,24 @@ router.get('/meal-items', asyncHandler(async (req, res) => {
 router.get('/meal-items/:id', asyncHandler(async (req, res) => {
   const mealItem = await mealItemRepository.findById(req.params.id);
   if (!mealItem) throw new ApiError(404, 'Meal item tidak ditemukan');
+  await assertMealPlanIdAccess(req, mealItem.meal_plan_id);
   success(res, 'Meal item berhasil diambil', { mealItem });
 }));
 
-router.post('/meal-items', asyncHandler(async (req, res) => {
+router.post('/meal-items', trainerOnly, asyncHandler(async (req, res) => {
   const { mealPlanId, mealCategory, foodName } = req.body;
   if (!mealPlanId || !mealCategory || !foodName) {
     throw new ApiError(400, 'mealPlanId, mealCategory, dan foodName wajib diisi');
   }
+  await assertMealPlanIdAccess(req, mealPlanId);
   const mealItem = await mealItemRepository.create(req.body);
   success(res, 'Meal item berhasil dibuat', { mealItem }, 201);
 }));
 
-router.delete('/meal-items/:id', asyncHandler(async (req, res) => {
+router.delete('/meal-items/:id', trainerOnly, asyncHandler(async (req, res) => {
   const mealItem = await mealItemRepository.findById(req.params.id);
   if (!mealItem) throw new ApiError(404, 'Meal item tidak ditemukan');
+  await assertMealPlanIdAccess(req, mealItem.meal_plan_id);
   await mealItemRepository.delete(req.params.id);
   success(res, 'Meal item berhasil dihapus');
 }));
@@ -318,6 +381,7 @@ router.delete('/meal-items/:id', asyncHandler(async (req, res) => {
 router.get('/daily-logs', asyncHandler(async (req, res) => {
   const { clientId, date, startDate, endDate, days } = req.query;
   if (!clientId) throw new ApiError(400, 'clientId wajib diisi di query');
+  await assertClientAccess(req, clientId);
 
   if (date) {
     const dailyLog = await dailyLogService.getByClientAndDate(clientId, date);
@@ -333,6 +397,7 @@ router.get('/daily-logs', asyncHandler(async (req, res) => {
 router.post('/daily-logs', asyncHandler(async (req, res) => {
   const { clientId, logDate } = req.body;
   if (!clientId || !logDate) throw new ApiError(400, 'clientId dan logDate wajib diisi');
+  await assertClientAccess(req, clientId);
   const dailyLog = await dailyLogService.upsert(clientId, req.body);
   success(res, 'Daily log berhasil disimpan', { dailyLog }, 201);
 }));
@@ -342,6 +407,7 @@ router.post('/daily-logs/workout', asyncHandler(async (req, res) => {
   if (!dailyLogId || !workoutItemId || isCompleted === undefined) {
     throw new ApiError(400, 'dailyLogId, workoutItemId, dan isCompleted wajib diisi');
   }
+  await assertDailyLogIdAccess(req, dailyLogId);
   const log = await dailyLogService.logWorkout(dailyLogId, workoutItemId, isCompleted);
   success(res, 'Workout log berhasil dicatat', { log }, 201);
 }));
@@ -351,16 +417,19 @@ router.post('/daily-logs/meal', asyncHandler(async (req, res) => {
   if (!dailyLogId || !mealItemId || isCompleted === undefined) {
     throw new ApiError(400, 'dailyLogId, mealItemId, dan isCompleted wajib diisi');
   }
+  await assertDailyLogIdAccess(req, dailyLogId);
   const log = await dailyLogService.logMeal(dailyLogId, mealItemId, isCompleted);
   success(res, 'Meal log berhasil dicatat', { log }, 201);
 }));
 
 router.get('/daily-logs/:id/workout-progress', asyncHandler(async (req, res) => {
+  await assertDailyLogIdAccess(req, req.params.id);
   const progress = await dailyLogService.getWorkoutProgress(req.params.id);
   success(res, 'Progress workout berhasil diambil', { progress });
 }));
 
 router.get('/daily-logs/:id/meal-progress', asyncHandler(async (req, res) => {
+  await assertDailyLogIdAccess(req, req.params.id);
   const progress = await dailyLogService.getMealProgress(req.params.id);
   success(res, 'Progress meal berhasil diambil', { progress });
 }));
@@ -371,6 +440,7 @@ router.get('/daily-logs/:id/meal-progress', asyncHandler(async (req, res) => {
 
 router.get('/clients/:clientId/stats', asyncHandler(async (req, res) => {
   const { clientId } = req.params;
+  await assertClientAccess(req, clientId);
   const stats = await dailyLogService.getClientStats(clientId, Number(req.query.days) || 30);
   success(res, 'Stats klien berhasil diambil', { stats });
 }));

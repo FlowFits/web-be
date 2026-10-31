@@ -2,8 +2,10 @@ const rateLimit = require('express-rate-limit');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // limit each IP to 5 login requests per windowMs
-  message: { error: 'Too many login attempts, please try again after 15 minutes' },
+  // Hanya percobaan gagal yang dihitung, supaya user sah tidak terkunci.
+  max: Number(process.env.LOGIN_RATE_LIMIT_MAX) || 10,
+  skipSuccessfulRequests: true,
+  message: { status: 'fail', message: 'Terlalu banyak percobaan login, coba lagi dalam 15 menit' },
   standardHeaders: true,
   legacyHeaders: false
 });

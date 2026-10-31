@@ -23,9 +23,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
-// 4. Router
-app.use('/api/v1', require('../routes/api'));
+// 4. Router — auth routes dulu (publik), baru api routes (protected)
 app.use('/api/v1/auth', require('../routes/auth'));
+app.use('/api/v1', require('../routes/api'));
 
 // 5. Handler 404 (JSON)
 app.use((req, res, next) => {
