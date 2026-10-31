@@ -31,8 +31,11 @@ class DailyLogService {
     const log = await dailyLogRepository.findById(dailyLogId);
     if (!log) throw new ApiError(404, 'Daily log tidak ditemukan');
 
-    const item = await workoutItemRepository.findById(workoutItemId);
-    if (!item) throw new ApiError(404, 'Workout item tidak ditemukan');
+    const itemClientId = await workoutItemRepository.findClientIdByItemId(workoutItemId);
+    if (!itemClientId) throw new ApiError(404, 'Workout item tidak ditemukan');
+    if (itemClientId !== log.client_id) {
+      throw new ApiError(403, 'Workout item bukan milik plan klien ini');
+    }
 
     return dailyWorkoutLogRepository.upsert({ dailyLogId, workoutItemId, isCompleted });
   }
@@ -41,8 +44,11 @@ class DailyLogService {
     const log = await dailyLogRepository.findById(dailyLogId);
     if (!log) throw new ApiError(404, 'Daily log tidak ditemukan');
 
-    const item = await mealItemRepository.findById(mealItemId);
-    if (!item) throw new ApiError(404, 'Meal item tidak ditemukan');
+    const itemClientId = await mealItemRepository.findClientIdByItemId(mealItemId);
+    if (!itemClientId) throw new ApiError(404, 'Meal item tidak ditemukan');
+    if (itemClientId !== log.client_id) {
+      throw new ApiError(403, 'Meal item bukan milik plan klien ini');
+    }
 
     return dailyMealLogRepository.upsert({ dailyLogId, mealItemId, isCompleted });
   }

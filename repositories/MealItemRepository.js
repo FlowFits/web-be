@@ -7,6 +7,18 @@ class MealItemRepository {
     return rows[0] || null;
   }
 
+  async findClientIdByItemId(id) {
+    const [rows] = await pool.execute(
+      `SELECT wpl.client_id
+       FROM meal_items mi
+       JOIN meal_plans mp ON mi.meal_plan_id = mp.id
+       JOIN weekly_plans wpl ON mp.weekly_plan_id = wpl.id
+       WHERE mi.id = ?`,
+      [id]
+    );
+    return rows[0] ? rows[0].client_id : null;
+  }
+
   async findByMealPlanId(mealPlanId) {
     const [rows] = await pool.execute(
       'SELECT * FROM meal_items WHERE meal_plan_id = ? ORDER BY FIELD(meal_category, "BREAKFAST","LUNCH","DINNER","SNACK")',

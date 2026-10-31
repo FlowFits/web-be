@@ -7,6 +7,18 @@ class WorkoutItemRepository {
     return rows[0] || null;
   }
 
+  async findClientIdByItemId(id) {
+    const [rows] = await pool.execute(
+      `SELECT wpl.client_id
+       FROM workout_items wi
+       JOIN workout_plans wp ON wi.workout_plan_id = wp.id
+       JOIN weekly_plans wpl ON wp.weekly_plan_id = wpl.id
+       WHERE wi.id = ?`,
+      [id]
+    );
+    return rows[0] ? rows[0].client_id : null;
+  }
+
   async findByWorkoutPlanId(workoutPlanId) {
     const [rows] = await pool.execute(
       'SELECT * FROM workout_items WHERE workout_plan_id = ? ORDER BY order_index',
