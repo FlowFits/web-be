@@ -1,0 +1,908 @@
+# FlowFits — API Contract & Specification
+
+Dokumen ini merupakan kontrak resmi (*Single Source of Truth*) antarmuka pemrograman aplikasi (API) antara **Backend (`web-be`)**, **Web Frontend (`web-fe`)**, dan **Mobile Flutter (`mobile-flutter`)**.
+
+---
+
+## 1. Konvensi Umum
+
+### 1.1 Base URL
+| Target Lingkungan | Base URL API |
+|---|---|
+| **Web Dev / Localhost** | `http://localhost:5000/api/v1` |
+| **Android Emulator** | `http://10.0.2.2:5000/api/v1` |
+| **Physical Device (LAN)** | `http://<IP_LAN_HOST>:5000/api/v1` |
+| **Health Check (Public)** | `http://localhost:5000/api/health` |
+
+> 💡 **Petunjuk Device Fisik:**  
+> Backend mendengarkan pada `0.0.0.0` (seluruh interface). Ambil IP komputer host via `ipconfig` (IPv4, misalnya `192.168.110.197`).  
+> Jalankan Flutter di device fisik dengan perintah:  
+> `flutter run --dart-define=API_BASE_URL=http://<IP_LAN_HOST>:5000/api/v1`
+
+### 1.2 Header Standar
+- **Content-Type**: `application/json` (ukuran maksimal payload: `10kb`)
+- **Authorization**: `Bearer <JWT_TOKEN>` (wajib untuk seluruh endpoint di bawah `/api/v1/` kecuali registrasi dan login publik)
+- **Idempotency-Key (Opsional / P1)**: UUID string untuk operasi `POST /daily-logs/workout` dan `POST /daily-logs/meal` untuk mencegah duplikasi saat offline retry.
+
+### 1.3 Format Respon Standar (Envelope)
+
+#### Respon Sukses (HTTP 200 / 201)
+```json
+{
+  "status": "success",
+  "message": "Pesan deskriptif keberhasilan",
+  "data": { ... } // Objek atau array data, atau null jika tidak ada data balikan
+}
+```
+
+#### Respon Gagal Klien (HTTP 400 / 401 / 403 / 404 / 429)
+```json
+{
+  "status": "fail",
+  "message": "Pesan error validasi atau otorisasi"
+}
+```
+
+#### Respon Error Server (HTTP 500)
+```json
+{
+  "status": "error",
+  "message": "Internal Server Error"
+}
+```
+
+### 1.4 Rate Limiting & CORS
+- **Rate Limit Login**: Maksimal 10 kali percobaan gagal per 15 menit per IP (`skipSuccessfulRequests: true`).
+- **Rate Limit Global**: Maksimal 100 request per 15 menit per IP.
+- **CORS**: Whitelist otomatis mengizinkan `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173`, `http://127.0.0.1:5173`. Request tanpa origin (seperti mobile app, curl, server-to-server) selalu diizinkan.
+
+---
+
+## 2. Kredensial Akun Seed (Database Demo)
+
+Database telah dilengkapi data awal melalui skrip `npm run seed`. Semua akun menggunakan password yang sama:
+
+> **Password default:** `password123`
+
+| Peran | Nama Lengkap | Email | ID / Karakteristik Data |
+|---|---|---|---|
+| **TRAINER** | Coach Naufal | `trainer@flowfits.test` | Memiliki 3 klien binaan (`bima`, `tren`, `laras`) |
+| **CLIENT** | Bima Sakti | `bima@flowfits.test` | Goal: `MUSCLE_GAIN`, Weight: 78.5 kg, Compliance Target: ~82% |
+| **CLIENT** | Tren Rukmana | `tren@flowfits.test` | Goal: `WEIGHT_LOSS`, Weight: 92.3 kg, Compliance Target: ~64% |
+| **CLIENT** | Laras Maharani | `laras@flowfits.test` | Goal: `MAINTENANCE`, Weight: 55.2 kg, Compliance Target: ~96% |
+
+Setiap klien seed telah memiliki:
+1. 1 `health_profile` lengkap.
+2. 1 `weekly_plan` aktif dengan status `APPROVED`.
+3. 7 `workout_plans` (masing-masing 3 latihan per hari).
+4. 7 `meal_plans` (masing-masing 3 menu makan per hari).
+5. 7 hari riwayat `daily_logs` beserta progres checklist latihan dan makanan.
+
+---
+
+## 3. Catatan Integrasi Kritis (Cross-Platform Blockers)
+
+> [!IMPORTANT]
+> 1. **Nama Field Registrasi:** Backend mengekspektasikan **`fullName`** (camelCase), BUKAN `full_name`.
+> 2. **Peran Akun Baru:** Endpoint `POST /auth/register` selalu membuat user dengan role **`CLIENT`**. Trainer hanya dibuat melalui seeding database atau pembuatan manual oleh admin.
+> 3. **Parsing Data Profil (`/auth/me`):** Balikan dari `/auth/me` terbungkus dalam `data.user`. Pastikan klien membaca `response.data.data.user`, bukan langsung `response.data.data`.
+> 4. **Token Expiry:** Masa aktif token adalah **`1d` (24 jam)**. Backend tidak menyediakan refresh token. Jika menerima `401 Unauthorized`, aplikasi harus menghapus token lokal dan mengarahkan pengguna ke halaman login.
+
+---
+
+## 4. Spesifikasi Lengkap Endpoint
+
+### 4.1 Autentikasi (`/api/v1/auth`)
+
+#### 1. Register Akun Klien
+- **Method / Endpoint:** `POST /api/v1/auth/register`
+- **Auth:** Publik
+- **Request Body:**
+  ```json
+  {
+    "email": "client_baru@flowfits.test",
+    "password": "password123",
+    "fullName": "Klien Baru"
+  }
+  ```
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "status": "success",
+    "message": "Register berhasil",
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI...",
+      "user": {
+        "id": "e2d784bb-7fbf-40ea-a128-444a1fa6ff6b",
+        "email": "client_baru@flowfits.test",
+        "full_name": "Klien Baru",
+        "role": "CLIENT",
+        "avatar_url": null,
+        "created_at": "2026-11-01T06:00:00.000Z",
+        "updated_at": "2026-11-01T06:00:00.000Z"
+      }
+    }
+  }
+  ```
+- **Response Error (400 Bad Request):**
+  ```json
+  {
+    "status": "fail",
+    "message": "email, password, dan fullName wajib diisi" // atau "Email sudah terdaftar"
+  }
+  ```
+
+---
+
+#### 2. Login
+- **Method / Endpoint:** `POST /api/v1/auth/login`
+- **Auth:** Publik (Rate limit: 10 fail / 15 menit)
+- **Request Body:**
+  ```json
+  {
+    "email": "trainer@flowfits.test",
+    "password": "password123"
+  }
+  ```
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Login berhasil",
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI...",
+      "user": {
+        "id": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+        "email": "trainer@flowfits.test",
+        "full_name": "Coach Naufal",
+        "role": "TRAINER",
+        "avatar_url": null,
+        "created_at": "2026-11-01T00:00:00.000Z",
+        "updated_at": "2026-11-01T00:00:00.000Z"
+      }
+    }
+  }
+  ```
+- **Response Error (401 Unauthorized):**
+  ```json
+  {
+    "status": "fail",
+    "message": "Email atau password salah"
+  }
+  ```
+
+---
+
+#### 3. Ambil Profil User yang Sedang Login
+- **Method / Endpoint:** `GET /api/v1/auth/me`
+- **Auth:** Bearer Token
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "User data berhasil diambil",
+    "data": {
+      "user": {
+        "id": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+        "email": "trainer@flowfits.test",
+        "full_name": "Coach Naufal",
+        "role": "TRAINER",
+        "avatar_url": null,
+        "created_at": "2026-11-01T00:00:00.000Z",
+        "updated_at": "2026-11-01T00:00:00.000Z"
+      }
+    }
+  }
+  ```
+- **Response Error (401 Unauthorized):**
+  ```json
+  {
+    "status": "fail",
+    "message": "Token tidak valid" // atau "Token sudah expired" / "Token tidak ditemukan"
+  }
+  ```
+
+---
+
+#### 4. Logout
+- **Method / Endpoint:** `POST /api/v1/auth/logout`
+- **Auth:** Publik / Bearer Token
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Logout berhasil",
+    "data": null
+  }
+  ```
+
+---
+
+### 4.2 Manajemen User (`/api/v1/users`)
+
+#### 1. Ambil Semua User
+- **Method / Endpoint:** `GET /api/v1/users`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar user berhasil diambil",
+    "data": {
+      "users": [
+        {
+          "id": "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+          "email": "trainer@flowfits.test",
+          "full_name": "Coach Naufal",
+          "role": "TRAINER",
+          "avatar_url": null,
+          "created_at": "2026-11-01T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+  ```
+
+#### 2. Ambil Detail User Berdasarkan ID
+- **Method / Endpoint:** `GET /api/v1/users/:id`
+- **Auth:** Bearer Token (User yang bersangkutan atau TRAINER)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "User berhasil diambil",
+    "data": {
+      "user": {
+        "id": "bima-uuid-1234",
+        "email": "bima@flowfits.test",
+        "full_name": "Bima Sakti",
+        "role": "CLIENT",
+        "avatar_url": null,
+        "created_at": "2026-11-01T00:00:00.000Z"
+      }
+    }
+  }
+  ```
+
+#### 3. Perbarui Profil User
+- **Method / Endpoint:** `PUT /api/v1/users/:id`
+- **Auth:** Bearer Token (User yang bersangkutan atau TRAINER)
+- **Request Body (Minimal salah satu field):**
+  ```json
+  {
+    "fullName": "Bima Sakti Updated",
+    "avatarUrl": "https://example.com/avatar.jpg",
+    "fcmToken": "fcm_device_token_xyz"
+  }
+  ```
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "User berhasil diperbarui",
+    "data": {
+      "user": {
+        "id": "bima-uuid-1234",
+        "email": "bima@flowfits.test",
+        "full_name": "Bima Sakti Updated",
+        "role": "CLIENT",
+        "avatar_url": "https://example.com/avatar.jpg"
+      }
+    }
+  }
+  ```
+
+#### 4. Hapus User
+- **Method / Endpoint:** `DELETE /api/v1/users/:id`
+- **Auth:** Bearer Token (**Hanya TRAINER**, tidak boleh menghapus akun sendiri)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "User berhasil dihapus",
+    "data": null
+  }
+  ```
+
+---
+
+### 4.3 Profil Kesehatan (`/api/v1/health-profile`)
+
+#### 1. Ambil Profil Kesehatan
+- **Method / Endpoint:** `GET /api/v1/health-profile?userId=<UUID>`
+- **Auth:** Bearer Token (Pemilik profil atau TRAINER yang membimbing)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Health profile berhasil diambil",
+    "data": {
+      "healthProfile": {
+        "id": "hp-uuid-1234",
+        "user_id": "bima-uuid-1234",
+        "current_weight": 78.50,
+        "height": 172.00,
+        "goal": "MUSCLE_GAIN",
+        "injuries": [],
+        "allergies": [],
+        "created_at": "2026-11-01T00:00:00.000Z",
+        "updated_at": "2026-11-01T00:00:00.000Z"
+      }
+    }
+  }
+  ```
+
+#### 2. Buat / Perbarui Profil Kesehatan (Upsert)
+- **Method / Endpoint:** `POST /api/v1/health-profile` (Create) atau `PUT /api/v1/health-profile` (Upsert)
+- **Auth:** Bearer Token (Pemilik profil atau TRAINER yang membimbing)
+- **Request Body:**
+  ```json
+  {
+    "userId": "bima-uuid-1234",
+    "currentWeight": 79.0,
+    "height": 172.0,
+    "goal": "MUSCLE_GAIN",
+    "injuries": ["Cedera pergelangan tangan kiri"],
+    "allergies": ["Kacang"]
+  }
+  ```
+- **Response Sukses (200 / 201):**
+  ```json
+  {
+    "status": "success",
+    "message": "Health profile berhasil diperbarui",
+    "data": {
+      "healthProfile": {
+        "id": "hp-uuid-1234",
+        "user_id": "bima-uuid-1234",
+        "current_weight": 79.0,
+        "height": 172.0,
+        "goal": "MUSCLE_GAIN",
+        "injuries": "[\"Cedera pergelangan tangan kiri\"]",
+        "allergies": "[\"Kacang\"]"
+      }
+    }
+  }
+  ```
+
+---
+
+### 4.4 Relasi Trainer - Klien (`/api/v1/trainer/clients`)
+
+#### 1. Ambil Daftar Klien Trainer
+- **Method / Endpoint:** `GET /api/v1/trainer/clients`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar klien trainer berhasil diambil",
+    "data": {
+      "clients": [
+        {
+          "id": "relasi-uuid-1",
+          "trainer_id": "trainer-uuid",
+          "client_id": "bima-uuid",
+          "is_active": 1,
+          "client_name": "Bima Sakti",
+          "client_email": "bima@flowfits.test",
+          "client_avatar": null,
+          "stats": {
+            "daysTracked": 7,
+            "completionRate": 82,
+            "status": "green" // "green" (>=80%), "yellow" (>=50%), "red" (<50%)
+          }
+        }
+      ]
+    }
+  }
+  ```
+
+#### 2. Tambah Klien ke Trainer
+- **Method / Endpoint:** `POST /api/v1/trainer/clients`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "clientId": "client-uuid-baru"
+  }
+  ```
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "status": "success",
+    "message": "Klien berhasil ditambahkan",
+    "data": {
+      "relation": {
+        "id": "relasi-uuid-baru",
+        "trainer_id": "trainer-uuid",
+        "client_id": "client-uuid-baru",
+        "is_active": true
+      }
+    }
+  }
+  ```
+
+#### 3. Lepas Hubungan Klien dari Trainer
+- **Method / Endpoint:** `DELETE /api/v1/trainer/clients/:clientId`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Klien berhasil dihapus dari trainer",
+    "data": null
+  }
+  ```
+
+---
+
+### 4.5 Weekly Plans (`/api/v1/weekly-plans`)
+
+#### 1. Ambil Daftar Weekly Plans
+- **Method / Endpoint:** `GET /api/v1/weekly-plans?clientId=<UUID>&limit=10`
+- **Auth:** Bearer Token
+  - Klien: Hanya dapat melihat plan miliknya sendiri.
+  - Trainer: Melihat plan dari klien binaannya atau seluruh klien yang diasuh.
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Weekly plans berhasil diambil",
+    "data": {
+      "weeklyPlans": [
+        {
+          "id": "wp-uuid-1234",
+          "client_id": "bima-uuid",
+          "trainer_id": "trainer-uuid",
+          "week_number": 1,
+          "start_date": "2026-10-26",
+          "end_date": "2026-11-01",
+          "status": "APPROVED", // "DRAFT" | "APPROVED" | "OVERRIDDEN"
+          "ai_raw_response": null,
+          "eval_message": null,
+          "is_read_by_client": 0,
+          "workoutPlans": [ ... ],
+          "mealPlans": [ ... ]
+        }
+      ]
+    }
+  }
+  ```
+
+#### 2. Buat Weekly Plan Baru
+- **Method / Endpoint:** `POST /api/v1/weekly-plans`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "clientId": "bima-uuid",
+    "weekNumber": 2,
+    "startDate": "2026-11-02",
+    "endDate": "2026-11-08",
+    "status": "DRAFT",
+    "evalMessage": "Fokus pada progres overload bench press",
+    "workoutPlans": [],
+    "mealPlans": []
+  }
+  ```
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "status": "success",
+    "message": "Weekly plan berhasil dibuat",
+    "data": {
+      "weeklyPlan": {
+        "id": "wp-uuid-baru",
+        "client_id": "bima-uuid",
+        "trainer_id": "trainer-uuid",
+        "week_number": 2,
+        "start_date": "2026-11-02",
+        "end_date": "2026-11-08",
+        "status": "DRAFT"
+      }
+    }
+  }
+  ```
+
+#### 3. Ambil Detail Weekly Plan
+- **Method / Endpoint:** `GET /api/v1/weekly-plans/:id`
+- **Auth:** Bearer Token (Pemilik plan atau TRAINER yang membimbing)
+- **Response Sukses (200 OK):** Mengembalikan objek lengkap dengan relasi `workoutPlans` (beserta `items`) dan `mealPlans` (beserta `items`).
+
+#### 4. Approve Weekly Plan (AI Plan Reviewer)
+- **Method / Endpoint:** `PATCH /api/v1/weekly-plans/:id/approve`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Weekly plan berhasil di-approve",
+    "data": {
+      "weeklyPlan": {
+        "id": "wp-uuid-1234",
+        "status": "APPROVED"
+      }
+    }
+  }
+  ```
+
+#### 5. Override Weekly Plan
+- **Method / Endpoint:** `PUT /api/v1/weekly-plans/:id/override`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "evalMessage": "Catatan modifikasi dari trainer"
+  }
+  ```
+- **Response Sukses (200 OK):** Mengembalikan plan dengan status `OVERRIDDEN`.
+
+---
+
+### 4.6 Workout Plans & Workout Items
+
+#### 1. Ambil Workout Plans per Weekly Plan
+- **Method / Endpoint:** `GET /api/v1/workout-plans?weeklyPlanId=<UUID>`
+- **Auth:** Bearer Token
+
+#### 2. Buat Workout Plan Harian
+- **Method / Endpoint:** `POST /api/v1/workout-plans`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "weeklyPlanId": "wp-uuid-1234",
+    "day": "MONDAY", // "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY"
+    "title": "Day 1 - Upper Body Push"
+  }
+  ```
+
+#### 3. Update Workout Items dalam Workout Plan (Batch Update)
+- **Method / Endpoint:** `PUT /api/v1/workout-plans/:id/items`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "items": [
+      {
+        "exerciseName": "Bench Press",
+        "sets": 4,
+        "reps": 8,
+        "recommendedWeight": 60.0,
+        "notes": "RPE 8"
+      },
+      {
+        "exerciseName": "Incline Dumbbell Press",
+        "sets": 3,
+        "reps": 10,
+        "recommendedWeight": 20.0
+      }
+    ]
+  }
+  ```
+
+#### 4. Tambah Single Workout Item
+- **Method / Endpoint:** `POST /api/v1/workout-items`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "workoutPlanId": "workout-plan-uuid",
+    "exerciseName": "Overhead Press",
+    "sets": 3,
+    "reps": 10,
+    "recommendedWeight": 35.0,
+    "notes": "Tahan di posisi atas 1 detik"
+  }
+  ```
+
+#### 5. Hapus Workout Item
+- **Method / Endpoint:** `DELETE /api/v1/workout-items/:id`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+
+---
+
+### 4.7 Meal Plans & Meal Items
+
+#### 1. Ambil Meal Plans per Weekly Plan
+- **Method / Endpoint:** `GET /api/v1/meal-plans?weeklyPlanId=<UUID>`
+- **Auth:** Bearer Token
+
+#### 2. Buat Meal Plan Harian
+- **Method / Endpoint:** `POST /api/v1/meal-plans`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "weeklyPlanId": "wp-uuid-1234",
+    "day": "MONDAY",
+    "targetCalories": 2200,
+    "targetProtein": 150,
+    "targetCarbs": 250,
+    "targetFats": 70
+  }
+  ```
+
+#### 3. Update Meal Items dalam Meal Plan (Batch Update)
+- **Method / Endpoint:** `PUT /api/v1/meal-plans/:id/items`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "items": [
+      {
+        "mealCategory": "BREAKFAST", // "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK"
+        "foodName": "Oatmeal + Whey",
+        "portionDescription": "80gr oat",
+        "calories": 450
+      }
+    ]
+  }
+  ```
+
+#### 4. Tambah Single Meal Item
+- **Method / Endpoint:** `POST /api/v1/meal-items`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+- **Request Body:**
+  ```json
+  {
+    "mealPlanId": "meal-plan-uuid",
+    "mealCategory": "LUNCH",
+    "foodName": "Dada Ayam + Nasi Merah",
+    "portionDescription": "200gr ayam + 150gr nasi",
+    "calories": 650
+  }
+  ```
+
+#### 5. Hapus Meal Item
+- **Method / Endpoint:** `DELETE /api/v1/meal-items/:id`
+- **Auth:** Bearer Token (**Hanya TRAINER**)
+
+---
+
+### 4.8 Daily Logs & Tracking (`/api/v1/daily-logs`)
+
+#### 1. Ambil Daily Logs (Filter Tanggal atau Rentang Hari)
+- **Method / Endpoint:**
+  - Per Tanggal: `GET /api/v1/daily-logs?clientId=<UUID>&date=YYYY-MM-DD`
+  - Per Rentang: `GET /api/v1/daily-logs?clientId=<UUID>&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+  - N Hari Terakhir: `GET /api/v1/daily-logs?clientId=<UUID>&days=7`
+- **Auth:** Bearer Token (Klien bersangkutan atau TRAINER)
+- **Response Sukses (Single Date - 200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Daily log berhasil diambil",
+    "data": {
+      "dailyLog": {
+        "id": "dl-uuid-1234",
+        "client_id": "bima-uuid",
+        "log_date": "2026-11-01",
+        "logged_weight": 78.50,
+        "step_count": 8450,
+        "notes": null,
+        "workoutProgress": {
+          "total": 3,
+          "completed": 2,
+          "percentage": 67
+        },
+        "mealProgress": {
+          "total": 3,
+          "completed": 3,
+          "percentage": 100
+        },
+        "workoutLogs": [
+          {
+            "id": "dwl-uuid-1",
+            "daily_log_id": "dl-uuid-1234",
+            "workout_item_id": "wi-uuid-1",
+            "is_completed": 1,
+            "completed_at": "2026-11-01T07:30:00.000Z"
+          }
+        ],
+        "mealLogs": [
+          {
+            "id": "dml-uuid-1",
+            "daily_log_id": "dl-uuid-1234",
+            "meal_item_id": "mi-uuid-1",
+            "is_completed": 1,
+            "completed_at": "2026-11-01T08:00:00.000Z"
+          }
+        ]
+      }
+    }
+  }
+  ```
+
+#### 2. Simpan / Perbarui Log Harian Dasar (Upsert)
+- **Method / Endpoint:** `POST /api/v1/daily-logs`
+- **Auth:** Bearer Token
+- **Request Body:**
+  ```json
+  {
+    "clientId": "bima-uuid",
+    "logDate": "2026-11-01",
+    "loggedWeight": 78.4,
+    "stepCount": 9200,
+    "notes": "Latihan pagi terasa ringan"
+  }
+  ```
+- **Response Sukses (201 Created):** Mengembalikan objek `dailyLog` yang telah di-upsert beserta relasi progresnya.
+
+#### 3. Checklist Item Latihan (Toggle Workout Log)
+- **Method / Endpoint:** `POST /api/v1/daily-logs/workout`
+- **Auth:** Bearer Token
+- **Request Headers:**
+  - `Idempotency-Key` (Opsional/Direkomendasikan dari mobile sync queue)
+- **Request Body:**
+  ```json
+  {
+    "dailyLogId": "dl-uuid-1234",
+    "workoutItemId": "wi-uuid-1",
+    "isCompleted": true
+  }
+  ```
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "status": "success",
+    "message": "Workout log berhasil dicatat",
+    "data": {
+      "log": {
+        "id": "dwl-uuid-1",
+        "daily_log_id": "dl-uuid-1234",
+        "workout_item_id": "wi-uuid-1",
+        "is_completed": true,
+        "completed_at": "2026-11-01T08:15:00.000Z"
+      }
+    }
+  }
+  ```
+
+#### 4. Checklist Item Menu Makan (Toggle Meal Log)
+- **Method / Endpoint:** `POST /api/v1/daily-logs/meal`
+- **Auth:** Bearer Token
+- **Request Headers:**
+  - `Idempotency-Key` (Opsional/Direkomendasikan dari mobile sync queue)
+- **Request Body:**
+  ```json
+  {
+    "dailyLogId": "dl-uuid-1234",
+    "mealItemId": "mi-uuid-1",
+    "isCompleted": true
+  }
+  ```
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "status": "success",
+    "message": "Meal log berhasil dicatat",
+    "data": {
+      "log": {
+        "id": "dml-uuid-1",
+        "daily_log_id": "dl-uuid-1234",
+        "meal_item_id": "mi-uuid-1",
+        "is_completed": true,
+        "completed_at": "2026-11-01T08:30:00.000Z"
+      }
+    }
+  }
+  ```
+
+#### 5. Ambil Progres Workout & Meal
+- **Workout:** `GET /api/v1/daily-logs/:id/workout-progress`
+- **Meal:** `GET /api/v1/daily-logs/:id/meal-progress`
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Progress workout berhasil diambil",
+    "data": {
+      "progress": {
+        "total": 3,
+        "completed": 2,
+        "percentage": 67,
+        "items": [ ... ]
+      }
+    }
+  }
+  ```
+
+---
+
+### 4.9 Statistik & Tren Klien (`/api/v1/clients/:clientId/stats`)
+
+- **Method / Endpoint:** `GET /api/v1/clients/:clientId/stats?days=30`
+- **Auth:** Bearer Token (Klien bersangkutan atau TRAINER)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Stats klien berhasil diambil",
+    "data": {
+      "stats": {
+        "weightHistory": [
+          { "date": "2026-10-26", "weight": 78.10 },
+          { "date": "2026-10-27", "weight": 78.25 },
+          { "date": "2026-11-01", "weight": 78.50 }
+        ],
+        "stepHistory": [
+          { "date": "2026-10-26", "step_count": 6200 },
+          { "date": "2026-11-01", "step_count": 8450 }
+        ],
+        "totalSteps": 51200,
+        "avgSteps": 7314,
+        "daysTracked": 7
+      }
+    }
+  }
+  ```
+
+---
+
+### 4.10 Draft Spesifikasi Endpoint Agregat P1 (`/api/v1/today`)
+
+> [!NOTE]
+> Endpoint ini dirancang untuk mempermudah layar beranda Mobile (Today Tab) dalam 1 panggilan jaringan.
+> **Fallback bila endpoint belum diimplementasikan di backend:** Mobile dapat memanggil 3 endpoint secara berurutan:
+> 1. `GET /api/v1/daily-logs?clientId=:id&date=:today`
+> 2. `GET /api/v1/weekly-plans?clientId=:id` (ambil plan aktif hari ini)
+> 3. `GET /api/v1/health-profile?userId=:id`
+
+- **Method / Endpoint:** `GET /api/v1/today?clientId=<UUID>&date=<YYYY-MM-DD>`
+- **Auth:** Bearer Token
+- **Target Respon Sukses (200 OK):**
+  ```json
+  {
+    "status": "success",
+    "message": "Data today berhasil diambil",
+    "data": {
+      "date": "2026-11-01",
+      "user": {
+        "id": "bima-uuid",
+        "fullName": "Bima Sakti"
+      },
+      "dailyLog": {
+        "id": "dl-uuid-1234",
+        "loggedWeight": 78.50,
+        "stepCount": 8450
+      },
+      "workout": {
+        "planId": "workout-plan-uuid",
+        "title": "Day 7 - Active Recovery",
+        "total": 3,
+        "completed": 2,
+        "items": [ ... ]
+      },
+      "meal": {
+        "planId": "meal-plan-uuid",
+        "targetCalories": 2200,
+        "total": 3,
+        "completed": 3,
+        "items": [ ... ]
+      },
+      "weeklySummary": {
+        "weekNumber": 1,
+        "status": "APPROVED",
+        "evalMessage": null
+      }
+    }
+  }
+  ```
+
+---
+
+## 5. Ringkasan Kode Status HTTP (Error Matrix)
+
+| Kode HTTP | Status Response | Kapan Terjadi | Solusi di Sisi Client |
+|---|---|---|---|
+| **200 OK** | `success` | Request query/update berhasil diproses | Baca objek di `data` |
+| **201 Created** | `success` | Pembuatan data baru berhasil (`POST`) | Ambil id resource baru dari `data` |
+| **400 Bad Request** | `fail` | Validasi gagal, input wajib kurang, atau email duplikat | Tampilkan pesan `message` ke formulir user |
+| **401 Unauthorized** | `fail` | Header Authorization kosong, format salah, atau token expired | Hapus token lokal & arahkan pengguna ke login |
+| **403 Forbidden** | `fail` | Mencoba akses data milik klien lain atau CORS diblokir | Cegah aksi di UI / tampilkan error "Akses Ditolak" |
+| **404 Not Found** | `fail` | Data atau URL rute tidak ditemukan di database/server | Tampilkan tampilan Empty State / Not Found |
+| **429 Too Many Requests** | `fail` | Terkena limit login (>10 gagal) atau general limit | Tampilkan countdown / minta user menunggu beberapa saat |
+| **500 Internal Error** | `error` | Database tidak tersambung atau unhandled exception | Tampilkan toast error umum "Terjadi kesalahan server" |
+

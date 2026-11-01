@@ -48,7 +48,14 @@ class AuthService {
   }
 
   verifyToken(token) {
-    return jwt.verify(token, JWT_SECRET);
+    try {
+      return jwt.verify(token, JWT_SECRET);
+    } catch (error) {
+      if (error.name === 'TokenExpiredError') {
+        throw new ApiError(401, 'Token sudah expired');
+      }
+      throw new ApiError(401, 'Token tidak valid');
+    }
   }
 
   sanitizeUser(user) {
