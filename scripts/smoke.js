@@ -207,6 +207,23 @@ async function run() {
       const toggleWk = await toggleWkRes.json();
       assert(toggleWkRes.status === 201, 'Checklist workout berhasil dicatat (201 Created)');
       assert(toggleWk.data?.log?.is_completed === true, 'Status workout log is_completed bernilai true');
+
+      // 4.4b Retry idempoten: POST yang sama tidak boleh membuat baris baru
+      const retryWkRes = await fetch(`${baseUrl}/api/v1/daily-logs/workout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${clientToken}`,
+        },
+        body: JSON.stringify({
+          dailyLogId,
+          workoutItemId: workoutItem.id,
+          isCompleted: true,
+        }),
+      });
+      const retryWk = await retryWkRes.json();
+      assert(retryWkRes.status === 201, 'Retry workout log tetap 201');
+      assert(retryWk.data?.log?.id === toggleWk.data?.log?.id, 'Retry workout log mengembalikan baris yang sama');
     } else {
       console.log('  [SKIP] Workout item tidak ditemukan untuk hari ini (rest day)');
     }
@@ -228,6 +245,23 @@ async function run() {
       const toggleMl = await toggleMlRes.json();
       assert(toggleMlRes.status === 201, 'Checklist meal berhasil dicatat (201 Created)');
       assert(toggleMl.data?.log?.is_completed === true, 'Status meal log is_completed bernilai true');
+
+      // 4.5b Retry idempoten: POST yang sama tidak boleh membuat baris baru
+      const retryMlRes = await fetch(`${baseUrl}/api/v1/daily-logs/meal`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${clientToken}`,
+        },
+        body: JSON.stringify({
+          dailyLogId,
+          mealItemId: mealItem.id,
+          isCompleted: true,
+        }),
+      });
+      const retryMl = await retryMlRes.json();
+      assert(retryMlRes.status === 201, 'Retry meal log tetap 201');
+      assert(retryMl.data?.log?.id === toggleMl.data?.log?.id, 'Retry meal log mengembalikan baris yang sama');
     } else {
       console.log('  [SKIP] Meal item tidak ditemukan untuk hari ini');
     }
