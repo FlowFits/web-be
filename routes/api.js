@@ -445,4 +445,31 @@ router.get('/clients/:clientId/stats', asyncHandler(async (req, res) => {
   success(res, 'Stats klien berhasil diambil', { stats });
 }));
 
+// ============================================================
+// TODAY AGGREGATE
+// ============================================================
+
+router.get('/today', asyncHandler(async (req, res) => {
+  let { clientId, date } = req.query;
+
+  if (!clientId) {
+    if (req.user.role === 'CLIENT') {
+      clientId = req.user.id;
+    } else {
+      throw new ApiError(400, 'clientId wajib diisi di query');
+    }
+  }
+
+  await assertClientAccess(req, clientId);
+
+  if (!date) {
+    date = new Date().toISOString().slice(0, 10);
+  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new ApiError(400, 'Format date harus YYYY-MM-DD');
+  }
+
+  const todayData = await dailyLogService.getToday(clientId, date);
+  success(res, 'Data today berhasil diambil', todayData);
+}));
+
 module.exports = router;
