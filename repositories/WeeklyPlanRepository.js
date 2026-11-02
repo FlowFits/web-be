@@ -15,6 +15,17 @@ class WeeklyPlanRepository {
     return rows;
   }
 
+  async findByClientAndDate(clientId, date) {
+    const [rows] = await pool.execute(
+      `SELECT * FROM weekly_plans 
+       WHERE client_id = ? AND start_date <= ? AND end_date >= ?
+       ORDER BY week_number DESC LIMIT 1`,
+      [clientId, date, date]
+    );
+    if (rows[0]) return rows[0];
+    return this.findActiveByClientId(clientId);
+  }
+
   async findActiveByClientId(clientId) {
     const [rows] = await pool.execute(
       `SELECT * FROM weekly_plans WHERE client_id = ? AND status IN ('DRAFT', 'APPROVED') 

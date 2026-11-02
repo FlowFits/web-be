@@ -3,6 +3,10 @@ const dailyWorkoutLogRepository = require('../repositories/DailyWorkoutLogReposi
 const dailyMealLogRepository = require('../repositories/DailyMealLogRepository');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
 const mealItemRepository = require('../repositories/MealItemRepository');
+const userRepository = require('../repositories/UserRepository');
+const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
+const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
+const mealPlanRepository = require('../repositories/MealPlanRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 class DailyLogService {
@@ -37,7 +41,8 @@ class DailyLogService {
       throw new ApiError(403, 'Workout item bukan milik plan klien ini');
     }
 
-    return dailyWorkoutLogRepository.upsert({ dailyLogId, workoutItemId, isCompleted });
+    const result = await dailyWorkoutLogRepository.upsert({ dailyLogId, workoutItemId, isCompleted });
+    return { ...result, is_completed: Boolean(result.is_completed) };
   }
 
   async logMeal(dailyLogId, mealItemId, isCompleted) {
@@ -50,7 +55,8 @@ class DailyLogService {
       throw new ApiError(403, 'Meal item bukan milik plan klien ini');
     }
 
-    return dailyMealLogRepository.upsert({ dailyLogId, mealItemId, isCompleted });
+    const result = await dailyMealLogRepository.upsert({ dailyLogId, mealItemId, isCompleted });
+    return { ...result, is_completed: Boolean(result.is_completed) };
   }
 
   async getWorkoutProgress(dailyLogId) {
@@ -80,6 +86,133 @@ class DailyLogService {
       totalSteps,
       avgSteps,
       daysTracked: stepHistory.length,
+    };
+  }
+
+  async getToday(clientId, date) {
+    const user = await userRepository.findById(clientId);
+    if (!user) throw new ApiError(404, 'User tidak ditemukan');
+
+    // 1. Ensure daily log exists for this date
+    let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, date);
+    if (!dailyLog) {
+      dailyLog = await dailyLogRepository.create({ clientId, logDate: date, stepCount: 0 });
+    }
+
+    // 2. Determine Day of Week (UTC)
+    const [year, month, dayNum] = date.split('-').map(Number);
+    const d = new Date(Date.UTC(year, month - 1, dayNum));
+    const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const dayOfWeek = dayNames[d.getUTCDay()];
+
+    // 3. Find Weekly Plan
+    const weeklyPlan = await weeklyPlanRepository.findByClientAndDate(clientId, date);
+
+    let workoutData = null;
+    let mealData = null;
+    let weeklySummary = null;
+
+    if (weeklyPlan) {
+      weeklySummary = {
+        id: weeklyPlan.id,
+        weekNumber: weeklyPlan.week_number,
+        status: weeklyPlan.status,
+        evalMessage: weeklyPlan.eval_message || null,
+      };
+
+      // 4. Workout Plan & Items for this day
+      const workoutPlan = await workoutPlanRepository.findByWeeklyPlanIdAndDay(weeklyPlan.id, dayOfWeek);
+      if (workoutPlan) {
+        const workoutItems = await workoutItemRepository.findByWorkoutPlanId(workoutPlan.id);
+        const workoutLogs = await dailyWorkoutLogRepository.findByDailyLogId(dailyLog.id);
+        const workoutLogMap = new Map(workoutLogs.map((l) => [l.workout_item_id, l]));
+
+        const items = workoutItems.map((item) => {
+          const log = workoutLogMap.get(item.id);
+          return {
+            id: item.id,
+            workoutPlanId: item.workout_plan_id,
+            exerciseName: item.exercise_name,
+            sets: item.sets,
+            reps: item.reps,
+            recommendedWeight: item.recommended_weight ? Number(item.recommended_weight) : null,
+            notes: item.notes || null,
+            orderIndex: item.order_index,
+            isCompleted: Boolean(log && log.is_completed),
+            completedAt: log ? log.completed_at : null,
+          };
+        });
+
+        const completed = items.filter((i) => i.isCompleted).length;
+        const total = items.length;
+        const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        workoutData = {
+          planId: workoutPlan.id,
+          title: workoutPlan.title,
+          day: workoutPlan.day,
+          total,
+          completed,
+          percentage,
+          items,
+        };
+      }
+
+      // 5. Meal Plan & Items for this day
+      const mealPlan = await mealPlanRepository.findByWeeklyPlanIdAndDay(weeklyPlan.id, dayOfWeek);
+      if (mealPlan) {
+        const mealItems = await mealItemRepository.findByMealPlanId(mealPlan.id);
+        const mealLogs = await dailyMealLogRepository.findByDailyLogId(dailyLog.id);
+        const mealLogMap = new Map(mealLogs.map((l) => [l.meal_item_id, l]));
+
+        const items = mealItems.map((item) => {
+          const log = mealLogMap.get(item.id);
+          return {
+            id: item.id,
+            mealPlanId: item.meal_plan_id,
+            mealCategory: item.meal_category,
+            foodName: item.food_name,
+            portionDescription: item.portion_description || null,
+            calories: item.calories || 0,
+            isCompleted: Boolean(log && log.is_completed),
+            completedAt: log ? log.completed_at : null,
+          };
+        });
+
+        const completed = items.filter((i) => i.isCompleted).length;
+        const total = items.length;
+        const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        mealData = {
+          planId: mealPlan.id,
+          day: mealPlan.day,
+          targetCalories: mealPlan.target_calories,
+          targetProtein: mealPlan.target_protein,
+          targetCarbs: mealPlan.target_carbs,
+          targetFats: mealPlan.target_fats,
+          total,
+          completed,
+          percentage,
+          items,
+        };
+      }
+    }
+
+    return {
+      date,
+      user: {
+        id: user.id,
+        fullName: user.full_name,
+      },
+      dailyLog: {
+        id: dailyLog.id,
+        loggedWeight: dailyLog.logged_weight ? Number(dailyLog.logged_weight) : null,
+        stepCount: dailyLog.step_count || 0,
+        notes: dailyLog.notes || null,
+      },
+      workout: workoutData,
+      meal: mealData,
+      weeklySummary,
     };
   }
 
