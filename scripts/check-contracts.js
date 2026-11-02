@@ -153,7 +153,8 @@ function extractMobileConstants() {
     if (!value.startsWith("/")) continue;
 
     calls.push({
-      path: normalizePath(`/api${value}`),
+      // Base URL mobile sudah mencakup /api/v1, jadi endpoint relatif.
+      path: normalizePath(`/api/v1${value}`),
       source: path.relative(WORKSPACE_ROOT, file),
       line: source.slice(0, match.index).split("\n").length,
       name,
