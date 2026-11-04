@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
+const otpService = require('../services/OtpService');
 const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
@@ -24,14 +25,13 @@ const getBearerToken = (req) => {
   return parts[1];
 };
 
-// REGISTER
+// REGISTER (mendukung peran TRAINER dan CLIENT)
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName } = req.body;
+  const { email, password, fullName, role } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  // Role tidak boleh dari body. Registrasi publik selalu CLIENT.
-  const result = await authService.register({ email, password, fullName });
+  const result = await authService.register({ email, password, fullName, role });
   success(res, 'Register berhasil', result, 201);
 }));
 
@@ -43,6 +43,27 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
   }
   const result = await authService.login({ email, password });
   success(res, 'Login berhasil', result);
+}));
+
+// OTP: SEND
+router.post('/otp/send', asyncHandler(async (req, res) => {
+  const { email, type = 'forget-password' } = req.body;
+  const result = await otpService.sendOtp(email, type);
+  success(res, 'Kode OTP berhasil dikirim', result);
+}));
+
+// OTP: VERIFY
+router.post('/otp/verify', asyncHandler(async (req, res) => {
+  const { email, otp, type = 'forget-password' } = req.body;
+  const result = await otpService.verifyOtp(email, otp, type);
+  success(res, 'Kode OTP valid', result);
+}));
+
+// RESET PASSWORD
+router.post('/reset-password', asyncHandler(async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+  const result = await otpService.resetPassword(email, otp, newPassword);
+  success(res, 'Password berhasil direset', result);
 }));
 
 // GET CURRENT USER

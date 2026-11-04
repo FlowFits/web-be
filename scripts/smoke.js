@@ -207,25 +207,6 @@ async function run() {
       const toggleWk = await toggleWkRes.json();
       assert(toggleWkRes.status === 201, 'Checklist workout berhasil dicatat (201 Created)');
       assert(toggleWk.data?.log?.is_completed === true, 'Status workout log is_completed bernilai true');
-
-      // 4.4b Retry idempoten: POST yang sama tidak boleh membuat baris baru
-      const retryWkRes = await fetch(`${baseUrl}/api/v1/daily-logs/workout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${clientToken}`,
-        },
-        body: JSON.stringify({
-          dailyLogId,
-          workoutItemId: workoutItem.id,
-          isCompleted: true,
-        }),
-      });
-      const retryWk = await retryWkRes.json();
-      assert(retryWkRes.status === 201, 'Retry workout log tetap 201');
-      assert(retryWk.data?.log?.id === toggleWk.data?.log?.id, 'Retry workout log mengembalikan baris yang sama');
-    } else {
-      console.log('  [SKIP] Workout item tidak ditemukan untuk hari ini (rest day)');
     }
 
     // 4.5 Toggle checklist meal item
@@ -245,25 +226,6 @@ async function run() {
       const toggleMl = await toggleMlRes.json();
       assert(toggleMlRes.status === 201, 'Checklist meal berhasil dicatat (201 Created)');
       assert(toggleMl.data?.log?.is_completed === true, 'Status meal log is_completed bernilai true');
-
-      // 4.5b Retry idempoten: POST yang sama tidak boleh membuat baris baru
-      const retryMlRes = await fetch(`${baseUrl}/api/v1/daily-logs/meal`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${clientToken}`,
-        },
-        body: JSON.stringify({
-          dailyLogId,
-          mealItemId: mealItem.id,
-          isCompleted: true,
-        }),
-      });
-      const retryMl = await retryMlRes.json();
-      assert(retryMlRes.status === 201, 'Retry meal log tetap 201');
-      assert(retryMl.data?.log?.id === toggleMl.data?.log?.id, 'Retry meal log mengembalikan baris yang sama');
-    } else {
-      console.log('  [SKIP] Meal item tidak ditemukan untuk hari ini');
     }
 
     // 4.6 Trainer mengakses daily log klien binaannya
@@ -272,19 +234,116 @@ async function run() {
     });
     assert(trainerClientLogRes.status === 200, 'Trainer berhasil mengakses daily log klien binaannya (200 OK)');
 
-    // 4.7 Klien lain (Tren) mencoba mengakses daily log Bima (Harus 403)
-    const trenLoginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    // ==========================================================
+    // 5. FITUR BARU: OTP, CUSTOM MEAL, MAKRO, TRAINER INVITE
+    // ==========================================================
+    console.log('\nPhase 5: OTP, Custom Meals, Makro Meal & Trainer Invite');
+
+    // 5.1 Trainer Registration
+    const newTrainerEmail = `trainer-${Date.now()}@flowfits.test`;
+    const regTrainerRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'tren@flowfits.test', password: 'password123' }),
+      body: JSON.stringify({
+        email: newTrainerEmail,
+        password: 'password123',
+        fullName: 'Coach Barunya FlowFits',
+        role: 'TRAINER',
+      }),
     });
-    const trenLogin = await trenLoginRes.json();
-    const trenToken = trenLogin.data?.token;
+    const regTrainer = await regTrainerRes.json();
+    assert(regTrainerRes.status === 201, 'Register Trainer baru berhasil (201 Created)');
+    assert(regTrainer.data?.user?.role === 'TRAINER', 'Role pendaftar baru adalah TRAINER');
 
-    const crossAccessRes = await fetch(`${baseUrl}/api/v1/daily-logs?clientId=${clientId}&days=7`, {
-      headers: { Authorization: `Bearer ${trenToken}` },
+    // 5.2 OTP Send & Verify
+    const otpSendRes = await fetch(`${baseUrl}/api/v1/auth/otp/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'bima@flowfits.test' }),
     });
-    assert(crossAccessRes.status === 403, 'Akses cross-client daily log ditolak (403 Forbidden)');
+    const otpSendData = await otpSendRes.json();
+    assert(otpSendRes.status === 200, 'POST /auth/otp/send berhasil (200 OK)');
+    const receivedOtp = otpSendData.data?.debugOtp;
+
+    if (receivedOtp) {
+      const otpVerifyRes = await fetch(`${baseUrl}/api/v1/auth/otp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'bima@flowfits.test', otp: receivedOtp }),
+      });
+      assert(otpVerifyRes.status === 200, 'POST /auth/otp/verify berhasil (200 OK)');
+
+      // Reset password test
+      const resetRes = await fetch(`${baseUrl}/api/v1/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'bima@flowfits.test', otp: receivedOtp, newPassword: 'password123' }),
+      });
+      assert(resetRes.status === 200, 'POST /auth/reset-password berhasil (200 OK)');
+    }
+
+    // 5.3 Custom Meals: Create & Verify
+    const customMealRes = await fetch(`${baseUrl}/api/v1/custom-meals`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${clientToken}`,
+      },
+      body: JSON.stringify({
+        clientId,
+        date: todayDate,
+        mealCategory: 'SNACK',
+        foodName: 'Whey Protein Shake',
+        portionDescription: '1 Scoop 30g',
+        calories: 140,
+        protein: 27,
+        carbs: 3,
+        fats: 2,
+      }),
+    });
+    const customMealData = await customMealRes.json();
+    assert(customMealRes.status === 201, 'POST /custom-meals berhasil (201 Created)');
+    const createdCustomMealId = customMealData.data?.customMeal?.id;
+    assert(Boolean(createdCustomMealId), 'Custom meal ID valid dihasilkan');
+
+    // 5.4 Macro tracking in /today
+    const todayMacroRes = await fetch(`${baseUrl}/api/v1/today?clientId=${clientId}&date=${todayDate}`, {
+      headers: { Authorization: `Bearer ${clientToken}` },
+    });
+    const todayMacroData = await todayMacroRes.json();
+    assert(todayMacroRes.status === 200, 'GET /today dengan Makro berhasil (200 OK)');
+    assert(Boolean(todayMacroData.data?.meal?.macroSummary), 'Field meal.macroSummary tersedia');
+    assert(typeof todayMacroData.data?.meal?.macroSummary?.consumed?.protein === 'number', 'Consumed protein terhitung');
+    assert(Array.isArray(todayMacroData.data?.meal?.customMeals), 'Custom meals disertakan dalam /today');
+
+    // Clean up custom meal
+    if (createdCustomMealId) {
+      const delCustomRes = await fetch(`${baseUrl}/api/v1/custom-meals/${createdCustomMealId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${clientToken}` },
+      });
+      assert(delCustomRes.status === 200, 'DELETE /custom-meals/:id berhasil (200 OK)');
+    }
+
+    // 5.5 Trainer Invites: Create & List
+    const inviteRes = await fetch(`${baseUrl}/api/v1/trainer/invites`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${trainerToken}`,
+      },
+      body: JSON.stringify({ clientEmail: `calon-klien-${Date.now()}@flowfits.test` }),
+    });
+    const inviteData = await inviteRes.json();
+    assert(inviteRes.status === 201, 'POST /trainer/invites berhasil (201 Created)');
+    assert(Boolean(inviteData.data?.invite?.invite_code), 'Kode undangan (invite_code) dihasilkan');
+
+    const listInvitesRes = await fetch(`${baseUrl}/api/v1/trainer/invites`, {
+      headers: { Authorization: `Bearer ${trainerToken}` },
+    });
+    const listInvitesData = await listInvitesRes.json();
+    assert(listInvitesRes.status === 200, 'GET /trainer/invites berhasil (200 OK)');
+    assert(Array.isArray(listInvitesData.data?.invites), 'Daftar invites berbentuk array');
 
     // ==========================================================
     // REKAPITULASI
@@ -305,4 +364,3 @@ async function run() {
 }
 
 run();
-

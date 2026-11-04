@@ -4,12 +4,22 @@ const logger = require('../middleware/logger');
 const { generalLimiter } = require('../middleware/rateLimiter');
 const { errorHandler, ApiError } = require('../middleware/errorHandler');
 
+const { toNodeHandler } = require('better-auth/node');
+const { auth } = require('./config/auth');
+const runMigrations = require('./config/migrate');
+
 const app = express();
+
+// Jalankan migrasi tabel secara idempoten
+runMigrations();
 
 // 1. CORS (izinkan origin frontend)
 app.use(cors);
 
-// 2. Parse JSON body
+// 2. Handler Better Auth (/api/auth/*)
+app.all('/api/auth/*', toNodeHandler(auth));
+
+// 3. Parse JSON body
 app.use(express.json({ limit: '10kb' }));
 
 // 3. Logger request

@@ -11,6 +11,9 @@ async function createSchema(conn) {
   await conn.query(`USE fitness_app`);
 
   const tables = [
+    `DROP TABLE IF EXISTS custom_meals`,
+    `DROP TABLE IF EXISTS trainer_invites`,
+    `DROP TABLE IF EXISTS verification`,
     `DROP TABLE IF EXISTS daily_meal_logs`,
     `DROP TABLE IF EXISTS daily_workout_logs`,
     `DROP TABLE IF EXISTS daily_logs`,
@@ -139,8 +142,54 @@ async function createSchema(conn) {
       food_name VARCHAR(255) NOT NULL,
       portion_description VARCHAR(255) DEFAULT NULL,
       calories INT DEFAULT 0,
+      protein INT DEFAULT 0,
+      carbs INT DEFAULT 0,
+      fats INT DEFAULT 0,
       PRIMARY KEY (id),
       FOREIGN KEY (meal_plan_id) REFERENCES meal_plans(id) ON DELETE CASCADE
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE verification (
+      id VARCHAR(36) NOT NULL PRIMARY KEY,
+      identifier VARCHAR(255) NOT NULL,
+      value VARCHAR(255) NOT NULL,
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_verification_identifier (identifier)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE custom_meals (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      client_id CHAR(36) NOT NULL,
+      daily_log_id CHAR(36) NOT NULL,
+      meal_category ENUM('BREAKFAST','LUNCH','DINNER','SNACK') NOT NULL,
+      food_name VARCHAR(255) NOT NULL,
+      portion_description VARCHAR(255) DEFAULT NULL,
+      calories INT NOT NULL DEFAULT 0,
+      protein INT NOT NULL DEFAULT 0,
+      carbs INT NOT NULL DEFAULT 0,
+      fats INT NOT NULL DEFAULT 0,
+      logged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE trainer_invites (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      trainer_id CHAR(36) NOT NULL,
+      client_email VARCHAR(255) NOT NULL,
+      invite_code VARCHAR(32) NOT NULL UNIQUE,
+      status ENUM('PENDING', 'ACCEPTED', 'EXPIRED') DEFAULT 'PENDING',
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 
@@ -300,15 +349,15 @@ async function seed() {
           [mpId, weeklyPlanId, day]
         );
         const meals = [
-          { cat: 'BREAKFAST', food: 'Oatmeal + Whey', portion: '80gr oat', cal: 450 },
-          { cat: 'LUNCH', food: 'Dada Ayam + Nasi', portion: '200gr ayam', cal: 650 },
-          { cat: 'DINNER', food: 'Salmon + Salad', portion: '150gr salmon', cal: 550 },
+          { cat: 'BREAKFAST', food: 'Oatmeal + Whey', portion: '80gr oat', cal: 450, prot: 35, carb: 55, fat: 8 },
+          { cat: 'LUNCH', food: 'Dada Ayam + Nasi', portion: '200gr ayam', cal: 650, prot: 50, carb: 80, fat: 12 },
+          { cat: 'DINNER', food: 'Salmon + Salad', portion: '150gr salmon', cal: 550, prot: 40, carb: 20, fat: 25 },
         ];
         for (const m of meals) {
           const itemId = uuidv4();
           await conn.query(
-            `INSERT INTO meal_items (id, meal_plan_id, meal_category, food_name, portion_description, calories) VALUES (?, ?, ?, ?, ?, ?)`,
-            [itemId, mpId, m.cat, m.food, m.portion, m.cal]
+            `INSERT INTO meal_items (id, meal_plan_id, meal_category, food_name, portion_description, calories, protein, carbs, fats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [itemId, mpId, m.cat, m.food, m.portion, m.cal, m.prot, m.carb, m.fat]
           );
           mealItemIds.push(itemId);
         }
