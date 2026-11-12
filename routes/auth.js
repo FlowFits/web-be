@@ -3,6 +3,7 @@ const router = express.Router();
 const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
 const otpService = require('../services/OtpService');
+const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
@@ -71,7 +72,13 @@ router.get('/me', asyncHandler(async (req, res) => {
   const token = getBearerToken(req);
   const decoded = authService.verifyToken(token);
   const user = await userService.getById(decoded.id);
-  success(res, 'User data berhasil diambil', { user });
+  const profile = await healthProfileRepository.findByUserId(decoded.id);
+  success(res, 'User data berhasil diambil', {
+    user: {
+      ...user,
+      hasPersonalization: !!profile,
+    },
+  });
 }));
 
 // LOGOUT

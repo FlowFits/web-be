@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
+const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -25,7 +26,7 @@ class AuthService {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return { token, user: { ...this.sanitizeUser(user), hasPersonalization: false } };
   }
 
   async login({ email, password }) {
@@ -39,13 +40,21 @@ class AuthService {
       throw new ApiError(401, 'Email atau password salah');
     }
 
+    const profile = await healthProfileRepository.findByUserId(user.id);
+
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return {
+      token,
+      user: {
+        ...this.sanitizeUser(user),
+        hasPersonalization: !!profile,
+      },
+    };
   }
 
   verifyToken(token) {

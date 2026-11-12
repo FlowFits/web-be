@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const userRepository = require('../repositories/UserRepository');
 const otpRepository = require('../repositories/OtpRepository');
-const { recentOtps } = require('../src/config/auth');
+const { recentOtps } = require('../src/config/otpCache');
 const { ApiError } = require('../middleware/errorHandler');
 
 class OtpService {
