@@ -1,0 +1,5 @@
+﻿food_name_key,kept_name,kept_source_id,dropped_name,dropped_source_id,reason
+beras parboiled,Beras parboiled,130,Beras Parboiled,129,duplicate_name_lower_energy_residual
+bika ambon,Bika ambon,145,Bika Ambon,146,duplicate_name_lower_energy_residual
+rebon udang kecil segar,Rebon (udang kecil segar),1038,Rebon udang kecil segar,1040,duplicate_name_lower_energy_residual
+terasi merah,Terasi merah,1276,Terasi Merah,1275,duplicate_name_lower_energy_residual
