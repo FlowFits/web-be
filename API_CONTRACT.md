@@ -906,3 +906,142 @@ Setiap klien seed telah memiliki:
 | **429 Too Many Requests** | `fail` | Terkena limit login (>10 gagal) atau general limit | Tampilkan countdown / minta user menunggu beberapa saat |
 | **500 Internal Error** | `error` | Database tidak tersambung atau unhandled exception | Tampilkan toast error umum "Terjadi kesalahan server" |
 
+
+
+---
+
+## 6. Spesifikasi Fitur Lanjutan: OTP, Custom Meals, Makro & Trainer Invites
+
+### 6.1 OTP & Reset Password via Better Auth
+
+#### `POST /api/v1/auth/otp/send`
+- **Auth:** Publik
+- **Body:** `{ "email": "user@flowfits.test", "type": "forget-password" }`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Kode OTP berhasil dikirim",
+    "data": { "email": "user@flowfits.test", "expiresIn": 600, "debugOtp": "123456" }
+  }
+  ```
+
+#### `POST /api/v1/auth/otp/verify`
+- **Auth:** Publik
+- **Body:** `{ "email": "user@flowfits.test", "otp": "123456", "type": "forget-password" }`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Kode OTP valid",
+    "data": { "valid": true }
+  }
+  ```
+
+#### `POST /api/v1/auth/reset-password`
+- **Auth:** Publik
+- **Body:** `{ "email": "user@flowfits.test", "otp": "123456", "newPassword": "newPassword123" }`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Password berhasil direset",
+    "data": { "message": "Password berhasil direset" }
+  }
+  ```
+
+### 6.2 Custom Meals & Makro Tracking
+
+#### `POST /api/v1/custom-meals`
+- **Auth:** Bearer Token (Trainer atau Klien pemilik)
+- **Body:**
+  ```json
+  {
+    "clientId": "uuid-client",
+    "date": "2026-11-04",
+    "mealCategory": "SNACK",
+    "foodName": "Whey Protein Shake",
+    "portionDescription": "1 Scoop 30g",
+    "calories": 140,
+    "protein": 27,
+    "carbs": 3,
+    "fats": 2
+  }
+  ```
+- **Response 201 Created:**
+  ```json
+  {
+    "status": "success",
+    "message": "Custom meal berhasil dicatat",
+    "data": { "customMeal": { "id": "uuid-custom-meal", ... } }
+  }
+  ```
+
+#### `GET /api/v1/custom-meals?clientId=&date=`
+- **Auth:** Bearer Token
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar custom meals berhasil diambil",
+    "data": { "customMeals": [ ... ] }
+  }
+  ```
+
+#### `DELETE /api/v1/custom-meals/:id`
+- **Auth:** Bearer Token (Klien pemilik atau trainernya)
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Custom meal berhasil dihapus",
+    "data": null
+  }
+  ```
+
+### 6.3 Trainer Invites
+
+#### `POST /api/v1/trainer/invites`
+- **Auth:** Bearer Token (TRAINER only)
+- **Body:** `{ "clientEmail": "calon_klien@flowfits.test" }`
+- **Response 201 Created:**
+  ```json
+  {
+    "status": "success",
+    "message": "Undangan berhasil dibuat",
+    "data": {
+      "invite": {
+        "id": "uuid-invite",
+        "trainer_id": "uuid-trainer",
+        "client_email": "calon_klien@flowfits.test",
+        "invite_code": "FLOW-ABCD1234",
+        "status": "PENDING",
+        "expires_at": "..."
+      },
+      "autoLinked": false
+    }
+  }
+  ```
+
+#### `GET /api/v1/trainer/invites`
+- **Auth:** Bearer Token (TRAINER only)
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar undangan berhasil diambil",
+    "data": { "invites": [ ... ] }
+  }
+  ```
+
+#### `POST /api/v1/invites/accept`
+- **Auth:** Bearer Token (Klien)
+- **Body:** `{ "inviteCode": "FLOW-ABCD1234" }`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Undangan berhasil diterima. Anda telah terhubung dengan trainer.",
+    "data": { ... }
+  }
+  ```

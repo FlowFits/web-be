@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
+const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -8,15 +9,16 @@ if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .en
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 class AuthService {
-  // Role tidak pernah diterima dari input. Registrasi selalu membuat CLIENT.
-  async register({ email, password, fullName }) {
+  // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)
+  async register({ email, password, fullName, role = 'CLIENT' }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
     }
 
+    const assignedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userRepository.create({ email, fullName, role: 'CLIENT', passwordHash });
+    const user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
@@ -24,7 +26,7 @@ class AuthService {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return { token, user: { ...this.sanitizeUser(user), hasPersonalization: false } };
   }
 
   async login({ email, password }) {
@@ -38,13 +40,21 @@ class AuthService {
       throw new ApiError(401, 'Email atau password salah');
     }
 
+    const profile = await healthProfileRepository.findByUserId(user.id);
+
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return {
+      token,
+      user: {
+        ...this.sanitizeUser(user),
+        hasPersonalization: !!profile,
+      },
+    };
   }
 
   verifyToken(token) {

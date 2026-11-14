@@ -36,6 +36,11 @@ class UserRepository {
     return this.findById(id);
   }
 
+  async updatePassword(id, passwordHash) {
+    await pool.execute('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+    return this.findById(id);
+  }
+
   async delete(id) {
     await pool.execute('DELETE FROM users WHERE id = ?', [id]);
   }
