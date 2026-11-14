@@ -1,0 +1,1394 @@
+﻿food_id,food_name,menu_type,calories_per_100g,protein_g_per_100g,fat_g_per_100g,carbs_g_per_100g
+IDN-0001,Abon,INDONESIA,280.0,9.2,28.4,0.0
+IDN-0002,Abon haruwan,INDONESIA,513.0,23.7,37.0,21.3
+IDN-0003,Agar-agar,INDONESIA,0.0,0.0,0.2,0.0
+IDN-0004,Akar tonjong segar,INDONESIA,45.0,1.1,0.4,10.8
+IDN-0005,Aletoge segar,INDONESIA,37.0,4.4,0.5,3.8
+IDN-0006,Alpukat segar,INDONESIA,85.0,0.9,6.5,7.7
+IDN-0007,Ampas kacang hijau,INDONESIA,96.0,3.7,0.6,19.1
+IDN-0008,Ampas Tahu,INDONESIA,414.0,26.6,18.3,41.3
+IDN-0009,Ampas tahu kukus,INDONESIA,75.0,4.1,2.1,10.7
+IDN-0010,Ampas tahu mentah,INDONESIA,67.0,5.0,2.1,8.1
+IDN-0011,Anak sapi daging gemuk segar,INDONESIA,184.0,18.8,14.0,0.0
+IDN-0012,Anak sapi daging kurus segar,INDONESIA,174.0,19.6,10.0,0.0
+IDN-0013,Anak sapi daging sedang segar,INDONESIA,190.0,19.1,12.0,0.0
+IDN-0014,Andaliman segar,INDONESIA,99.0,4.6,1.0,18.0
+IDN-0015,Andewi,INDONESIA,25.0,1.6,0.2,5.3
+IDN-0016,Anggur hutan segar,INDONESIA,30.0,0.5,0.2,6.8
+IDN-0017,Angsa,INDONESIA,354.0,16.4,31.5,0.0
+IDN-0018,Anyang sayur,INDONESIA,126.0,3.4,7.9,10.3
+IDN-0019,Apel,INDONESIA,58.0,0.3,0.4,14.9
+IDN-0020,Apel malang segar,INDONESIA,57.0,0.5,0.4,12.8
+IDN-0021,Arbei,INDONESIA,37.0,0.8,0.5,8.3
+IDN-0022,Ares sayur,INDONESIA,113.0,0.9,7.2,11.2
+IDN-0023,Arrowroot segar,INDONESIA,102.0,1.0,0.2,24.1
+IDN-0024,Arwan sirsir,INDONESIA,277.0,2.4,25.0,10.7
+IDN-0025,Asam kandis segar,INDONESIA,75.0,0.2,1.1,16.1
+IDN-0026,Asam masak di pohon,INDONESIA,239.0,2.8,0.6,62.5
+IDN-0027,Asam payak segar,INDONESIA,135.0,0.8,0.4,32.1
+IDN-0028,Asan kandis kering,INDONESIA,261.0,0.9,1.6,63.3
+IDN-0029,Asinan Bogor sayuran,INDONESIA,98.0,3.9,2.6,14.8
+IDN-0030,Ayam,INDONESIA,302.0,18.2,25.0,0.0
+IDN-0031,Ayam ampela goreng,INDONESIA,270.0,32.3,11.2,9.9
+IDN-0032,Ayam dideh/darah segar,INDONESIA,75.0,13.8,1.9,0.7
+IDN-0033,Ayam goreng church texa sayap,INDONESIA,295.0,34.0,16.0,1.5
+IDN-0034,Ayam goreng church texas dada,INDONESIA,338.0,35.2,20.6,0.4
+IDN-0035,Ayam goreng kalasan paha,INDONESIA,275.0,37.4,12.2,1.3
+IDN-0036,Ayam goreng kentucky dada,INDONESIA,298.0,34.2,16.8,0.1
+IDN-0037,Ayam goreng Kentucky paha,INDONESIA,286.0,32.1,16.1,1.1
+IDN-0038,Ayam goreng Kentuckysayap,INDONESIA,297.0,35.9,15.2,1.6
+IDN-0039,Ayam goreng mbok berek dada,INDONESIA,295.0,39.2,13.6,1.0
+IDN-0040,Ayam goreng paha,INDONESIA,287.0,31.0,15.7,1.7
+IDN-0041,Ayam goreng pasundan dada,INDONESIA,246.0,37.9,9.0,0.7
+IDN-0042,Ayam goreng pasundan paha,INDONESIA,245.0,33.1,11.4,0.3
+IDN-0043,Ayam goreng pioneer dada,INDONESIA,295.0,37.4,14.7,0.6
+IDN-0044,Ayam goreng sukabumi dada,INDONESIA,244.0,36.7,9.2,1.0
+IDN-0045,Ayam goreng sukabumi paha,INDONESIA,283.0,35.7,14.3,0.5
+IDN-0046,Ayam hati segar,INDONESIA,261.0,27.4,16.1,1.6
+IDN-0047,Ayam taliwang masakan,INDONESIA,264.0,18.2,20.1,2.7
+IDN-0048,Ayam usus goreng,INDONESIA,473.0,45.2,26.3,13.9
+IDN-0049,Babat,INDONESIA,113.0,17.6,4.2,0.0
+IDN-0050,Babi daging gemuk segar,INDONESIA,453.0,11.9,45.0,0.0
+IDN-0051,Babi daging kurus segar,INDONESIA,371.0,14.1,35.0,0.0
+IDN-0052,Babi ginjal segar,INDONESIA,110.0,16.3,4.6,0.8
+IDN-0053,Babi hati segar,INDONESIA,129.0,19.7,4.8,1.7
+IDN-0055,Bacang,INDONESIA,102.9,3.3,2.7,16.3
+IDN-0056,Bagea kelapa asin,INDONESIA,450.0,3.2,13.9,78.1
+IDN-0057,Bagea kelapa manis,INDONESIA,452.0,1.3,13.8,80.6
+IDN-0058,Bagea kenari asin,INDONESIA,529.0,3.2,29.1,63.6
+IDN-0059,Bagea kenari manis,INDONESIA,523.0,3.2,28.2,64.2
+IDN-0060,Bagea kw 1,INDONESIA,416.0,6.5,9.4,76.3
+IDN-0061,Bagea kw 2,INDONESIA,382.0,0.3,3.5,87.2
+IDN-0062,Baje,INDONESIA,129.0,1.9,6.6,15.6
+IDN-0063,Bakpia kue,INDONESIA,272.0,8.7,6.7,44.1
+IDN-0064,Bakso,INDONESIA,76.0,4.1,2.5,9.2
+IDN-0065,Bakung segar,INDONESIA,27.0,2.0,0.2,4.2
+IDN-0066,Bakwan,INDONESIA,280.0,8.2,10.2,39.0
+IDN-0067,Baligo,INDONESIA,13.0,0.4,0.2,3.0
+IDN-0068,Bantal,INDONESIA,190.0,3.3,0.3,43.5
+IDN-0069,Barongko,INDONESIA,159.0,3.1,5.8,23.5
+IDN-0070,Batang Tading,INDONESIA,137.0,4.3,4.8,19.1
+IDN-0071,Batar daan,INDONESIA,107.0,2.2,2.2,19.6
+IDN-0072,Batatas gembili segar,INDONESIA,76.0,1.1,0.9,16.0
+IDN-0073,Batatas kelapa ubi bakar,INDONESIA,110.0,1.4,1.1,23.4
+IDN-0074,Batatas kelapa ubi kukus,INDONESIA,92.0,1.2,0.3,21.0
+IDN-0075,Batatas kelapa ubi segar,INDONESIA,89.0,1.1,0.1,21.0
+IDN-0076,Batatas tali ubi rebus,INDONESIA,182.0,2.4,0.4,42.2
+IDN-0077,Bawang Bombay,INDONESIA,45.0,1.4,0.2,10.3
+IDN-0078,Bawang Merah,INDONESIA,39.0,1.5,0.3,0.2
+IDN-0079,Bawang Putih,INDONESIA,95.0,4.5,0.2,23.1
+IDN-0080,Bayam kukus,INDONESIA,30.0,1.3,0.7,5.8
+IDN-0081,Bayam Merah,INDONESIA,51.0,4.6,0.5,10.0
+IDN-0082,Bayam merah segar,INDONESIA,41.0,2.2,0.8,6.3
+IDN-0083,Bayam rebus,INDONESIA,23.0,1.2,0.6,3.7
+IDN-0084,Bayam segar,INDONESIA,36.0,3.5,0.5,6.5
+IDN-0085,Bayam tumis bersantan,INDONESIA,48.0,1.4,4.2,2.6
+IDN-0086,Bayam tumis + oncom,INDONESIA,102.0,3.7,6.7,6.9
+IDN-0087,Bebek alabio daging segar,INDONESIA,303.0,11.3,27.0,3.7
+IDN-0088,Bebek daging goreng,INDONESIA,300.0,24.0,20.7,4.5
+IDN-0089,Bebek (itik),INDONESIA,326.0,16.0,28.6,0.0
+IDN-0090,Beberuk,INDONESIA,65.0,1.1,5.2,3.5
+IDN-0091,Beef burger,INDONESIA,258.0,10.6,9.5,32.5
+IDN-0092,Beef teriyaki masakan,INDONESIA,151.0,8.6,3.1,22.3
+IDN-0093,Beef yakiniku masakan,INDONESIA,132.0,9.8,1.1,20.7
+IDN-0094,Bekasam,INDONESIA,116.0,11.9,4.9,6.1
+IDN-0095,Bekasang,INDONESIA,78.0,11.4,2.0,3.6
+IDN-0096,Belibis daging segar,INDONESIA,131.0,20.2,4.3,2.8
+IDN-0097,Belimbing,INDONESIA,36.0,0.4,0.4,8.8
+IDN-0098,Belitung talas kukus,INDONESIA,145.0,1.2,0.4,34.2
+IDN-0099,Belut goreng,INDONESIA,417.0,25.9,19.4,32.0
+IDN-0100,Belut segar,INDONESIA,70.0,14.6,0.8,1.0
+IDN-0101,Belutlaut segar,INDONESIA,93.0,12.8,1.5,6.1
+IDN-0102,Bengkuang,INDONESIA,55.0,1.4,0.2,12.8
+IDN-0103,Bentul (Komba) talas segar,INDONESIA,98.0,1.6,0.7,20.9
+IDN-0104,Bentul talas kukus,INDONESIA,71.0,2.3,0.3,15.4
+IDN-0105,Beras Cerdas,INDONESIA,350.0,2.7,1.1,82.3
+IDN-0106,Beras ganyong,INDONESIA,364.0,3.4,0.7,86.3
+IDN-0107,Beras Giling,INDONESIA,360.0,6.8,0.7,78.9
+IDN-0108,Beras Giling masak (nasi),INDONESIA,178.0,2.1,0.1,40.6
+IDN-0109,Beras giling mentah,INDONESIA,357.0,8.4,1.7,77.1
+IDN-0110,Beras giling var pelita mentah,INDONESIA,369.0,9.5,1.4,77.1
+IDN-0111,Beras giling var rojolele mentah,INDONESIA,357.0,8.4,1.7,77.1
+IDN-0112,Beras hitam mentah,INDONESIA,351.0,8.0,1.3,76.9
+IDN-0113,Beras jagung kuning kering mentah,INDONESIA,358.0,5.5,0.1,82.7
+IDN-0114,Beras jagung putih kering mentah,INDONESIA,307.0,4.8,0.1,71.8
+IDN-0115,Beras Ketan Hitam,INDONESIA,356.0,7.0,0.7,78.0
+IDN-0116,Beras Ketan Hitam kukus,INDONESIA,181.0,4.0,1.2,37.3
+IDN-0117,Beras Ketan Hitam tape,INDONESIA,166.0,3.8,1.0,34.4
+IDN-0118,Beras Ketan Hitam tumbuk,INDONESIA,360.0,8.0,2.3,74.5
+IDN-0119,Beras ketan hitam tumbuk mentah,INDONESIA,360.0,8.0,2.3,74.5
+IDN-0120,Beras Ketan Putih,INDONESIA,362.0,6.7,0.7,79.4
+IDN-0121,Beras Ketan Putih kukus,INDONESIA,163.0,3.0,0.4,35.7
+IDN-0122,Beras Ketan Putih tape,INDONESIA,172.0,3.0,0.5,37.5
+IDN-0123,Beras Ketan Putih tumbuk,INDONESIA,361.0,7.4,0.8,78.4
+IDN-0124,Beras ketan putih tumbuk mentah,INDONESIA,361.0,7.4,0.8,78.4
+IDN-0125,Beras ladang mentah,INDONESIA,376.0,7.5,3.8,78.0
+IDN-0126,Beras Menir,INDONESIA,339.0,7.7,4.4,73.0
+IDN-0127,Beras menir mentah,INDONESIA,362.0,7.7,4.4,73.0
+IDN-0128,Beras Merah tumbuk,INDONESIA,359.0,7.5,0.9,77.6
+IDN-0129,Beras parboiled,INDONESIA,353.0,6.8,0.6,80.0
+IDN-0130,Beras Pecah Kulit,INDONESIA,335.0,7.4,1.9,76.2
+IDN-0131,Beras Setengah Giling,INDONESIA,363.0,7.6,1.1,78.3
+IDN-0133,Beras tumbuk mentah,INDONESIA,354.0,7.8,0.4,79.9
+IDN-0134,Beras tumbuk merah mentah,INDONESIA,352.0,7.3,0.9,76.2
+IDN-0135,Betok wadi masakan,INDONESIA,145.0,16.3,7.0,4.1
+IDN-0136,Bihun,INDONESIA,360.0,4.7,0.1,82.1
+IDN-0137,Bihun Goreng,INDONESIA,154.0,3.0,4.5,25.5
+IDN-0138,Bihun goreng instan,INDONESIA,381.0,6.1,3.9,80.3
+IDN-0139,Bihun Jagung mentah,INDONESIA,354.0,0.5,0.3,87.4
+IDN-0140,Bihun mentah,INDONESIA,348.0,4.7,0.1,82.1
+IDN-0141,Biji Jambu Mete,INDONESIA,562.0,21.2,49.6,23.6
+IDN-0142,Biji Jambu Mete goreng,INDONESIA,629.0,21.5,56.6,19.8
+IDN-0143,Biji nangka/Biji salak,INDONESIA,262.0,2.3,5.4,51.1
+IDN-0144,Bika ambon,INDONESIA,199.0,2.1,1.5,44.4
+IDN-0145,Bir (4% alkohol),INDONESIA,48.0,0.6,0.0,4.4
+IDN-0146,Biskuit,INDONESIA,458.0,6.9,14.4,75.1
+IDN-0147,Bit,INDONESIA,42.0,1.6,0.1,9.6
+IDN-0148,Biwah segar,INDONESIA,51.0,0.3,0.1,12.1
+IDN-0149,Bonggol Pisang,INDONESIA,43.0,2.6,0.0,11.6
+IDN-0150,Bonggol Pisang kering,INDONESIA,245.0,3.4,0.0,66.2
+IDN-0151,Bongkrek (tempe bungkil),INDONESIA,119.0,4.4,3.5,18.3
+IDN-0152,Boros Kunci,INDONESIA,23.0,1.0,0.8,7.2
+IDN-0153,Boros Laja (lengkuas),INDONESIA,22.0,1.0,0.3,4.7
+IDN-0154,Botok lamtoro,INDONESIA,186.0,11.7,9.7,13.0
+IDN-0155,Brem,INDONESIA,249.0,3.4,0.4,58.0
+IDN-0156,Brondong,INDONESIA,400.0,4.0,0.7,95.3
+IDN-0157,Brongkos,INDONESIA,141.0,15.3,3.3,12.6
+IDN-0158,Buah Atung,INDONESIA,23.0,0.8,0.2,5.2
+IDN-0159,Buah kelenting segar,INDONESIA,110.0,1.4,2.1,21.4
+IDN-0160,Buah kelor,INDONESIA,38.0,1.5,0.2,7.5
+IDN-0161,Buah kom segar,INDONESIA,264.0,4.0,1.1,59.6
+IDN-0162,Buah Mentega (bisbul),INDONESIA,39.0,0.7,0.2,9.7
+IDN-0163,Buah merah,INDONESIA,87.0,2.6,2.7,13.1
+IDN-0164,Buah Naga Merah segar,INDONESIA,71.0,1.7,3.1,9.1
+IDN-0165,Buah Naga Putih segar,INDONESIA,56.0,0.8,1.0,10.9
+IDN-0166,Buah negri segar,INDONESIA,55.0,1.2,0.1,12.2
+IDN-0167,Buah Nona,INDONESIA,101.0,1.7,0.6,25.2
+IDN-0168,Buah rotan segar,INDONESIA,78.0,0.6,0.3,18.2
+IDN-0169,Buah rukam segar,INDONESIA,113.0,0.8,0.3,26.8
+IDN-0170,Buah ruruhi segar,INDONESIA,29.0,2.1,0.7,3.6
+IDN-0171,Buah tuppa segar,INDONESIA,67.0,0.4,0.2,15.9
+IDN-0172,Buaya daging dendeng mentah,INDONESIA,365.0,49.6,4.8,30.8
+IDN-0174,Bubur sagu,INDONESIA,167.0,0.2,4.0,33.0
+IDN-0176,Bulgogi masakan,INDONESIA,72.0,11.4,4.9,1.4
+IDN-0179,Buncis,INDONESIA,35.0,2.4,0.2,7.7
+IDN-0180,Buncis asam,INDONESIA,60.0,5.1,0.5,8.5
+IDN-0181,Buncis rebus,INDONESIA,30.0,2.2,0.2,6.4
+IDN-0182,Bunga pepaya segar,INDONESIA,45.0,2.6,0.3,8.1
+IDN-0183,Bunga turi segar,INDONESIA,42.0,2.0,1.1,6.1
+IDN-0184,Bungkil Biji Karet,INDONESIA,333.0,29.3,3.3,50.0
+IDN-0185,Bungkil Kacang Tanah,INDONESIA,336.0,37.4,13.0,30.5
+IDN-0186,Bungkil Kelapa,INDONESIA,368.0,23.0,15.0,40.0
+IDN-0187,Buntil,INDONESIA,106.0,4.4,6.3,7.9
+IDN-0188,Buntil daun talas,INDONESIA,141.0,4.4,10.2,8.0
+IDN-0189,Buras,INDONESIA,125.7,3.3,1.9,23.9
+IDN-0190,Burung sarang segar,INDONESIA,281.0,37.5,0.3,32.1
+IDN-0191,Cabai gembor merah segar,INDONESIA,38.0,1.6,0.8,6.3
+IDN-0192,Cabai hijau segar,INDONESIA,26.0,0.7,0.3,5.2
+IDN-0193,Cabai merah kering,INDONESIA,367.0,15.9,6.2,61.8
+IDN-0194,Cabai merah segar,INDONESIA,36.0,1.0,0.3,7.3
+IDN-0195,Cabai rawit segar,INDONESIA,120.0,4.7,2.4,19.9
+IDN-0196,Caisin segar,INDONESIA,20.0,1.7,0.4,3.4
+IDN-0197,Cakalang asar (asap papua),INDONESIA,155.0,20.1,3.8,10.2
+IDN-0198,Cake tape,INDONESIA,323.0,4.9,11.5,50.1
+IDN-0199,Cammetutu,INDONESIA,102.0,3.2,6.0,8.7
+IDN-0200,Cantel mentah,INDONESIA,366.0,11.0,3.3,73.0
+IDN-0201,Cap cai sayur,INDONESIA,97.0,5.8,6.3,4.2
+IDN-0202,Carica papaya segar,INDONESIA,24.0,1.9,0.2,3.7
+IDN-0204,Cempedak,INDONESIA,116.0,3.0,0.4,28.6
+IDN-0205,Cengkeh kering,INDONESIA,330.0,5.2,8.9,57.4
+IDN-0206,Centel,INDONESIA,332.0,11.0,3.3,73.0
+IDN-0207,Ceriping getuk singkong,INDONESIA,462.0,1.2,20.7,67.7
+IDN-0208,Chicken teriyaki masakan,INDONESIA,168.0,13.0,9.6,7.5
+IDN-0209,Chikiniku masakan,INDONESIA,143.0,9.8,1.4,22.8
+IDN-0210,Coklat bubuk,INDONESIA,311.0,8.0,4.0,48.9
+IDN-0211,Coklat Manis batang,INDONESIA,472.0,2.0,29.8,62.7
+IDN-0214,Combro,INDONESIA,210.0,1.6,6.6,35.8
+IDN-0215,Corned Beef,INDONESIA,241.0,16.0,25.0,0.0
+IDN-0216,Coto mangkasara kuda masakan,INDONESIA,96.0,6.8,5.9,3.8
+IDN-0217,Coto mangkasara sapi masakan,INDONESIA,84.0,6.0,6.0,1.4
+IDN-0218,Cue Selar Kuning,INDONESIA,145.0,27.0,2.3,0.0
+IDN-0219,Cuka,INDONESIA,12.0,0.1,0.1,5.0
+IDN-0220,Cumi-cumi goreng,INDONESIA,265.0,40.6,10.1,0.0
+IDN-0221,Cumi-cumi segar,INDONESIA,75.0,16.1,0.7,0.1
+IDN-0222,Daging Anak Sapi,INDONESIA,190.0,19.1,12.0,0.0
+IDN-0223,Daging Asap,INDONESIA,191.0,32.0,6.0,0.0
+IDN-0224,Daging Babi Gemuk,INDONESIA,457.0,11.6,45.0,0.0
+IDN-0225,Daging Babi Kurus,INDONESIA,376.0,14.1,35.0,0.0
+IDN-0226,Daging Domba,INDONESIA,206.0,17.1,14.8,0.0
+IDN-0227,Daging Kambing,INDONESIA,154.0,16.6,9.2,0.0
+IDN-0228,Daging Kerbau,INDONESIA,84.0,18.7,0.5,0.0
+IDN-0229,Daging Kuda,INDONESIA,118.0,18.1,4.1,0.9
+IDN-0230,Daging Sapi,INDONESIA,207.0,18.8,14.0,0.0
+IDN-0231,Daun bangun-bangun segar,INDONESIA,27.0,1.3,0.6,4.0
+IDN-0232,Daun Bawang,INDONESIA,29.0,1.8,0.7,5.2
+IDN-0233,Daun bawang merah segar,INDONESIA,41.0,2.0,0.3,7.8
+IDN-0234,Daun bebuas segar,INDONESIA,41.0,2.7,1.0,7.3
+IDN-0235,Daun belem segar,INDONESIA,50.0,4.4,1.4,7.8
+IDN-0236,Daun Beluntas,INDONESIA,42.0,1.8,0.5,9.4
+IDN-0237,Daun Cincau,INDONESIA,122.0,6.0,1.0,26.0
+IDN-0238,Daun Gandaria,INDONESIA,60.0,3.1,0.3,14.0
+IDN-0239,Daun gedi besar segar,INDONESIA,58.0,2.9,0.7,10.0
+IDN-0240,Daun gelang segar,INDONESIA,30.0,1.3,0.7,5.8
+IDN-0241,Daun gunda bali segar,INDONESIA,50.0,4.6,0.9,7.0
+IDN-0242,Daun gunda serang segar,INDONESIA,62.0,4.2,0.9,9.2
+IDN-0243,Daun Jambu Mete muda,INDONESIA,73.0,4.6,0.5,16.2
+IDN-0244,Daun jampang segar,INDONESIA,34.0,3.8,0.5,5.3
+IDN-0245,Daun jawaw seluang segar,INDONESIA,93.0,5.0,1.3,15.3
+IDN-0246,Daun jonghe segar,INDONESIA,27.0,2.1,0.7,4.4
+IDN-0247,Daun kacang ma segar,INDONESIA,36.0,2.9,0.6,6.8
+IDN-0248,Daun Kacang Panjang,INDONESIA,34.0,4.1,0.4,5.8
+IDN-0249,Daun Kacang Panjang kukus,INDONESIA,40.0,3.7,0.3,8.0
+IDN-0250,Daun kacang panjang segar,INDONESIA,30.0,3.1,0.3,5.8
+IDN-0251,Daun kasbi/singkong karet segar,INDONESIA,92.0,4.0,3.6,10.9
+IDN-0252,Daun Katuk,INDONESIA,59.0,4.8,1.0,11.0
+IDN-0253,Daun katuk rebus,INDONESIA,53.0,5.3,0.9,9.1
+IDN-0254,Daun katuk segar,INDONESIA,59.0,6.4,1.0,9.9
+IDN-0255,Daun Kecipir,INDONESIA,47.0,5.0,0.5,8.5
+IDN-0256,Daun Kedondong,INDONESIA,59.0,2.8,0.3,13.4
+IDN-0257,Daun Kelor,INDONESIA,82.0,6.7,1.7,14.3
+IDN-0258,Daun Kelor rebus,INDONESIA,61.0,6.1,0.9,10.0
+IDN-0259,Daun Kemangi,INDONESIA,46.0,4.0,0.5,8.9
+IDN-0260,Daun kenikir segar,INDONESIA,45.0,3.7,0.5,6.6
+IDN-0261,Daun kesum segar,INDONESIA,48.0,4.5,0.8,9.1
+IDN-0262,Daun kol sawi segar,INDONESIA,22.0,2.1,0.5,3.6
+IDN-0263,Daun Koro,INDONESIA,23.0,3.0,0.3,3.7
+IDN-0264,Daun kubis segar,INDONESIA,51.0,2.5,1.1,8.0
+IDN-0265,Daun Kumak,INDONESIA,14.0,1.3,0.3,2.3
+IDN-0266,Daun Labu Siam,INDONESIA,60.0,4.0,0.4,4.7
+IDN-0267,Daun Labu Waluh,INDONESIA,30.0,3.6,0.6,4.5
+IDN-0268,Daun lamtoro segar,INDONESIA,87.0,8.3,1.8,14.4
+IDN-0269,Daun leilem segar,INDONESIA,76.0,2.8,0.2,15.8
+IDN-0270,Daun Leunca,INDONESIA,45.0,4.7,0.5,8.1
+IDN-0271,Daun Lobak,INDONESIA,30.0,2.3,0.4,5.8
+IDN-0272,Daun Lompong Tales,INDONESIA,40.0,3.0,0.8,7.4
+IDN-0273,Daun Mangkokan,INDONESIA,54.0,3.7,0.3,11.8
+IDN-0274,Daun matel ambon segar,INDONESIA,71.0,6.8,1.6,11.5
+IDN-0275,Daun Melinjo,INDONESIA,99.0,5.0,1.3,21.3
+IDN-0276,Daun Mengkudu Kukus,INDONESIA,63.0,3.8,1.5,11.5
+IDN-0277,Daun ndusuk segar,INDONESIA,166.0,1.7,0.5,38.8
+IDN-0278,Daun Oyong,INDONESIA,22.0,1.0,0.1,5.3
+IDN-0279,Daun oyong segar,INDONESIA,22.0,1.0,0.1,5.3
+IDN-0280,Daun Pakis,INDONESIA,35.0,4.0,0.3,6.4
+IDN-0281,Daun pakis longgiho segar,INDONESIA,54.0,2.2,3.6,3.1
+IDN-0282,Daun pakis segar,INDONESIA,39.0,4.5,0.4,6.9
+IDN-0283,Daun pakis wambateu segar,INDONESIA,53.0,3.4,1.2,7.2
+IDN-0284,Daun paku segar,INDONESIA,29.0,3.4,0.1,6.5
+IDN-0285,Daun pangisegar,INDONESIA,104.0,3.9,0.6,17.9
+IDN-0286,Daun pare segar,INDONESIA,49.0,2.7,1.0,8.4
+IDN-0287,Daun pepaya segar,INDONESIA,87.0,8.0,2.0,11.9
+IDN-0288,Daun Pete Cina,INDONESIA,128.0,12.0,6.5,12.4
+IDN-0289,Daun Poh-pohan,INDONESIA,37.0,2.5,0.8,6.9
+IDN-0290,Daun salam bubuk,INDONESIA,301.0,14.2,10.9,49.0
+IDN-0291,Daun selasih segar,INDONESIA,62.0,4.0,0.5,10.5
+IDN-0293,Daun semanggi segar,INDONESIA,45.0,4.4,0.5,8.5
+IDN-0294,Daun simpur segar,INDONESIA,53.0,3.2,2.5,7.6
+IDN-0295,Daun singkil segar,INDONESIA,68.0,2.0,1.0,15.2
+IDN-0296,Daun Singkong,INDONESIA,73.0,6.8,1.2,13.0
+IDN-0297,Daun singkong ambon segar,INDONESIA,144.0,12.7,1.2,25.2
+IDN-0298,Daun singkong ampenan segar,INDONESIA,50.0,6.2,1.1,7.1
+IDN-0299,Daun singkong kopang segar,INDONESIA,74.0,6.3,0.7,10.7
+IDN-0300,Daun Singkong lodeh,INDONESIA,55.0,4.0,0.5,8.5
+IDN-0301,Daun Singkong rebus,INDONESIA,31.0,3.7,0.6,4.8
+IDN-0302,Daun singkong segar,INDONESIA,50.0,6.2,1.1,7.1
+IDN-0303,Daun Sintrong,INDONESIA,36.0,2.6,0.9,6.1
+IDN-0304,Daun talas rebus,INDONESIA,27.0,1.3,0.2,5.9
+IDN-0305,Daun talas segar,INDONESIA,59.0,3.0,0.4,13.5
+IDN-0306,Daun Tales,INDONESIA,71.0,4.1,2.1,12.3
+IDN-0307,Daun Tales rebus,INDONESIA,27.0,1.3,0.2,5.9
+IDN-0308,Daun tespong segar,INDONESIA,70.0,2.9,0.3,13.9
+IDN-0309,Daun Ubi Jalar,INDONESIA,47.0,2.8,0.4,10.4
+IDN-0310,Daun Ubi Jalar kukus,INDONESIA,56.0,3.1,0.3,13.0
+IDN-0311,Daun ubi kuning segar,INDONESIA,62.0,3.7,0.3,11.1
+IDN-0312,Daun ubi merah kukus,INDONESIA,56.0,3.1,0.3,13.0
+IDN-0313,Daun ubi merah segar,INDONESIA,48.0,3.0,0.3,10.8
+IDN-0314,Daun ubi putih segar,INDONESIA,46.0,2.8,0.2,8.2
+IDN-0315,Daun ubi tinta segar,INDONESIA,55.0,1.7,0.1,11.9
+IDN-0317,Dendeng belut goreng,INDONESIA,382.0,55.7,14.1,8.0
+IDN-0319,Dendeng mujahir goreng,INDONESIA,598.0,74.3,26.9,9.2
+IDN-0320,Dideh darah ayam,INDONESIA,77.0,13.8,1.9,0.7
+IDN-0321,Dideh darah sapi,INDONESIA,104.0,21.9,1.1,0.0
+IDN-0322,Djibokum masakan,INDONESIA,248.0,10.0,2.3,40.9
+IDN-0323,Dodol,INDONESIA,395.0,3.0,5.7,81.2
+IDN-0324,Dodol bali,INDONESIA,298.0,3.7,2.1,65.9
+IDN-0325,Dodol banjarmasin,INDONESIA,368.0,2.6,8.6,70.0
+IDN-0326,Dodol galamai,INDONESIA,348.0,0.4,3.8,76.1
+IDN-0327,Dodol kedondong,INDONESIA,331.0,1.9,7.6,63.8
+IDN-0328,Dodol manado,INDONESIA,373.0,4.3,16.5,51.9
+IDN-0330,Domba daging gemuk segar,INDONESIA,317.0,15.7,27.7,0.0
+IDN-0331,Domba daging kurus segar,INDONESIA,202.0,17.1,14.8,0.0
+IDN-0332,Domba ginjal segar,INDONESIA,100.0,16.6,3.3,1.0
+IDN-0333,Duku,INDONESIA,63.0,1.0,0.2,16.1
+IDN-0334,Durian,INDONESIA,134.0,2.5,3.0,28.0
+IDN-0335,Duwet segar,INDONESIA,80.0,0.5,0.6,18.2
+IDN-0336,Eceng Gondok,INDONESIA,18.0,1.0,0.2,3.8
+IDN-0337,Embacang,INDONESIA,98.0,1.4,0.2,25.4
+IDN-0338,Empal (daging) Goreng masakan,INDONESIA,248.0,36.2,6.9,10.1
+IDN-0339,Empal Goreng,INDONESIA,590.0,18.5,57.0,0.0
+IDN-0340,Emping beras,INDONESIA,403.0,10.6,2.2,85.3
+IDN-0341,Emping (kerupuk melinjo),INDONESIA,345.0,12.0,1.5,71.5
+IDN-0342,Emping komak,INDONESIA,355.0,17.8,4.6,60.7
+IDN-0343,Encung asam segar,INDONESIA,122.0,3.5,4.5,17.5
+IDN-0344,Enting-enting gepuk hello kity,INDONESIA,538.0,13.6,30.3,52.6
+IDN-0345,Enting-enting gepuk kacang tanah,INDONESIA,524.0,13.3,29.2,52.0
+IDN-0346,Enting-enting wijen,INDONESIA,565.0,18.2,38.4,36.8
+IDN-0347,Erbis,INDONESIA,70.0,0.6,0.0,18.9
+IDN-0348,Es krim,INDONESIA,210.0,4.0,12.5,20.6
+IDN-0349,Es Krim (Coconut milk),INDONESIA,156.7,3.0,1.7,32.7
+IDN-0350,Es Mambo,INDONESIA,152.0,0.0,0.0,37.6
+IDN-0351,Es Sirup,INDONESIA,44.8,0.0,0.0,11.3
+IDN-0352,Fillet o-fish,INDONESIA,270.0,12.3,15.9,19.3
+IDN-0353,Gadeng/Gadung kering,INDONESIA,322.0,2.4,0.6,76.6
+IDN-0354,Gado-gado,INDONESIA,137.0,6.1,3.2,21.0
+IDN-0355,Gadung kukus,INDONESIA,88.0,0.8,0.3,20.9
+IDN-0356,Gadung mentah,INDONESIA,101.0,2.1,0.2,23.2
+IDN-0357,Gadung ubi kukus,INDONESIA,88.0,0.6,0.3,20.9
+IDN-0358,Gadung ubi segar,INDONESIA,100.0,0.9,0.3,23.5
+IDN-0359,Gambas lodeh,INDONESIA,13.0,0.3,0.6,1.6
+IDN-0360,Gambas (Oyong),INDONESIA,18.0,0.8,0.2,4.1
+IDN-0361,Gandaria,INDONESIA,68.0,0.7,0.1,18.0
+IDN-0362,Ganyong kukus,INDONESIA,100.0,0.8,0.2,23.8
+IDN-0363,Ganyong mentah,INDONESIA,95.0,1.0,0.1,22.6
+IDN-0364,Ganyong rebus,INDONESIA,100.0,0.8,0.2,23.8
+IDN-0365,Ganyong segar,INDONESIA,77.0,0.6,0.2,18.4
+IDN-0366,Gaplek,INDONESIA,338.0,1.5,0.7,81.3
+IDN-0367,Gatep segar,INDONESIA,191.0,4.5,1.5,39.7
+IDN-0368,Gatot,INDONESIA,347.0,1.3,0.7,83.8
+IDN-0369,Geblek,INDONESIA,195.0,0.4,1.7,44.4
+IDN-0370,Gelatine,INDONESIA,389.0,0.0,0.0,91.0
+IDN-0371,Gembili,INDONESIA,95.0,1.5,0.1,22.4
+IDN-0372,Gembili ubi segar,INDONESIA,131.0,1.1,0.2,31.3
+IDN-0373,Gemblong,INDONESIA,274.0,1.7,5.4,55.5
+IDN-0374,Gendar goreng,INDONESIA,407.0,6.4,28.2,32.0
+IDN-0375,Genjer segar,INDONESIA,35.0,1.7,0.2,7.7
+IDN-0376,Geplak,INDONESIA,350.0,1.4,14.4,53.6
+IDN-0377,Geplak jahe,INDONESIA,462.0,3.1,24.4,57.7
+IDN-0378,Gete kuah asam masakan,INDONESIA,75.0,8.2,2.0,6.0
+IDN-0379,Getuk goreng,INDONESIA,360.0,1.3,6.4,74.3
+IDN-0380,Getuk Lindri,INDONESIA,171.4,4.0,4.0,32.0
+IDN-0381,Getuk pisang,INDONESIA,144.0,1.1,0.4,34.1
+IDN-0382,Getuk singkong,INDONESIA,204.0,0.5,1.4,47.4
+IDN-0383,Ginjal Babi,INDONESIA,114.0,16.3,4.6,0.8
+IDN-0384,Ginjal Domba,INDONESIA,105.0,16.6,3.3,1.0
+IDN-0385,Ginjal Sapi,INDONESIA,141.0,15.0,8.1,0.9
+IDN-0386,Gudeg,INDONESIA,53.0,1.6,1.6,8.8
+IDN-0387,Gudeg sayur,INDONESIA,160.0,3.3,9.2,16.0
+IDN-0388,Gula Aren,INDONESIA,368.0,0.0,0.0,95.0
+IDN-0389,Gula Kelapa,INDONESIA,386.0,3.0,10.0,76.0
+IDN-0390,Gula Merah Tebu belum dimurnikan,INDONESIA,356.0,0.4,0.5,90.6
+IDN-0391,Gula putih,INDONESIA,394.0,0.0,0.0,94.0
+IDN-0392,Gulai asam keueung masakan,INDONESIA,52.0,10.0,0.5,1.8
+IDN-0393,Gulai ikan masakan,INDONESIA,106.0,16.5,3.3,2.5
+IDN-0394,Gulai ikan paya masakan,INDONESIA,148.0,10.0,9.8,5.0
+IDN-0395,Gulai kambing,INDONESIA,126.0,4.2,9.4,6.2
+IDN-0396,Gulai keumamah masakan,INDONESIA,110.0,5.9,8.2,3.2
+IDN-0397,Gulai pakis,INDONESIA,143.0,4.0,11.4,6.0
+IDN-0398,Gulai pliek,INDONESIA,176.0,7.3,14.9,3.2
+IDN-0399,Gulai tiram masakan,INDONESIA,132.0,9.0,7.2,7.8
+IDN-0400,Gurame asem manis masakan,INDONESIA,192.0,12.7,10.1,12.7
+IDN-0401,Gurandil,INDONESIA,218.0,0.5,2.5,48.5
+IDN-0402,Ham,INDONESIA,389.0,16.9,35.0,0.3
+IDN-0403,Hangop,INDONESIA,65.0,10.0,1.0,3.5
+IDN-0404,Hati Babi,INDONESIA,134.0,19.7,4.8,1.7
+IDN-0405,Hati Sapi,INDONESIA,136.0,19.7,3.2,6.0
+IDN-0406,Havermout,INDONESIA,390.0,14.2,7.4,68.2
+IDN-0407,Hofa/Ubi hutan segar,INDONESIA,127.0,1.2,0.5,29.5
+IDN-0408,Ikan asar merah masakan,INDONESIA,146.0,17.7,5.9,5.6
+IDN-0409,Ikan Asin bilis goreng,INDONESIA,380.0,33.6,27.5,0.0
+IDN-0410,Ikan Asin gabus goreng,INDONESIA,456.0,46.5,24.4,0.0
+IDN-0411,Ikan Asin japuh goreng,INDONESIA,348.0,18.7,29.5,0.0
+IDN-0412,Ikan Asin kering,INDONESIA,193.0,42.0,1.5,0.0
+IDN-0413,Ikan Asin pari goreng,INDONESIA,430.0,58.2,23.6,0.0
+IDN-0414,Ikan Asin pepetek goreng,INDONESIA,652.0,40.4,54.3,0.0
+IDN-0415,Ikan Asin sirinding goreng,INDONESIA,319.0,6.9,31.7,0.0
+IDN-0416,Ikan Asin teri goreng,INDONESIA,430.0,33.4,32.4,0.0
+IDN-0417,Ikan Bader (Tawes),INDONESIA,198.0,19.0,13.0,0.0
+IDN-0418,Ikan balong segar,INDONESIA,107.0,16.5,3.9,1.5
+IDN-0419,Ikan bambangan segar,INDONESIA,112.0,20.0,1.3,3.7
+IDN-0420,Ikan Bandeng,INDONESIA,129.0,20.0,4.8,0.0
+IDN-0421,Ikan bandeng presto masakan,INDONESIA,296.0,17.1,20.3,11.3
+IDN-0422,Ikan banjar segar,INDONESIA,111.0,19.4,0.9,4.8
+IDN-0423,Ikan baronang segar,INDONESIA,78.0,14.5,0.6,3.7
+IDN-0424,Ikan baung bakar,INDONESIA,144.0,17.8,5.8,5.2
+IDN-0425,Ikan baung segar,INDONESIA,123.0,15.1,5.5,3.3
+IDN-0426,Ikan Bawal,INDONESIA,96.0,19.0,1.7,0.0
+IDN-0428,Ikan Belida bakar,INDONESIA,128.0,18.0,3.0,7.2
+IDN-0429,Ikan Belida segar,INDONESIA,80.0,14.7,1.4,2.2
+IDN-0430,Ikan Belut Segar goreng,INDONESIA,417.0,25.9,19.4,32.0
+IDN-0431,Ikan Belut Segar mentah,INDONESIA,82.0,6.7,1.0,10.9
+IDN-0432,Ikan Beunteur,INDONESIA,66.0,14.0,0.0,0.0
+IDN-0433,Ikan biawan segar,INDONESIA,90.0,14.9,2.5,2.1
+IDN-0434,Ikan bili segar,INDONESIA,88.0,14.2,0.7,6.2
+IDN-0435,Ikan bubara segar,INDONESIA,100.0,14.7,2.4,4.9
+IDN-0436,Ikan bulan-bulan segar,INDONESIA,134.0,25.5,1.3,5.0
+IDN-0437,Ikan cakalang asap mentah,INDONESIA,204.0,34.2,5.6,1.9
+IDN-0438,Ikan cakalang asin mentah,INDONESIA,198.0,36.5,2.2,5.5
+IDN-0439,Ikan cakalang hati segar,INDONESIA,120.0,11.3,3.9,10.0
+IDN-0440,Ikan cakalang jantung segar,INDONESIA,116.0,11.2,1.2,10.2
+IDN-0441,Ikan cakalang perut segar,INDONESIA,86.0,10.2,1.1,8.7
+IDN-0442,Ikan cakalang segar,INDONESIA,107.0,19.6,0.7,5.5
+IDN-0443,Ikan calo/ peda mentah,INDONESIA,81.0,11.4,1.9,3.8
+IDN-0444,Ikan daun segar,INDONESIA,101.0,11.5,4.1,4.6
+IDN-0445,Ikan Ekor Kuning,INDONESIA,109.0,17.0,4.0,0.0
+IDN-0446,Ikan Gabus asap mentah,INDONESIA,261.0,38.1,2.3,21.9
+IDN-0447,Ikan Gabus kering,INDONESIA,292.0,58.0,4.0,0.0
+IDN-0449,Ikan gete goreng,INDONESIA,267.0,23.1,19.4,0.2
+IDN-0450,Ikan hitam segar,INDONESIA,101.0,10.3,3.7,6.7
+IDN-0451,Ikan hiu kering,INDONESIA,298.0,46.3,3.6,20.2
+IDN-0452,Ikan hiu segar,INDONESIA,57.0,10.7,0.3,2.2
+IDN-0453,Ikan kacangan segar,INDONESIA,77.0,15.6,0.9,1.6
+IDN-0454,Ikan kakap segar,INDONESIA,92.0,20.0,0.7,0.0
+IDN-0455,Ikan kakatua segar,INDONESIA,82.0,11.4,1.2,6.4
+IDN-0456,Ikan kapar segar,INDONESIA,132.0,17.0,6.7,0.8
+IDN-0457,Ikan katombo asin,INDONESIA,162.0,31.7,2.8,0.3
+IDN-0458,Ikan kawalinya segar,INDONESIA,110.0,12.6,4.2,5.4
+IDN-0459,Ikan kayu kering,INDONESIA,302.0,70.7,1.9,0.4
+IDN-0460,Ikan Kembung,INDONESIA,103.0,22.0,1.0,0.0
+IDN-0461,Ikan kima segar,INDONESIA,70.0,10.8,0.7,5.2
+IDN-0462,Ikan Lais bakar,INDONESIA,147.0,17.5,6.5,5.4
+IDN-0463,Ikan Layang,INDONESIA,109.0,22.0,1.7,0.0
+IDN-0464,Ikan layur segar,INDONESIA,82.0,18.0,1.0,0.4
+IDN-0465,Ikan lehoma segar,INDONESIA,90.0,20.4,0.9,0.0
+IDN-0466,Ikan Lele goreng,INDONESIA,252.0,19.9,19.1,0.0
+IDN-0467,Ikan Lemuru,INDONESIA,112.0,20.0,3.0,0.0
+IDN-0468,Ikan lidah segar,INDONESIA,104.0,15.6,3.2,2.0
+IDN-0469,Ikan lomak asin mentah,INDONESIA,258.0,40.3,2.3,18.9
+IDN-0470,Ikan malalugis segar,INDONESIA,99.0,20.6,1.4,0.9
+IDN-0471,Ikan Mas,INDONESIA,86.0,16.0,2.0,0.0
+IDN-0472,Ikan Mas goreng,INDONESIA,188.0,19.3,12.2,0.0
+IDN-0473,Ikan Mas pepes,INDONESIA,209.0,15.2,11.3,11.8
+IDN-0474,Ikan mayong segar,INDONESIA,97.0,17.9,2.0,0.4
+IDN-0475,Ikan Mujair dendeng goreng,INDONESIA,598.0,74.3,26.9,9.2
+IDN-0476,Ikan Mujair dendeng mentah,INDONESIA,582.0,68.3,15.2,37.2
+IDN-0477,Ikan Mujair goreng,INDONESIA,416.0,46.9,23.9,0.0
+IDN-0478,Ikan Mujair pepes,INDONESIA,121.0,21.7,2.8,0.8
+IDN-0479,Ikan Mujair segar,INDONESIA,89.0,18.7,1.0,0.0
+IDN-0480,Ikan nasu metti segar,INDONESIA,154.0,16.8,5.0,10.5
+IDN-0481,Ikan oci kembung segar,INDONESIA,125.0,21.3,3.4,2.2
+IDN-0482,Ikan Papuyu bakar,INDONESIA,152.0,17.6,6.1,6.7
+IDN-0483,Ikan papuyu/ betok segar,INDONESIA,120.0,14.3,4.9,4.6
+IDN-0484,Ikan Patin bakar,INDONESIA,144.0,17.5,6.3,4.3
+IDN-0485,Ikan Patin segar,INDONESIA,132.0,17.0,6.6,1.1
+IDN-0486,Ikan peda banjar mentah,INDONESIA,156.0,28.0,4.0,2.0
+IDN-0487,Ikan Pepetek,INDONESIA,176.0,32.0,4.4,0.0
+IDN-0488,Ikan Pindang banjar mentah,INDONESIA,157.0,28.0,4.2,1.8
+IDN-0489,Ikan Pindang benggol mentah,INDONESIA,170.0,31.0,4.2,0.0
+IDN-0490,Ikan Pindang layang mentah,INDONESIA,153.0,30.0,2.8,0.0
+IDN-0491,Ikan Pindang selar mentah,INDONESIA,142.0,27.0,3.0,0.0
+IDN-0492,Ikan sale lais mentah,INDONESIA,415.0,61.3,17.6,2.9
+IDN-0493,Ikan Sale segar,INDONESIA,534.0,40.2,39.3,4.9
+IDN-0494,Ikan saluang kering mentah,INDONESIA,284.0,34.1,9.9,14.6
+IDN-0495,Ikan saluang segar,INDONESIA,113.0,13.9,4.9,3.4
+IDN-0496,Ikan sanggang masakan,INDONESIA,240.0,21.7,7.7,20.7
+IDN-0497,Ikan sarden segar,INDONESIA,109.0,19.9,1.8,3.4
+IDN-0498,Ikan Segar,INDONESIA,113.0,17.0,4.5,0.0
+IDN-0499,Ikan Selar kering,INDONESIA,194.0,38.0,3.5,0.0
+IDN-0500,Ikan selar kuning cue mentah,INDONESIA,138.0,27.0,3.3,0.0
+IDN-0501,Ikan selar segar,INDONESIA,100.0,18.8,2.2,0.0
+IDN-0502,Ikan Sepat kering,INDONESIA,289.0,38.0,14.0,0.0
+IDN-0503,Ikan sepat segar,INDONESIA,84.0,15.2,0.6,4.7
+IDN-0504,Ikan sidat segar,INDONESIA,81.0,11.4,1.9,3.8
+IDN-0505,Ikan sunu asin mentah,INDONESIA,199.0,34.1,3.8,7.1
+IDN-0506,Ikan sunu segar,INDONESIA,111.0,13.3,3.4,6.7
+IDN-0507,Ikan tahuman segar,INDONESIA,88.0,15.9,0.9,4.1
+IDN-0508,Ikan tarmon segar,INDONESIA,96.0,19.5,1.1,2.0
+IDN-0509,Ikan telan segar,INDONESIA,95.0,15.8,0.7,6.5
+IDN-0510,Ikan telur asin mentah,INDONESIA,358.0,20.7,26.4,9.4
+IDN-0511,Ikan Tembang,INDONESIA,204.0,16.0,15.0,0.0
+IDN-0512,Ikan tempahas segar,INDONESIA,101.0,15.1,4.1,1.0
+IDN-0514,Ikan terbang segar,INDONESIA,98.0,19.6,1.7,1.0
+IDN-0515,Ikan Teri bubuk,INDONESIA,277.0,60.0,2.3,1.8
+IDN-0516,Ikan Teri kering,INDONESIA,170.0,33.4,3.0,0.0
+IDN-0517,Ikan Teri Kering tawar,INDONESIA,331.0,68.7,4.2,0.0
+IDN-0518,Ikan Teri Nasi kering,INDONESIA,144.0,32.5,0.6,0.0
+IDN-0519,Ikan teri segar,INDONESIA,74.0,10.3,1.4,4.1
+IDN-0520,Ikan Teri tepung,INDONESIA,347.0,48.8,6.4,19.6
+IDN-0521,Ikan titang segar,INDONESIA,82.0,17.4,0.4,2.3
+IDN-0522,Ikan tongkol segar,INDONESIA,100.0,13.7,1.5,8.0
+IDN-0523,Ikan turi segar,INDONESIA,96.0,19.2,2.0,0.2
+IDN-0524,Intip goreng,INDONESIA,474.0,7.6,21.6,62.3
+IDN-0525,Itik alabio daging dendeng mentah,INDONESIA,496.0,30.3,33.5,18.4
+IDN-0526,Jagung grontol,INDONESIA,156.0,2.7,1.3,33.3
+IDN-0527,Jagung Kuning giling,INDONESIA,361.0,8.7,4.5,72.4
+IDN-0528,Jagung Kuning muda,INDONESIA,129.0,4.1,1.3,30.3
+IDN-0529,Jagung Kuning pipil baru,INDONESIA,307.0,7.9,3.4,63.6
+IDN-0530,Jagung kuning pipil kering mentah,INDONESIA,366.0,9.8,7.3,69.1
+IDN-0531,Jagung Kuning pipil lama,INDONESIA,355.0,9.2,3.9,73.7
+IDN-0532,Jagung kuning pipil rebus,INDONESIA,154.0,3.8,3.5,28.4
+IDN-0533,Jagung Kuning segar,INDONESIA,140.0,4.7,1.3,33.1
+IDN-0534,Jagung kuning tepung,INDONESIA,355.0,9.2,3.9,73.7
+IDN-0535,Jagung muda,INDONESIA,35.0,2.2,0.1,7.4
+IDN-0536,Jagung muda kuning mentah,INDONESIA,147.0,5.1,0.7,31.5
+IDN-0537,Jagung muda rebus,INDONESIA,142.0,5.0,0.7,30.3
+IDN-0538,Jagung pipil var. harapan kering,INDONESIA,367.0,6.2,5.1,76.2
+IDN-0539,Jagung pipil var. metro kering,INDONESIA,368.0,5.5,4.6,78.0
+IDN-0540,Jagung Putih giling,INDONESIA,361.0,8.7,4.5,72.4
+IDN-0541,Jagung Putih muda,INDONESIA,129.0,4.1,1.3,30.3
+IDN-0542,Jagung Putih pipil baru,INDONESIA,307.0,7.9,3.4,63.6
+IDN-0543,Jagung Putih pipil lama,INDONESIA,355.0,9.2,3.9,73.7
+IDN-0544,Jagung Putih segar,INDONESIA,140.0,4.7,1.3,33.1
+IDN-0545,Jagung Rebus,INDONESIA,175.0,1.8,1.8,35.0
+IDN-0547,Jagung titi,INDONESIA,374.0,9.4,2.2,79.1
+IDN-0548,Jahe,INDONESIA,51.0,1.5,1.0,10.1
+IDN-0549,Jali,INDONESIA,289.0,11.0,4.0,61.0
+IDN-0550,Jam selai,INDONESIA,239.0,0.5,0.6,64.5
+IDN-0551,Jambal goreng,INDONESIA,286.0,48.5,9.2,2.3
+IDN-0552,Jambu Air,INDONESIA,46.0,0.6,0.0,11.8
+IDN-0553,Jambu Biji,INDONESIA,49.0,0.9,0.3,12.2
+IDN-0554,Jambu biji putih tidak berbiji,INDONESIA,61.0,0.9,0.3,15.4
+IDN-0555,Jambu Bol,INDONESIA,56.0,0.6,0.3,14.2
+IDN-0556,Jambu Monyet buah,INDONESIA,64.0,0.7,0.6,15.8
+IDN-0557,Jampang huma mentah,INDONESIA,350.0,6.2,1.4,78.2
+IDN-0558,Jamur Coklat (kulat siau),INDONESIA,45.0,2.5,3.9,0.0
+IDN-0559,Jamur encik,INDONESIA,296.0,9.4,1.1,62.0
+IDN-0560,Jamur kuping kering,INDONESIA,294.0,16.0,0.9,64.6
+IDN-0561,Jamur kuping segar,INDONESIA,21.0,3.8,0.6,0.9
+IDN-0562,Jamur merang segar,INDONESIA,30.0,3.5,0.2,4.0
+IDN-0563,Jamur Putih (kulat putih),INDONESIA,48.0,2.8,4.1,2.9
+IDN-0564,Jamur sagu,INDONESIA,48.0,1.9,3.2,2.8
+IDN-0565,Jamur tiram segar,INDONESIA,30.0,1.9,0.1,5.5
+IDN-0566,Jangang bintatoeng masakan,INDONESIA,107.0,5.3,2.2,16.5
+IDN-0567,Jantung Pisang segar,INDONESIA,31.0,1.2,0.3,7.1
+IDN-0568,Japilus,INDONESIA,500.0,1.2,25.1,67.3
+IDN-0569,Jaruk Tigarun,INDONESIA,48.0,2.5,4.2,0.0
+IDN-0570,Jawawut,INDONESIA,334.0,9.7,3.5,73.4
+IDN-0571,Jenang,INDONESIA,381.7,9.5,9.5,65.8
+IDN-0572,Jengkol segar,INDONESIA,192.0,5.4,0.3,40.7
+IDN-0573,Jeruk Bali,INDONESIA,48.0,0.6,0.2,12.4
+IDN-0574,Jeruk banjar segar,INDONESIA,61.0,0.8,0.2,14.1
+IDN-0575,Jeruk Garut,INDONESIA,44.0,0.8,0.3,10.9
+IDN-0576,Jeruk Kalamansi segar,INDONESIA,39.0,0.3,0.3,8.9
+IDN-0577,Jeruk Manis,INDONESIA,45.0,0.9,0.2,11.2
+IDN-0578,Jeruk Nipis,INDONESIA,37.0,0.8,0.1,12.3
+IDN-0579,Jeruk ragi segar,INDONESIA,49.0,0.7,0.2,11.1
+IDN-0580,Jotang,INDONESIA,32.0,1.9,0.3,7.1
+IDN-0582,Kabau segar,INDONESIA,130.0,6.7,0.3,25.2
+IDN-0583,Kaburan ubi segar,INDONESIA,133.0,1.0,0.2,32.2
+IDN-0585,Kacang Andong,INDONESIA,356.0,20.5,4.1,61.6
+IDN-0586,Kacang Arab,INDONESIA,330.0,23.8,1.4,60.2
+IDN-0587,Kacang atom,INDONESIA,533.0,27.8,38.1,28.8
+IDN-0588,Kacang babi kering,INDONESIA,341.0,30.4,3.2,51.3
+IDN-0589,Kacang belimbing (kecipir) kering,INDONESIA,400.0,34.4,16.9,34.1
+IDN-0590,Kacang Belimbing rebus,INDONESIA,204.0,16.9,8.8,17.5
+IDN-0591,Kacang Belimbing tempe,INDONESIA,212.0,17.5,10.0,12.9
+IDN-0592,Kacang beracun segar,INDONESIA,118.0,4.4,1.5,21.6
+IDN-0593,Kacang Bogor goreng,INDONESIA,479.0,12.7,23.2,58.9
+IDN-0594,Kacang bogor kering,INDONESIA,370.0,16.0,6.0,65.0
+IDN-0595,Kacang Bogor rebus,INDONESIA,161.0,7.7,2.8,27.1
+IDN-0596,Kacang bogor segar,INDONESIA,165.0,7.7,3.1,27.4
+IDN-0597,Kacang Endel biji,INDONESIA,331.0,25.0,1.0,58.0
+IDN-0598,Kacang ercis segar,INDONESIA,129.0,12.4,0.7,18.3
+IDN-0599,kacang galing segar,INDONESIA,336.0,23.1,1.7,59.5
+IDN-0600,Kacang goyang,INDONESIA,516.0,14.7,31.1,44.4
+IDN-0601,Kacang Gude biji,INDONESIA,336.0,20.7,1.4,62.0
+IDN-0602,Kacang gude biji kering,INDONESIA,316.0,20.7,1.0,58.0
+IDN-0603,Kacang Gude biji muda,INDONESIA,114.0,7.0,0.6,20.8
+IDN-0605,Kacang gude rebus,INDONESIA,147.0,9.0,0.5,27.5
+IDN-0606,Kacang hijau kering,INDONESIA,323.0,22.9,1.5,56.8
+IDN-0607,kacang hijau rebus,INDONESIA,109.0,8.7,0.5,18.3
+IDN-0608,Kacang hijau var. bakti kering,INDONESIA,350.0,17.1,1.8,70.7
+IDN-0609,Kacang hijau var. siwalik kering,INDONESIA,339.0,20.8,2.1,64.6
+IDN-0610,Kacang hitam kering,INDONESIA,346.0,16.6,1.7,66.1
+IDN-0611,Kacang Ijo,INDONESIA,345.0,22.2,1.2,62.9
+IDN-0612,Kacang Kapri Goreng,INDONESIA,445.0,11.0,11.0,65.5
+IDN-0613,Kacang Kapri muda,INDONESIA,98.0,6.7,0.4,17.7
+IDN-0615,Kacang kedelai goreng,INDONESIA,521.0,32.2,37.7,22.9
+IDN-0616,Kacang kedelai kering,INDONESIA,381.0,40.4,16.7,24.9
+IDN-0617,Kacang Kedelai kukus,INDONESIA,75.0,4.1,2.1,10.7
+IDN-0618,Kacang kedelai rebus,INDONESIA,189.0,20.2,8.2,12.7
+IDN-0620,Kacang komak segar,INDONESIA,327.0,16.4,4.3,55.8
+IDN-0621,Kacang kuning kering,INDONESIA,355.0,17.0,2.5,66.0
+IDN-0622,Kacang lebui /iris kering,INDONESIA,346.0,16.5,1.5,66.6
+IDN-0623,Kacang mekah polong segar,INDONESIA,22.0,1.1,1.0,3.4
+IDN-0624,Kacang mentega kering,INDONESIA,344.0,16.7,2.1,64.6
+IDN-0625,Kacang Merah,INDONESIA,336.0,23.1,1.7,59.5
+IDN-0626,Kacang merah /banda kering,INDONESIA,350.0,13.9,3.0,66.9
+IDN-0627,Kacang merah kering,INDONESIA,314.0,22.1,1.1,56.2
+IDN-0628,Kacang Merah kering rebus,INDONESIA,158.0,10.3,0.9,28.2
+IDN-0629,Kacang merah segar,INDONESIA,171.0,11.0,2.2,28.0
+IDN-0630,Kacang Merah segar rebus,INDONESIA,144.0,10.0,1.0,24.7
+IDN-0631,Kacang merah tua kering,INDONESIA,280.0,16.7,1.6,63.2
+IDN-0632,Kacang mete/biji jambu monyet goreng,INDONESIA,629.0,20.4,56.3,19.8
+IDN-0633,Kacang mete/biji jambu monyet segar,INDONESIA,616.0,16.3,48.4,28.7
+IDN-0634,Kacang negara,INDONESIA,480.0,18.4,19.1,58.5
+IDN-0635,Kacang Panjang,INDONESIA,44.0,2.7,0.3,7.8
+IDN-0636,Kacang Panjang biji,INDONESIA,357.0,17.3,1.5,70.0
+IDN-0637,Kacang Panjang kukus,INDONESIA,39.0,3.0,0.6,7.6
+IDN-0638,Kacang Panjang tumis,INDONESIA,150.0,2.5,12.5,7.0
+IDN-0639,Kacang ranti polong,INDONESIA,37.0,3.1,0.2,7.9
+IDN-0640,Kacang sukro,INDONESIA,484.0,8.8,26.1,57.7
+IDN-0641,Kacang Sukro Putih,INDONESIA,488.0,25.6,25.6,59.6
+IDN-0642,Kacang Tanah atom,INDONESIA,535.0,27.8,38.1,28.8
+IDN-0643,Kacang tanah goreng,INDONESIA,564.0,25.5,44.4,25.5
+IDN-0644,Kacang Tanah kacang sari,INDONESIA,561.0,25.5,43.8,26.0
+IDN-0645,Kacang tanah kering,INDONESIA,525.0,27.9,42.7,17.4
+IDN-0646,Kacang Tanah Rebus,INDONESIA,385.0,14.0,31.0,13.0
+IDN-0647,Kacang Tanah rebus berkulit,INDONESIA,360.0,13.5,31.2,12.8
+IDN-0648,Kacang Tanah rempeyek,INDONESIA,513.0,17.5,32.5,44.3
+IDN-0649,Kacang Tanah sangan berselaput,INDONESIA,569.0,28.8,48.4,15.8
+IDN-0650,Kacang tanah sangan tanpa selaput,INDONESIA,559.0,26.9,44.2,23.6
+IDN-0651,Kacang tanah sari,INDONESIA,561.0,25.5,43.8,26.0
+IDN-0653,Kacang tolo rebus,INDONESIA,138.0,10.7,1.1,22.6
+IDN-0654,Kacang tolo / tunggak kering,INDONESIA,331.0,24.4,1.9,56.6
+IDN-0655,Kacang Tunggak rebus,INDONESIA,138.0,10.7,1.1,22.6
+IDN-0656,Kacang Tunggak rempeyek,INDONESIA,451.0,11.2,20.2,59.7
+IDN-0657,Kacang Tunggak (tolo),INDONESIA,342.0,22.9,1.4,61.6
+IDN-0658,Kacang tunis kering,INDONESIA,351.0,12.2,1.2,72.9
+IDN-0659,Kacang uci kering,INDONESIA,358.0,23.4,2.4,60.6
+IDN-0660,Kacang urei kering,INDONESIA,354.0,12.8,1.8,69.3
+IDN-0661,Kadada katembe,INDONESIA,110.0,4.5,6.9,7.1
+IDN-0662,Kaholeo masakan,INDONESIA,413.0,28.7,19.8,29.8
+IDN-0663,Kakap,INDONESIA,92.0,20.0,0.7,0.0
+IDN-0664,Kalakai,INDONESIA,66.0,2.8,6.8,3.4
+IDN-0665,Kalio jeroan masakan,INDONESIA,163.0,16.5,9.0,4.1
+IDN-0666,Kalio kikil (tunjang) masakan,INDONESIA,122.0,13.8,5.7,3.9
+IDN-0667,Kalio otak masakan,INDONESIA,157.0,8.1,8.8,11.4
+IDN-0668,Kalio telur masakan,INDONESIA,193.0,10.6,12.4,9.7
+IDN-0669,Kambing daging segar,INDONESIA,149.0,16.6,9.2,0.0
+IDN-0670,Kambose,INDONESIA,164.0,3.0,2.4,32.6
+IDN-0671,Kangkung,INDONESIA,29.0,3.0,0.3,5.4
+IDN-0672,Kangkung kukus,INDONESIA,30.0,3.2,0.7,4.7
+IDN-0673,Kangkung rebus,INDONESIA,22.0,2.5,0.6,3.1
+IDN-0674,Kangkung tondano,INDONESIA,43.0,1.8,0.2,8.4
+IDN-0675,Kangkung tumis,INDONESIA,52.0,1.8,3.6,3.0
+IDN-0676,Kaparende sayur,INDONESIA,38.0,2.4,2.0,2.6
+IDN-0677,Kapri Muda,INDONESIA,42.0,3.3,0.2,9.6
+IDN-0678,Kapurung,INDONESIA,41.0,2.0,0.3,7.8
+IDN-0679,Kapusa,INDONESIA,158.0,4.4,3.2,27.8
+IDN-0680,Karawila,INDONESIA,25.0,2.3,0.2,3.5
+IDN-0681,Karedok,INDONESIA,146.7,5.9,5.9,19.7
+IDN-0682,Karedok sayur,INDONESIA,92.0,2.2,3.3,14.1
+IDN-0684,Katak,INDONESIA,73.0,16.4,0.3,0.0
+IDN-0686,Katul Jagung,INDONESIA,356.0,9.0,8.5,64.5
+IDN-0687,Kawista segar,INDONESIA,120.0,3.5,2.5,20.8
+IDN-0688,Kecap,INDONESIA,46.0,5.7,1.3,9.0
+IDN-0689,Kecimpring singkong goreng,INDONESIA,464.0,1.2,18.6,73.0
+IDN-0690,Kecipir biji,INDONESIA,405.0,32.8,17.0,36.5
+IDN-0691,Kecipir buah muda,INDONESIA,35.0,2.9,0.2,0.8
+IDN-0692,Kecipir muda segar,INDONESIA,32.0,2.9,0.2,5.8
+IDN-0693,Kecombrang segar,INDONESIA,34.0,0.9,1.0,6.7
+IDN-0694,Kedondong segar,INDONESIA,47.0,0.5,0.2,10.4
+IDN-0695,Keju,INDONESIA,326.0,22.8,20.3,13.1
+IDN-0696,Keju Kacang Tanah,INDONESIA,590.0,27.0,49.0,20.9
+IDN-0697,Kelapa hutan kering,INDONESIA,623.0,2.0,52.1,36.5
+IDN-0698,Kelapa Muda air,INDONESIA,17.0,0.2,0.1,3.8
+IDN-0699,Kelapa Muda daging,INDONESIA,68.0,1.0,0.9,14.0
+IDN-0700,Kelapa Setengah Tua daging,INDONESIA,180.0,4.0,15.0,10.0
+IDN-0701,Kelapa Tua daging,INDONESIA,359.0,3.4,34.7,14.0
+IDN-0702,Kelepon,INDONESIA,214.0,5.4,5.4,40.2
+IDN-0703,Kelewih,INDONESIA,111.0,1.5,0.3,27.2
+IDN-0704,Kelinci daging segar,INDONESIA,142.0,16.9,7.8,0.0
+IDN-0705,Kemang,INDONESIA,48.0,1.0,0.2,11.9
+IDN-0706,Kembang tahu,INDONESIA,380.0,48.9,13.8,23.3
+IDN-0707,Kembang Turi,INDONESIA,44.0,1.8,0.6,9.6
+IDN-0708,Kemiri,INDONESIA,636.0,19.0,63.0,8.0
+IDN-0709,Kenari,INDONESIA,657.0,15.0,66.0,13.0
+IDN-0710,Kenari banda kering,INDONESIA,616.0,13.9,56.2,13.7
+IDN-0711,Kentang,INDONESIA,83.0,2.0,0.1,19.1
+IDN-0712,Kentang Hitam,INDONESIA,142.0,0.9,0.4,33.7
+IDN-0713,Keong,INDONESIA,64.0,12.0,1.0,2.0
+IDN-0714,Kepala Susu (Krim),INDONESIA,204.0,2.6,20.0,4.0
+IDN-0715,Kepiting,INDONESIA,151.0,13.8,3.8,14.1
+IDN-0717,Kerang asap mentah,INDONESIA,393.0,38.9,13.3,29.4
+IDN-0718,Kerang dendeng mentah,INDONESIA,357.0,41.1,10.0,25.6
+IDN-0719,Kerbau daging segar,INDONESIA,79.0,18.7,0.5,0.0
+IDN-0720,Keremes,INDONESIA,475.0,1.6,25.5,64.4
+IDN-0721,Keribang ubi segar,INDONESIA,137.0,1.3,1.1,29.8
+IDN-0722,Keripik bayam,INDONESIA,586.0,4.9,40.6,50.2
+IDN-0723,Keripik gadung,INDONESIA,446.0,2.8,14.5,76.0
+IDN-0724,Keripik kentang,INDONESIA,448.0,2.7,18.8,67.1
+IDN-0725,Keripik lampung,INDONESIA,485.0,1.7,22.2,69.7
+IDN-0726,Keripik oncom,INDONESIA,598.0,8.3,43.8,42.6
+IDN-0727,Keripik singkong,INDONESIA,478.0,0.9,20.7,72.0
+IDN-0728,Keripik singkong berbumbu,INDONESIA,481.0,2.2,19.7,73.6
+IDN-0729,Keripik tempe,INDONESIA,581.0,12.1,40.6,41.7
+IDN-0730,Keripik tempe abadi murni,INDONESIA,542.0,40.3,42.4,11.6
+IDN-0731,Keripik tempe abadi sedang,INDONESIA,510.0,12.3,27.9,52.4
+IDN-0732,Keripik tempe abadi telur,INDONESIA,529.0,20.8,31.7,40.2
+IDN-0733,Keripik ubi,INDONESIA,486.0,0.2,23.9,67.6
+IDN-0734,Kerokot segar,INDONESIA,26.0,1.7,0.4,3.8
+IDN-0735,Kerupuk Aci,INDONESIA,350.0,0.5,0.2,85.9
+IDN-0736,Kerupuk cumi goreng,INDONESIA,444.0,6.9,14.6,71.3
+IDN-0737,Kerupuk Ikan berpati,INDONESIA,342.0,16.0,0.4,65.6
+IDN-0738,Kerupuk kemplang goreng,INDONESIA,504.0,5.6,28.1,57.1
+IDN-0739,Kerupuk kemplang (ikan) mentah,INDONESIA,325.0,1.8,0.4,78.5
+IDN-0740,Kerupuk kemplang panggang,INDONESIA,356.0,9.7,1.1,76.9
+IDN-0741,Kerupuk Kulit kerbau,INDONESIA,422.0,83.0,4.0,0.0
+IDN-0742,Kerupuk Melinjo mentah,INDONESIA,345.0,12.0,1.5,71.5
+IDN-0743,Kerupuk Melinjo tebal goreng asin,INDONESIA,431.0,11.1,16.2,63.0
+IDN-0744,Kerupuk Melinjo tebal goreng manis,INDONESIA,439.0,10.0,16.4,65.7
+IDN-0745,Kerupuk Melinjo tipis goreng,INDONESIA,485.0,11.5,24.5,59.1
+IDN-0746,Kerupuk mie kuning goreng,INDONESIA,476.0,0.1,21.1,71.3
+IDN-0750,Kerupuk udang goreng,INDONESIA,477.0,4.7,20.5,68.5
+IDN-0751,Kerupuk urat,INDONESIA,588.0,53.7,40.9,1.2
+IDN-0752,Kesemek,INDONESIA,78.0,0.8,0.4,20.0
+IDN-0753,Ketan hitam matang,INDONESIA,181.0,4.0,1.2,37.3
+IDN-0754,Ketan putih matang,INDONESIA,163.0,3.0,0.4,35.7
+IDN-0755,Ketapang,INDONESIA,340.0,11.0,11.0,54.0
+IDN-0756,Ketela Pohon Kuning,INDONESIA,157.0,0.8,0.3,37.9
+IDN-0757,Ketela pohon/singkong kukus,INDONESIA,153.0,1.2,0.3,36.4
+IDN-0758,Ketela singkong segar,INDONESIA,154.0,1.0,0.3,36.8
+IDN-0759,Ketimun,INDONESIA,12.0,0.7,0.1,2.7
+IDN-0760,Ketimun madura segar,INDONESIA,9.0,0.5,0.1,1.9
+IDN-0761,Ketoprak,INDONESIA,153.0,7.9,7.7,13.0
+IDN-0762,Ketumbar,INDONESIA,404.0,14.1,16.1,54.2
+IDN-0763,Ketupat ketan,INDONESIA,212.0,4.0,4.6,38.6
+IDN-0764,Ketupat Tahu,INDONESIA,109.6,2.6,2.6,18.6
+IDN-0765,Kluwek,INDONESIA,310.0,10.0,24.0,13.5
+IDN-0766,Kodok segar,INDONESIA,73.0,16.4,0.3,0.0
+IDN-0767,Kokosan,INDONESIA,86.0,1.6,0.2,13.0
+IDN-0768,Komak polong segar,INDONESIA,99.0,3.3,0.1,21.2
+IDN-0769,Kool Kembang,INDONESIA,25.0,2.4,0.2,4.9
+IDN-0770,Kool Merah kool putih,INDONESIA,24.0,1.4,0.2,5.3
+IDN-0771,Kopi bagian yang larut,INDONESIA,352.0,17.4,1.3,69.0
+IDN-0773,Koro andong kering,INDONESIA,356.0,20.5,4.1,61.6
+IDN-0774,Koro Benguk biji,INDONESIA,332.0,24.0,3.0,55.0
+IDN-0775,Koro Benguk tempe,INDONESIA,141.0,10.2,1.3,23.2
+IDN-0776,Koro Kerupuk biji,INDONESIA,125.0,8.3,0.7,22.1
+IDN-0777,Koro Loke biji,INDONESIA,33.0,2.7,0.2,7.9
+IDN-0778,Koro Roway biji,INDONESIA,344.0,12.5,2.1,69.4
+IDN-0779,Koro Wedus biji,INDONESIA,338.0,22.2,1.5,61.0
+IDN-0780,Koro Wedus buah muda,INDONESIA,38.0,3.0,0.3,7.9
+IDN-0781,Koro wedus polong,INDONESIA,46.0,3.0,0.3,7.9
+IDN-0782,Kotiu hinela tawang nggole,INDONESIA,46.0,2.2,1.5,6.0
+IDN-0783,Koya,INDONESIA,366.0,4.2,4.3,77.5
+IDN-0784,Koya mirasa,INDONESIA,370.0,8.0,1.0,82.2
+IDN-0785,Kranji segar,INDONESIA,315.0,2.1,1.4,73.5
+IDN-0786,Kripik Tempe Goreng,INDONESIA,542.0,40.3,42.4,11.5
+IDN-0787,Krokot,INDONESIA,21.0,1.7,0.4,3.8
+IDN-0788,Kucai,INDONESIA,45.0,2.2,0.3,10.3
+IDN-0789,Kucai Muda (Lokio),INDONESIA,42.0,3.8,0.6,7.8
+IDN-0790,Kuda daging segar,INDONESIA,113.0,18.1,4.1,0.9
+IDN-0791,Kue ali,INDONESIA,440.0,3.8,18.5,64.5
+IDN-0792,Kue Apem,INDONESIA,186.7,1.6,1.6,39.6
+IDN-0793,Kue bangket,INDONESIA,338.0,1.5,1.2,80.3
+IDN-0794,Kue Bugis,INDONESIA,240.0,1.0,4.0,54.0
+IDN-0795,Kue jahe,INDONESIA,425.0,1.6,8.8,84.6
+IDN-0796,Kue kelapa,INDONESIA,591.0,5.6,42.1,47.5
+IDN-0798,Kue lumpur,INDONESIA,291.0,3.6,11.1,44.1
+IDN-0799,Kue mangkok,INDONESIA,182.0,1.0,1.0,40.4
+IDN-0801,Kue Pia,INDONESIA,296.0,1.4,1.4,66.4
+IDN-0802,Kue putu cangkir,INDONESIA,304.0,5.3,7.0,54.9
+IDN-0803,Kue putu singkong,INDONESIA,217.0,1.2,0.5,53.2
+IDN-0804,Kue Satu,INDONESIA,393.3,2.7,2.7,79.3
+IDN-0805,Kue Semprong,INDONESIA,380.0,1.0,1.0,92.0
+IDN-0806,Kue sus,INDONESIA,221.0,7.5,10.2,24.8
+IDN-0807,Kue Talam,INDONESIA,180.0,5.0,5.0,32.0
+IDN-0808,Kue Tambang,INDONESIA,512.0,26.0,26.0,60.4
+IDN-0809,Kue thipan,INDONESIA,247.0,2.9,4.2,49.5
+IDN-0810,Kulit melinjo,INDONESIA,111.0,4.5,1.1,20.7
+IDN-0811,Kundur segar,INDONESIA,22.0,0.4,0.2,4.7
+IDN-0812,Kunyit,INDONESIA,63.0,2.0,2.7,9.1
+IDN-0813,Kura-kura,INDONESIA,83.0,19.1,0.2,0.0
+IDN-0814,Kwaci,INDONESIA,515.0,30.6,42.1,13.8
+IDN-0815,Kwark (Quark),INDONESIA,242.0,19.0,17.0,3.0
+IDN-0816,Labu Air,INDONESIA,17.0,0.6,0.2,3.8
+IDN-0817,Labu kuning segar,INDONESIA,51.0,1.7,0.5,10.0
+IDN-0818,Labu Siam,INDONESIA,26.0,0.6,0.1,6.7
+IDN-0819,Labu waluh segar,INDONESIA,32.0,1.1,0.1,6.6
+IDN-0820,Laksa,INDONESIA,166.3,2.7,3.9,29.5
+IDN-0821,Lamtoro biji tua,INDONESIA,148.0,10.6,0.5,26.2
+IDN-0822,Lamtoro (pete cina) biji muda,INDONESIA,85.0,5.7,0.3,15.4
+IDN-0823,Lamtoro tempe,INDONESIA,142.0,11.0,2.5,20.4
+IDN-0824,Lamtoro var. gung tanpa kulit,INDONESIA,367.0,46.4,5.4,32.5
+IDN-0825,Lamtoro var. lokal dengan kulit,INDONESIA,336.0,23.8,1.2,59.7
+IDN-0826,Langsat,INDONESIA,56.0,0.9,0.2,14.3
+IDN-0827,Lantar segar,INDONESIA,34.0,2.2,0.3,5.5
+IDN-0828,Lanting getuk,INDONESIA,422.0,0.9,10.8,80.4
+IDN-0829,Lapis legit,INDONESIA,389.0,6.6,15.7,55.5
+IDN-0830,Lawar babi masakan,INDONESIA,174.0,17.0,10.0,3.0
+IDN-0831,Lawar penyu masakan,INDONESIA,141.0,23.0,1.5,7.6
+IDN-0832,Lawara jangang masakan,INDONESIA,159.0,5.0,10.9,10.1
+IDN-0833,Lawara penjah masakan,INDONESIA,207.0,7.4,15.4,9.6
+IDN-0834,Ledre pisang,INDONESIA,405.0,4.8,5.1,84.9
+IDN-0835,Lema/ Rebung asam,INDONESIA,15.0,1.0,0.4,1.9
+IDN-0836,Lemak Babi,INDONESIA,902.0,0.0,100.0,0.0
+IDN-0837,Lemak Babi (Bacon),INDONESIA,630.0,9.1,65.0,1.1
+IDN-0838,Lemak ikan,INDONESIA,372.0,12.0,29.4,14.4
+IDN-0839,Lemak Kerbau,INDONESIA,818.0,1.5,90.0,0.0
+IDN-0840,Lemon segar,INDONESIA,34.0,0.5,0.8,6.2
+IDN-0841,Lemon Squasih,INDONESIA,36.0,0.0,0.0,10.0
+IDN-0842,Lemonade,INDONESIA,30.0,0.0,0.0,8.0
+IDN-0843,Lemper,INDONESIA,221.3,3.8,3.6,43.4
+IDN-0844,Lempog durian,INDONESIA,320.0,3.5,5.7,63.7
+IDN-0845,Lepok/Ubi rumput,INDONESIA,181.0,2.8,1.2,39.8
+IDN-0846,Leunca buah,INDONESIA,33.0,1.9,0.1,7.4
+IDN-0847,Leupeut Ketan,INDONESIA,240.0,7.8,0.5,51.3
+IDN-0849,Lilin bungkus gedi,INDONESIA,79.0,2.3,5.2,5.8
+IDN-0850,Lobak,INDONESIA,19.0,0.9,0.1,4.2
+IDN-0852,Lontar segar,INDONESIA,27.0,0.4,0.2,6.0
+IDN-0853,Lopis,INDONESIA,163.3,2.8,2.2,33.0
+IDN-0854,Lumai/Leunca segar,INDONESIA,38.0,1.1,0.3,7.6
+IDN-0855,Lupis ketan,INDONESIA,164.0,1.8,2.1,34.5
+IDN-0856,Madu,INDONESIA,294.0,0.3,0.0,79.5
+IDN-0857,Maizena tepung,INDONESIA,341.0,0.3,0.0,85.0
+IDN-0858,Makaroni,INDONESIA,363.0,8.7,0.4,78.7
+IDN-0859,Mangga benggala segar,INDONESIA,63.0,2.4,0.4,12.4
+IDN-0860,Mangga Gedong,INDONESIA,44.0,0.7,0.2,11.2
+IDN-0861,Mangga Golek,INDONESIA,63.0,0.5,0.2,16.7
+IDN-0862,Mangga Harum Manis,INDONESIA,46.0,0.4,0.2,11.9
+IDN-0863,Mangga Indramayu,INDONESIA,72.0,0.8,0.2,18.7
+IDN-0864,Mangga Kopek,INDONESIA,56.0,0.4,0.2,14.6
+IDN-0865,Mangga kwini segar,INDONESIA,86.0,0.7,0.5,19.8
+IDN-0866,Mangga manalagi segar,INDONESIA,133.0,1.0,0.1,32.1
+IDN-0867,Mangga Muda,INDONESIA,59.0,0.5,0.4,15.1
+IDN-0868,Mangga segar,INDONESIA,52.0,0.7,0.0,12.3
+IDN-0869,Manggis,INDONESIA,63.0,0.6,0.6,15.6
+IDN-0870,Margarin,INDONESIA,720.0,0.6,81.0,0.4
+IDN-0871,Markisa segar,INDONESIA,144.0,3.5,1.2,29.8
+IDN-0872,Markisa squash,INDONESIA,217.0,2.5,1.0,49.6
+IDN-0873,Markisa squash BD,INDONESIA,104.0,1.2,0.5,23.7
+IDN-0874,Martabak india,INDONESIA,153.0,4.5,4.2,24.3
+IDN-0875,Martabak manis,INDONESIA,265.3,4.7,5.5,49.3
+IDN-0876,Martabak mesir,INDONESIA,278.0,5.1,8.6,45.0
+IDN-0877,Martabak Telur,INDONESIA,200.0,8.9,5.1,29.5
+IDN-0878,Masekat,INDONESIA,369.0,2.1,7.0,74.1
+IDN-0879,Matoa segar,INDONESIA,90.0,1.2,0.1,21.1
+IDN-0880,Melase,INDONESIA,276.0,0.0,0.1,71.0
+IDN-0881,Melinjo,INDONESIA,66.0,5.0,0.7,13.3
+IDN-0882,Melon segar,INDONESIA,37.0,0.6,0.4,7.8
+IDN-0883,Menjangan daging dendeng mentah,INDONESIA,322.0,55.8,2.0,22.7
+IDN-0884,Mentega,INDONESIA,725.0,0.5,81.6,1.4
+IDN-0885,Menteng,INDONESIA,65.0,1.7,0.2,16.1
+IDN-0886,Merica,INDONESIA,359.0,11.5,6.8,64.4
+IDN-0887,Mi basah,INDONESIA,88.0,0.6,3.3,14.0
+IDN-0888,Mi golosor,INDONESIA,71.0,0.2,0.8,15.9
+IDN-0890,Mie aceh rebus,INDONESIA,113.0,3.0,3.2,18.1
+IDN-0891,Mie ayam,INDONESIA,102.0,6.2,3.9,10.5
+IDN-0892,Mie bakso,INDONESIA,114.0,5.3,3.0,16.4
+IDN-0893,Mie basah,INDONESIA,86.0,0.6,3.3,14.0
+IDN-0894,Mie Bendo,INDONESIA,353.0,0.3,0.0,88.0
+IDN-0895,Mie celon,INDONESIA,102.0,3.0,2.1,17.8
+IDN-0896,Mie Goreng,INDONESIA,468.0,7.6,20.4,62.4
+IDN-0897,Mie kering,INDONESIA,337.0,7.9,11.8,50.0
+IDN-0898,Mie pangsit basah,INDONESIA,105.0,5.9,4.9,9.4
+IDN-0899,Mie Sagu,INDONESIA,190.0,0.2,0.4,46.5
+IDN-0900,Minyak Hati Hiu (Eulamia),INDONESIA,902.0,0.0,100.0,0.0
+IDN-0901,Minyak Ikan,INDONESIA,902.0,0.0,100.0,0.0
+IDN-0902,Minyak Kacang Tanah,INDONESIA,902.0,0.0,100.0,0.0
+IDN-0903,Minyak kedelai,INDONESIA,883.0,0.0,99.9,0.0
+IDN-0904,Minyak Kelapa,INDONESIA,870.0,1.0,98.0,0.0
+IDN-0905,Minyak Kelapa Sawit,INDONESIA,902.0,0.0,100.0,0.0
+IDN-0906,Minyak Wijen,INDONESIA,902.0,0.0,100.0,0.0
+IDN-0907,Minyak Zaitun,INDONESIA,884.0,0.0,100.0,0.0
+IDN-0908,Misoa,INDONESIA,345.0,8.5,2.2,78.0
+IDN-0910,Moon tahu,INDONESIA,128.0,8.0,10.0,1.3
+IDN-0911,Mostarda metan -sawi,INDONESIA,33.0,2.3,0.5,4.7
+IDN-0912,Mujahir acar kuning masakan,INDONESIA,330.0,17.8,23.4,12.1
+IDN-0913,Naan maran sapi masakan,INDONESIA,478.0,38.3,33.9,5.1
+IDN-0914,Nanas,INDONESIA,52.0,0.4,0.2,13.7
+IDN-0915,Nanas palembang segar,INDONESIA,58.0,0.7,0.2,13.3
+IDN-0916,Nangka biji,INDONESIA,165.0,4.2,0.1,36.7
+IDN-0917,Nangka masak di pohon,INDONESIA,106.0,1.2,0.3,27.6
+IDN-0918,Nangka Muda,INDONESIA,51.0,2.0,0.4,11.3
+IDN-0919,Nasi,INDONESIA,180.0,3.0,0.3,39.8
+IDN-0920,Nasi beras merah,INDONESIA,149.0,2.8,0.4,32.5
+IDN-0921,Nasi gemuk,INDONESIA,192.0,3.8,8.8,24.4
+IDN-0923,Nasi gurih,INDONESIA,190.0,4.7,7.5,26.0
+IDN-0924,Nasi jagung,INDONESIA,357.0,8.8,0.5,79.5
+IDN-0925,Nasi minyak,INDONESIA,207.0,3.5,5.0,37.1
+IDN-0926,Nasi rames,INDONESIA,155.0,10.3,4.2,19.1
+IDN-0927,Nasi tim,INDONESIA,120.0,2.4,0.4,26.0
+IDN-0928,Nasi Uduk,INDONESIA,253.3,4.3,21.0,11.7
+IDN-0929,Nasu likku masakan,INDONESIA,196.0,14.5,8.3,15.9
+IDN-0930,Noga Kacang Tanah,INDONESIA,600.0,14.0,41.7,42.0
+IDN-0931,Nopia spesial,INDONESIA,387.0,5.3,7.6,74.3
+IDN-0933,Oncom,INDONESIA,187.0,13.0,6.0,22.6
+IDN-0934,Oncom ampas kacang hijau,INDONESIA,376.0,14.9,6.0,65.7
+IDN-0935,Oncom Goreng,INDONESIA,363.3,19.3,19.3,40.3
+IDN-0936,Oncom Hitam Goreng,INDONESIA,284.0,12.0,14.4,13.6
+IDN-0937,Oncom Hitam Goreng bertepung,INDONESIA,306.7,9.0,18.0,27.0
+IDN-0938,Oncom kacang hijau + singkong,INDONESIA,351.0,11.0,5.3,65.9
+IDN-0939,Oncom Kacang Tanah pepes,INDONESIA,132.0,12.7,3.8,13.7
+IDN-0940,Oncom Kedele,INDONESIA,187.0,13.0,6.0,22.6
+IDN-0941,Oncom Merah Goreng,INDONESIA,368.0,6.8,32.0,13.2
+IDN-0942,Oncom Merah Goreng bertepung,INDONESIA,320.0,7.3,18.7,31.0
+IDN-0943,Oncom Merah Sayur (tumis),INDONESIA,40.0,2.0,2.0,3.0
+IDN-0944,Oncom pepes,INDONESIA,76.0,5.2,1.8,10.6
+IDN-0945,Onde-onde,INDONESIA,288.6,8.3,8.9,44.3
+IDN-0946,Ongol-ongol,INDONESIA,115.0,1.5,6.0,14.0
+IDN-0947,Ongol-ongol sagu,INDONESIA,111.0,0.3,2.7,21.2
+IDN-0949,Oramu ninahu ndawa olaho masakan,INDONESIA,117.0,13.7,5.0,4.3
+IDN-0950,Otak,INDONESIA,125.0,10.4,8.6,0.8
+IDN-0951,Oyek,INDONESIA,351.0,0.9,0.9,84.9
+IDN-0952,Oyek (dari singkong),INDONESIA,342.0,2.3,0.1,83.1
+IDN-0953,Paku hinela wulelenggapaya,INDONESIA,77.0,3.5,4.6,5.4
+IDN-0954,Pala biji,INDONESIA,494.0,7.5,36.4,40.1
+IDN-0955,Pala daging,INDONESIA,42.0,0.3,0.2,10.9
+IDN-0956,Paniki masak santan masakan,INDONESIA,460.0,28.5,35.2,7.2
+IDN-0957,Papais,INDONESIA,133.8,3.0,1.6,27.0
+IDN-0958,Papeda,INDONESIA,61.0,0.2,0.1,14.9
+IDN-0959,Parede baleh masakan,INDONESIA,87.0,10.5,2.5,5.5
+IDN-0960,Paria (Pare),INDONESIA,29.0,1.1,0.3,6.6
+IDN-0961,Paria Putih kukus,INDONESIA,16.0,0.8,0.2,3.4
+IDN-0962,Paria putih segar,INDONESIA,19.0,1.0,0.4,3.6
+IDN-0963,Pastel,INDONESIA,307.0,4.5,13.3,42.4
+IDN-0964,Pati Singkong (tapioka),INDONESIA,362.0,0.5,0.3,86.9
+IDN-0965,Pe-Cay,INDONESIA,23.0,1.8,0.3,4.5
+IDN-0966,Peda Ikan Banjar,INDONESIA,156.0,28.0,4.0,0.0
+IDN-0967,Pelecing kangkung,INDONESIA,75.0,2.5,2.8,10.0
+IDN-0968,Pelepah manuk masakan,INDONESIA,219.0,19.7,13.6,4.4
+IDN-0969,Pempek adaan,INDONESIA,162.0,4.9,3.0,27.8
+IDN-0970,Pempek belida,INDONESIA,156.0,4.2,1.4,31.6
+IDN-0971,Pempek kapal selam,INDONESIA,152.0,4.5,2.3,28.2
+IDN-0972,Pempek kelesan,INDONESIA,211.0,12.3,6.1,26.6
+IDN-0973,Pempek kulit,INDONESIA,243.0,5.2,7.3,39.1
+IDN-0974,Pempek tenggiri,INDONESIA,173.0,7.2,1.2,33.4
+IDN-0975,Pencok lele masakan,INDONESIA,372.0,7.8,36.3,3.5
+IDN-0976,Penyu serapah masakan,INDONESIA,174.0,13.1,12.2,2.2
+IDN-0977,Pepare ular segar,INDONESIA,19.0,0.6,0.1,3.9
+IDN-0978,Pepaya lodeh,INDONESIA,275.0,11.6,11.6,30.2
+IDN-0979,Pepaya Muda,INDONESIA,26.0,2.1,0.1,4.9
+IDN-0981,Pepea oncom ampas tahu,INDONESIA,76.0,5.2,1.8,10.6
+IDN-0982,Permen,INDONESIA,400.0,0.0,0.0,95.0
+IDN-0983,Pete Segar,INDONESIA,142.0,10.4,2.0,22.0
+IDN-0984,Peterseli,INDONESIA,50.0,3.7,1.0,9.0
+IDN-0985,Petis Ikan,INDONESIA,161.0,20.0,0.2,24.0
+IDN-0986,Petis Udang,INDONESIA,220.0,15.0,0.1,40.0
+IDN-0987,Petis udang kering,INDONESIA,345.0,23.8,1.4,59.3
+IDN-0988,Petis udang pasta,INDONESIA,220.0,15.0,0.9,38.0
+IDN-0991,Pindang Ikan Banjar,INDONESIA,157.0,28.0,4.2,0.0
+IDN-0992,Pindang Ikan Benggol,INDONESIA,170.0,31.0,4.2,0.0
+IDN-0993,Pindang Ikan Layang,INDONESIA,153.0,30.0,2.8,0.0
+IDN-0994,Pindang Ikan Selar Kecil,INDONESIA,142.0,27.0,3.0,0.0
+IDN-0995,Pindang kenari masakan,INDONESIA,124.0,9.5,9.6,0.0
+IDN-0996,Pisang Ambon,INDONESIA,99.0,1.2,0.2,25.8
+IDN-0997,Pisang angleng (pisang ampyang) segar,INDONESIA,68.0,1.3,0.2,17.2
+IDN-0998,Pisang ayam segar,INDONESIA,120.0,1.1,0.2,26.8
+IDN-0999,Pisang gapi segar,INDONESIA,127.0,2.1,0.3,31.1
+IDN-1001,Pisang goroho segar,INDONESIA,115.0,1.9,0.2,27.9
+IDN-1002,Pisang hijau segar,INDONESIA,117.0,2.0,0.3,28.9
+IDN-1003,Pisang kayu segar,INDONESIA,100.0,1.4,0.5,23.6
+IDN-1004,Pisang kepok segar,INDONESIA,109.0,0.8,0.5,26.3
+IDN-1005,Pisang ketip segar,INDONESIA,145.0,1.1,0.3,34.5
+IDN-1006,Pisang kidang segar,INDONESIA,96.0,1.0,0.2,22.5
+IDN-1007,Pisang Lampung,INDONESIA,99.0,1.3,0.2,25.6
+IDN-1008,Pisang Mas,INDONESIA,127.0,1.4,0.2,33.6
+IDN-1009,Pisang mas bali,INDONESIA,127.0,1.4,0.2,31.8
+IDN-1010,Pisang Oli,INDONESIA,134.0,1.1,0.5,35.5
+IDN-1011,Pisang Raja,INDONESIA,120.0,1.2,0.2,31.8
+IDN-1012,Pisang Raja Sere (Susu),INDONESIA,118.0,1.2,0.2,31.1
+IDN-1013,Pisang rotan segar,INDONESIA,98.0,1.3,1.2,20.5
+IDN-1015,Pisang talas segar,INDONESIA,113.0,1.2,0.2,26.7
+IDN-1016,Prey (bawang daun),INDONESIA,45.0,2.2,0.3,10.3
+IDN-1017,Pucuk lumai/daun leunca segar,INDONESIA,33.0,4.5,0.4,2.8
+IDN-1018,Pulut,INDONESIA,216.0,2.6,3.1,44.4
+IDN-1019,Punai daging goreng,INDONESIA,224.0,26.2,11.3,4.4
+IDN-1020,Pundut nasi,INDONESIA,104.0,1.9,4.1,15.1
+IDN-1021,Purundawa,INDONESIA,25.0,1.5,0.5,3.6
+IDN-1022,Purut segar,INDONESIA,76.0,4.1,1.1,15.2
+IDN-1023,Putri malu segar,INDONESIA,76.0,3.6,0.3,14.6
+IDN-1024,Putri selat,INDONESIA,163.0,2.2,6.5,23.8
+IDN-1025,Putu Mayang,INDONESIA,200.0,1.0,2.4,43.8
+IDN-1027,Rajungan segar,INDONESIA,76.0,12.1,2.0,2.4
+IDN-1028,Rambutan,INDONESIA,69.0,0.9,0.1,18.1
+IDN-1029,Rambutan Aceh,INDONESIA,11.0,0.0,0.0,2.7
+IDN-1030,Rambutan binjai segar,INDONESIA,76.0,0.5,0.2,18.0
+IDN-1031,Rambutan sinyonya,INDONESIA,4.0,0.0,0.0,0.9
+IDN-1032,Rarawuan,INDONESIA,295.0,7.3,8.5,47.5
+IDN-1033,Rasbi (Beras Ubi),INDONESIA,394.0,2.2,8.8,76.6
+IDN-1034,Rasi (Beras Singkong),INDONESIA,350.0,0.9,0.4,85.7
+IDN-1035,Rawon masakan,INDONESIA,60.0,5.4,2.5,4.0
+IDN-1037,Rebon (udang kecil segar),INDONESIA,81.0,16.2,1.2,0.7
+IDN-1038,Rebung,INDONESIA,27.0,0.6,0.3,5.2
+IDN-1039,Rebung laut mentah,INDONESIA,320.0,7.2,4.2,63.3
+IDN-1040,Rempeyek kacang tolo,INDONESIA,451.0,11.2,20.2,59.7
+IDN-1041,Rempeyek kacang uci,INDONESIA,497.0,17.0,27.6,50.8
+IDN-1042,Rendang sapi masakan,INDONESIA,193.0,22.6,7.9,7.8
+IDN-1043,Renggi goreng,INDONESIA,471.0,4.7,21.8,64.1
+IDN-1044,Rimbang segar,INDONESIA,75.0,1.6,0.6,15.8
+IDN-1045,Risoles,INDONESIA,335.0,5.3,3.5,70.5
+IDN-1046,Roti boong,INDONESIA,341.0,5.5,16.2,43.3
+IDN-1047,Roti Gambang,INDONESIA,350.0,7.5,2.0,75.5
+IDN-1048,Roti Putih,INDONESIA,248.0,8.0,1.2,50.0
+IDN-1049,Roti warna sawo matang,INDONESIA,249.0,7.9,1.5,49.7
+IDN-1050,Rujak cingur,INDONESIA,153.0,11.3,8.4,8.0
+IDN-1051,Rumput laut,INDONESIA,41.0,1.4,0.3,8.1
+IDN-1052,Rusa daging dendeng mentah,INDONESIA,536.0,40.5,41.5,0.0
+IDN-1053,Rusip,INDONESIA,110.0,11.5,2.0,11.7
+IDN-1054,RW anjing masakan,INDONESIA,198.0,24.6,10.7,0.9
+IDN-1055,Saga biji tanpa kulit,INDONESIA,449.0,30.6,25.5,31.9
+IDN-1056,Sagu Ambon,INDONESIA,338.0,0.6,0.3,83.1
+IDN-1057,Sagu aren kering,INDONESIA,355.0,0.6,1.1,85.6
+IDN-1058,Sagu aren segar,INDONESIA,231.0,0.6,0.2,56.6
+IDN-1059,Sagu forno,INDONESIA,291.0,0.5,4.0,63.4
+IDN-1060,Sagu kasbi segar,INDONESIA,230.0,0.6,0.2,56.5
+IDN-1061,Sagu Lemak (Kue Sagon),INDONESIA,452.0,2.8,14.8,76.8
+IDN-1062,Sagu lempeng,INDONESIA,347.0,0.9,0.3,85.2
+IDN-1063,Sagu Rendang,INDONESIA,364.0,0.1,0.2,90.5
+IDN-1064,Sagu singkong kering,INDONESIA,362.0,0.5,0.3,86.9
+IDN-1065,Sagu sinole,INDONESIA,354.0,0.8,8.3,68.9
+IDN-1066,Salak bali segar,INDONESIA,57.0,0.5,0.1,13.6
+IDN-1067,Salak medan segar,INDONESIA,55.0,0.4,0.2,12.8
+IDN-1068,Salak pondoh segar,INDONESIA,87.0,0.8,0.4,20.1
+IDN-1069,Sale pisang siam,INDONESIA,281.0,2.4,0.7,66.1
+IDN-1070,Santan (dengan air),INDONESIA,122.0,2.0,10.0,7.6
+IDN-1072,Santan murni,INDONESIA,324.0,4.2,34.3,5.6
+IDN-1073,Saos Tomat,INDONESIA,98.0,2.0,0.4,24.5
+IDN-1075,Sapi babat segar,INDONESIA,108.0,17.6,4.2,0.0
+IDN-1076,Sapi daging asap,INDONESIA,182.0,32.0,6.0,0.0
+IDN-1077,Sapi daging dendeng mentah,INDONESIA,301.0,55.0,9.0,0.0
+IDN-1078,Sapi daging gemuk segar,INDONESIA,273.0,17.5,22.0,0.0
+IDN-1079,Sapi daging kornet,INDONESIA,289.0,16.0,25.0,0.0
+IDN-1080,Sapi daging kurus segar,INDONESIA,174.0,19.6,10.0,0.0
+IDN-1081,Sapi daging lemak sedang segar,INDONESIA,201.0,18.8,14.0,0.0
+IDN-1082,Sapi daging sosis (Worst),INDONESIA,448.0,14.5,42.3,2.3
+IDN-1083,Sapi daleman segar,INDONESIA,183.0,12.0,14.4,1.4
+IDN-1084,Sapi dideh/darah,INDONESIA,98.0,21.9,1.1,0.0
+IDN-1085,Sapi ginjal segar,INDONESIA,137.0,15.0,8.1,0.9
+IDN-1086,Sapi hati sosis (liverworst),INDONESIA,274.0,16.0,22.0,3.0
+IDN-1087,Sapi keleponan segar,INDONESIA,84.0,10.5,4.6,0.2
+IDN-1088,Sapi liver segar,INDONESIA,132.0,19.7,3.2,6.0
+IDN-1089,Sapi otak segar,INDONESIA,123.0,10.4,8.6,0.8
+IDN-1090,Sapi paru dendeng mentah,INDONESIA,360.0,57.3,6.0,19.2
+IDN-1091,Sapi paru goreng,INDONESIA,268.0,23.9,12.7,14.5
+IDN-1092,Sapi usus segar,INDONESIA,126.0,14.0,7.2,1.5
+IDN-1093,Sarang Burung,INDONESIA,281.0,37.5,0.3,32.1
+IDN-1094,Sardines dalam kaleng,INDONESIA,338.0,21.1,27.0,1.0
+IDN-1096,Sarimuka,INDONESIA,166.0,2.3,2.8,32.9
+IDN-1097,Sate Bandeng,INDONESIA,283.0,12.1,16.8,20.9
+IDN-1098,Sate Kulit,INDONESIA,110.0,15.5,0.5,11.5
+IDN-1099,Sate penyu masakan,INDONESIA,179.0,22.5,3.5,13.3
+IDN-1100,Sate pusut masakan,INDONESIA,274.0,12.9,18.6,13.6
+IDN-1101,Sate Usus,INDONESIA,126.7,14.0,7.3,1.3
+IDN-1102,Sawi,INDONESIA,22.0,2.3,0.3,4.0
+IDN-1103,Sawi putih / pecai segar,INDONESIA,9.0,1.0,0.1,1.7
+IDN-1104,Sawi taiwan segar,INDONESIA,30.0,1.9,0.5,4.4
+IDN-1105,Sawi tanah segar,INDONESIA,19.0,1.3,0.2,2.9
+IDN-1106,Sawo,INDONESIA,92.0,0.5,1.1,22.4
+IDN-1107,Sawo duren segar,INDONESIA,64.0,1.0,3.1,8.0
+IDN-1108,Sawo kecik segar,INDONESIA,111.0,0.9,2.3,21.6
+IDN-1109,Sawo Manila segar,INDONESIA,92.0,0.5,1.1,22.4
+IDN-1110,Sayur asem,INDONESIA,29.0,0.7,0.6,5.0
+IDN-1111,Sayur bunga pepaya,INDONESIA,49.0,1.7,0.3,9.8
+IDN-1112,Sayur garu,INDONESIA,178.0,2.6,13.9,10.6
+IDN-1113,Sayur kohu-kohu,INDONESIA,133.0,7.3,6.6,11.2
+IDN-1114,Sayur lebui,INDONESIA,64.0,2.1,0.6,12.5
+IDN-1115,Sayur lilin-terubuk,INDONESIA,36.0,2.7,0.7,4.8
+IDN-1116,Sayur ndusuk,INDONESIA,49.0,3.1,2.5,3.6
+IDN-1117,Sayur sop,INDONESIA,27.0,1.3,2.0,1.0
+IDN-1118,Sayur umbut kelapa,INDONESIA,67.0,5.2,2.9,5.1
+IDN-1119,Sayur umbut rotan,INDONESIA,57.0,5.4,2.6,3.1
+IDN-1120,Selada,INDONESIA,15.0,1.2,0.2,2.9
+IDN-1121,Selada Air,INDONESIA,17.0,1.7,0.3,3.0
+IDN-1122,Selada Air rebus,INDONESIA,19.0,2.7,0.2,2.9
+IDN-1123,Seledri,INDONESIA,20.0,1.0,0.1,4.6
+IDN-1124,Semangka,INDONESIA,28.0,0.5,0.2,6.9
+IDN-1125,Semur Jengkol,INDONESIA,192.5,4.5,6.0,30.3
+IDN-1126,Sente,INDONESIA,64.0,0.6,0.3,14.8
+IDN-1127,Sente talas segar,INDONESIA,353.0,0.7,0.2,84.7
+IDN-1128,Sepi masakan,INDONESIA,88.0,7.9,1.6,10.6
+IDN-1130,Serimping talas kebumen,INDONESIA,478.0,2.5,21.2,69.2
+IDN-1131,Setrup sirup,INDONESIA,213.0,0.0,0.0,55.0
+IDN-1132,Shabu-shabu,INDONESIA,88.0,3.2,8.0,0.8
+IDN-1133,Sie reuboh masakan,INDONESIA,474.0,11.2,42.5,11.7
+IDN-1134,Singkah (rotan muda),INDONESIA,81.0,5.1,4.5,5.1
+IDN-1135,Singkong Goreng,INDONESIA,285.0,1.0,18.0,28.0
+IDN-1136,Singkong kukus,INDONESIA,146.0,1.2,0.3,34.7
+IDN-1137,Singkong tape,INDONESIA,173.0,0.5,0.1,42.5
+IDN-1138,Siomay,INDONESIA,95.3,4.4,2.2,14.4
+IDN-1139,Sirsak,INDONESIA,65.0,1.0,0.3,16.3
+IDN-1140,Sirup,INDONESIA,213.0,0.0,0.0,55.0
+IDN-1141,Sop buntut masakan,INDONESIA,71.0,7.5,3.6,2.2
+IDN-1142,Sop daging sapi masakan,INDONESIA,49.0,5.8,0.5,5.3
+IDN-1143,Sop kaki sapi masakan,INDONESIA,68.0,9.0,1.9,3.7
+IDN-1144,Sop kambing masakan,INDONESIA,34.0,5.5,0.8,1.1
+IDN-1145,Sop konro masakan,INDONESIA,71.0,7.4,2.6,4.5
+IDN-1146,Sop Kool,INDONESIA,12.0,0.5,0.1,2.0
+IDN-1147,Sop Kool dan Wortel,INDONESIA,15.0,0.6,0.1,3.1
+IDN-1148,Sop saudara masakan,INDONESIA,89.0,7.2,5.0,3.9
+IDN-1149,Soto bandung masakan,INDONESIA,42.0,3.9,1.7,2.8
+IDN-1150,Soto banjar masakan,INDONESIA,110.0,2.9,9.5,3.2
+IDN-1151,Soto betawi masakan,INDONESIA,135.0,2.5,8.8,11.5
+IDN-1152,Soto dengan Daging,INDONESIA,127.5,2.6,9.4,8.3
+IDN-1153,Soto jeroan masakan,INDONESIA,92.0,11.8,4.3,1.4
+IDN-1154,Soto kudus masakan,INDONESIA,38.0,2.6,2.3,1.8
+IDN-1155,Soto madura masakan,INDONESIA,60.0,3.5,4.5,1.3
+IDN-1156,Soto padang masakan,INDONESIA,127.0,5.9,6.6,11.0
+IDN-1157,Soto pekalongan masakan,INDONESIA,94.0,3.0,6.8,5.1
+IDN-1158,Soto pemalang masakan,INDONESIA,75.0,3.6,5.2,3.5
+IDN-1159,Soto sukaraja masakan,INDONESIA,80.0,3.2,3.5,9.0
+IDN-1160,Soto sulung masakan,INDONESIA,86.0,2.3,8.5,0.0
+IDN-1161,Soto tanpa Daging,INDONESIA,117.1,0.4,8.6,9.6
+IDN-1162,Spaghetti,INDONESIA,139.0,7.4,2.1,22.6
+IDN-1164,Sukiyaki masakan,INDONESIA,75.0,5.6,0.4,12.2
+IDN-1165,Sukun muda segar,INDONESIA,119.0,1.4,0.2,28.1
+IDN-1166,Sukun tua segar,INDONESIA,126.0,1.6,0.2,24.5
+IDN-1167,Susu asam untuk bayi bubuk,INDONESIA,418.0,19.0,9.0,65.5
+IDN-1168,Susu bubuk,INDONESIA,513.0,24.6,30.0,36.2
+IDN-1169,Susu Kambing,INDONESIA,64.0,4.3,2.3,6.6
+IDN-1170,Susu Kedelai,INDONESIA,41.0,3.5,2.5,5.0
+IDN-1171,Susu Kental Manis,INDONESIA,336.0,8.2,10.0,55.0
+IDN-1172,Susu Kental Tak Manis,INDONESIA,138.0,7.0,7.9,9.9
+IDN-1173,Susu Kerbau,INDONESIA,160.0,6.3,12.0,7.1
+IDN-1174,Susu Sapi,INDONESIA,61.0,3.2,3.5,4.3
+IDN-1175,Susu skim bubuk,INDONESIA,359.0,35.6,1.0,52.0
+IDN-1176,Susu skim segar,INDONESIA,36.0,3.5,0.1,5.1
+IDN-1177,Susu Skim (tak berlemak),INDONESIA,36.0,3.5,0.1,5.1
+IDN-1178,Susupan,INDONESIA,87.0,5.3,5.2,6.3
+IDN-1179,Suweg kukus,INDONESIA,90.0,1.5,0.1,21.9
+IDN-1180,Suweg mentah,INDONESIA,69.0,1.0,0.1,15.7
+IDN-1181,Suweg talas segar,INDONESIA,74.0,1.4,0.1,17.2
+IDN-1182,Suwir-suwir,INDONESIA,347.0,0.5,0.9,84.2
+IDN-1183,Tahu,INDONESIA,68.0,7.8,4.6,1.6
+IDN-1184,Tahu goreng,INDONESIA,115.0,9.7,8.5,2.5
+IDN-1185,Tahu telur,INDONESIA,328.0,12.6,19.9,24.6
+IDN-1186,Takwa,INDONESIA,148.0,13.8,8.5,4.0
+IDN-1187,Talas bogor kukus,INDONESIA,120.0,1.5,0.3,28.2
+IDN-1188,Talas pontianak segar,INDONESIA,163.0,2.3,0.5,36.4
+IDN-1189,Talas viqueque segar,INDONESIA,115.0,1.8,0.5,25.9
+IDN-1190,Tales kukus,INDONESIA,120.0,1.5,0.3,28.2
+IDN-1191,Tales mentah,INDONESIA,98.0,1.9,0.2,23.7
+IDN-1192,Taoco,INDONESIA,166.0,10.4,4.9,24.1
+IDN-1193,Taoge goreng,INDONESIA,88.0,3.2,2.1,14.0
+IDN-1194,Taoge kacang kedelai segar,INDONESIA,76.0,9.0,2.6,6.4
+IDN-1195,Taoge seduh,INDONESIA,28.0,3.0,0.8,4.0
+IDN-1196,Taoge segar,INDONESIA,34.0,3.7,1.2,4.3
+IDN-1197,Taokoa,INDONESIA,104.0,12.9,6.8,1.2
+IDN-1198,Tapai beras,INDONESIA,99.0,1.7,0.3,22.4
+IDN-1199,Tapai ketan hitam,INDONESIA,166.0,3.8,1.0,34.4
+IDN-1200,Tapai ketan putih,INDONESIA,172.0,3.0,0.5,37.5
+IDN-1201,Tapai singkong,INDONESIA,169.0,1.4,0.3,40.2
+IDN-1202,Tauco cap DAS cake,INDONESIA,358.0,7.5,4.3,70.4
+IDN-1203,Tauji cap singa,INDONESIA,277.0,9.1,4.7,49.6
+IDN-1204,Tebu Terubuk,INDONESIA,25.0,4.6,0.4,3.0
+IDN-1205,Tedong pallu basa masakan,INDONESIA,83.0,10.4,3.4,2.8
+IDN-1209,Tekokak,INDONESIA,34.0,2.0,0.1,7.9
+IDN-1210,Tekokak kering,INDONESIA,294.0,8.3,1.7,72.6
+IDN-1211,Tekwan,INDONESIA,53.0,1.9,0.9,9.4
+IDN-1212,Telur Ayam,INDONESIA,162.0,12.8,11.5,0.7
+IDN-1213,Telur Ayam bagian kuning,INDONESIA,361.0,19.3,31.9,0.7
+IDN-1214,Telur Ayam bagian putih,INDONESIA,50.0,10.8,0.0,0.8
+IDN-1215,Telur Ayam ceplok,INDONESIA,383.0,15.1,32.9,8.3
+IDN-1216,Telur Ayam dadar,INDONESIA,251.0,16.3,19.4,1.4
+IDN-1217,Telur ayam kampung,INDONESIA,179.0,13.6,13.3,4.4
+IDN-1218,Telur bebek bagian kuning segar,INDONESIA,386.0,17.0,35.0,0.8
+IDN-1219,Telur Bebek bagian putih,INDONESIA,54.0,11.0,0.0,0.8
+IDN-1220,Telur bebek bagian putih segar,INDONESIA,54.0,11.0,0.0,0.8
+IDN-1221,Telur Bebek ceplok,INDONESIA,320.0,15.1,30.5,0.9
+IDN-1222,Telur Bebek dadar,INDONESIA,301.0,20.0,23.7,0.0
+IDN-1223,Telur bebek tambak segar,INDONESIA,187.0,10.9,12.4,7.9
+IDN-1224,Telur Bebek telur asin,INDONESIA,195.0,13.6,13.6,1.4
+IDN-1225,Telur burung puyuh segar,INDONESIA,116.0,10.7,7.0,1.6
+IDN-1226,Telur Penyu,INDONESIA,144.0,12.0,10.2,0.0
+IDN-1227,Telur Terubuk,INDONESIA,425.0,31.0,28.0,10.0
+IDN-1228,Tempe bongkrek,INDONESIA,119.0,4.4,3.5,18.3
+IDN-1229,Tempe Gembus,INDONESIA,73.0,5.7,1.3,4.2
+IDN-1230,Tempe gembus yogya,INDONESIA,76.0,6.8,0.7,10.6
+IDN-1231,Tempe Goreng,INDONESIA,328.0,18.4,23.2,12.8
+IDN-1232,Tempe kacang babi,INDONESIA,139.0,12.5,0.8,21.9
+IDN-1233,Tempe kacang belimbing,INDONESIA,212.0,17.5,10.0,12.9
+IDN-1234,Tempe kedelai + jagung,INDONESIA,143.0,12.0,5.5,11.4
+IDN-1235,Tempe kedelai murni goreng,INDONESIA,350.0,24.5,26.6,10.4
+IDN-1236,Tempe kedelai murni mentah,INDONESIA,201.0,20.8,8.8,13.5
+IDN-1237,Tempe koro benguk,INDONESIA,141.0,10.2,1.3,23.2
+IDN-1238,Tempe lamtoro var. gung dengan kulit,INDONESIA,146.0,11.7,2.3,19.6
+IDN-1239,Tempe lamtoro var. gung tanpa kulit,INDONESIA,131.0,18.0,0.8,13.0
+IDN-1240,Tempe pasar goreng,INDONESIA,336.0,20.0,28.0,7.8
+IDN-1241,Tempe pasar segar,INDONESIA,150.0,14.0,7.7,9.1
+IDN-1242,Tempe Sayur,INDONESIA,240.0,6.0,2.7,49.3
+IDN-1243,Tempoya,INDONESIA,110.0,1.7,1.3,21.9
+IDN-1244,Tempuyak,INDONESIA,126.0,1.1,2.2,25.7
+IDN-1245,Tepung Arrowroot,INDONESIA,355.0,0.7,0.2,85.2
+IDN-1246,Tepung Beras,INDONESIA,364.0,7.0,0.5,80.0
+IDN-1247,Tepung beras mentah,INDONESIA,353.0,7.0,0.5,80.0
+IDN-1248,Tepung Ganyong,INDONESIA,353.0,0.8,1.7,83.6
+IDN-1249,Tepung Gaplek,INDONESIA,363.0,1.1,0.5,88.2
+IDN-1250,Tepung Garut (arrowroot),INDONESIA,355.0,0.7,0.2,85.2
+IDN-1251,Tepung Hunkwee,INDONESIA,364.0,4.5,1.0,83.5
+IDN-1253,Tepung Jagung Kuning,INDONESIA,355.0,9.2,3.9,73.7
+IDN-1254,Tepung jagung putih,INDONESIA,355.0,9.2,3.9,73.7
+IDN-1255,Tepung Jalejo,INDONESIA,388.0,19.0,7.5,61.2
+IDN-1257,Tepung Kentang,INDONESIA,347.0,0.3,0.1,85.6
+IDN-1258,Tepung Mocaf,INDONESIA,350.0,1.2,0.6,85.0
+IDN-1259,Tepung Pisang,INDONESIA,338.0,2.9,0.4,80.6
+IDN-1260,Tepung Sagu,INDONESIA,353.0,0.7,0.2,84.7
+IDN-1261,Tepung Sente,INDONESIA,326.0,4.0,0.4,76.7
+IDN-1262,Tepung singkong/ Tapioka,INDONESIA,363.0,1.1,0.5,88.2
+IDN-1263,Tepung Sukun,INDONESIA,353.0,2.9,0.5,84.4
+IDN-1264,Tepung Susu,INDONESIA,509.0,24.6,30.0,36.2
+IDN-1265,Tepung Susu Asam untuk bayi,INDONESIA,418.0,19.0,9.0,65.5
+IDN-1266,Tepung Susu Skim,INDONESIA,362.0,35.6,1.0,52.0
+IDN-1267,Tepung Tales Beneng,INDONESIA,332.0,5.7,0.6,76.1
+IDN-1268,Tepung Terigu,INDONESIA,365.0,8.9,1.3,77.3
+IDN-1269,Tepung Ubi Ungu,INDONESIA,354.0,2.8,0.6,84.4
+IDN-1270,Terasi,INDONESIA,155.0,22.3,2.9,9.9
+IDN-1271,Terasi dobo,INDONESIA,191.0,33.1,3.6,6.6
+IDN-1272,Terasi merah,INDONESIA,174.0,30.0,3.5,5.6
+IDN-1273,Teri balado masakan,INDONESIA,365.0,23.7,22.3,17.5
+IDN-1274,Teripang dendeng mentah,INDONESIA,462.0,39.1,32.4,3.5
+IDN-1275,Terong,INDONESIA,24.0,1.1,0.2,5.5
+IDN-1276,Terong Asam,INDONESIA,39.0,2.3,1.9,2.0
+IDN-1277,Terong Belanda,INDONESIA,48.0,1.5,0.3,11.3
+IDN-1278,Terong hintalo segar,INDONESIA,45.0,1.9,0.8,7.5
+IDN-1279,Terong kukus,INDONESIA,23.0,1.8,0.1,4.9
+IDN-1280,Terong + Oncom makanan,INDONESIA,285.0,4.3,25.7,9.5
+IDN-1281,Terong segar,INDONESIA,28.0,1.1,0.2,5.5
+IDN-1282,Terung belanda segar,INDONESIA,52.0,2.1,1.1,8.6
+IDN-1283,Terung bengkulu segar,INDONESIA,52.0,1.1,0.4,11.2
+IDN-1284,Terung panjang,INDONESIA,25.0,2.1,0.1,5.3
+IDN-1285,Terung panjang kukus,INDONESIA,23.0,1.8,0.1,4.9
+IDN-1286,Tespong daun,INDONESIA,59.0,2.9,0.3,13.9
+IDN-1287,Tim (nasi tim),INDONESIA,120.0,2.4,0.4,26.0
+IDN-1288,Tinira ninahu nggaluku,INDONESIA,33.0,1.2,1.3,4.1
+IDN-1289,Tinoransak masakan,INDONESIA,516.0,17.7,49.5,0.0
+IDN-1290,Tipa-tipa,INDONESIA,355.0,6.2,1.2,79.8
+IDN-1291,Tiwul,INDONESIA,353.0,2.4,1.1,83.4
+IDN-1292,Tiwul Instan,INDONESIA,395.0,3.2,8.5,76.5
+IDN-1293,Toge Goreng,INDONESIA,93.6,4.4,1.8,15.1
+IDN-1294,Toge kacang ijo,INDONESIA,23.0,2.9,0.2,4.1
+IDN-1295,Toge kacang tunggak,INDONESIA,35.0,5.0,0.2,5.8
+IDN-1296,Toge kedelai,INDONESIA,67.0,9.0,2.6,6.4
+IDN-1297,Toge seduh,INDONESIA,28.0,3.0,0.8,4.0
+IDN-1298,Toge -Tahu makanan,INDONESIA,392.0,5.4,28.5,28.4
+IDN-1299,Tomat air (juice) segar,INDONESIA,20.0,1.0,0.2,3.5
+IDN-1300,Tomat Masak,INDONESIA,20.0,1.0,0.3,4.2
+IDN-1301,Tomat merah segar,INDONESIA,24.0,1.3,0.5,4.7
+IDN-1302,Tomat muda segar,INDONESIA,24.0,2.0,0.7,3.3
+IDN-1303,Tumis bandeng,INDONESIA,189.0,11.3,15.7,0.6
+IDN-1304,Tumis bayam bersantan,INDONESIA,48.0,1.4,4.2,2.6
+IDN-1305,Ubi Cilembu,INDONESIA,186.0,1.9,0.2,44.3
+IDN-1307,Ubi jalar kuning kukus,INDONESIA,100.0,0.7,0.3,23.8
+IDN-1308,Ubi jalar kuning segar,INDONESIA,119.0,0.5,0.4,25.1
+IDN-1309,Ubi jalar manis segar,INDONESIA,83.0,1.5,0.2,18.8
+IDN-1310,Ubi Jalar Merah,INDONESIA,123.0,1.8,0.7,27.9
+IDN-1311,Ubi jalar merah segar,INDONESIA,151.0,1.6,0.3,35.4
+IDN-1312,Ubi Jalar Putih,INDONESIA,123.0,1.8,0.7,27.9
+IDN-1315,Ubi jalar tinta/ kemayung,INDONESIA,108.0,0.5,0.4,25.6
+IDN-1316,Ubi jalar tinta/ kemayung kukus,INDONESIA,165.0,0.9,0.2,39.8
+IDN-1317,Uceng/ bunga melinjo segar,INDONESIA,82.0,5.8,1.3,11.7
+IDN-1318,Udang besar segar,INDONESIA,56.0,11.4,0.6,1.2
+IDN-1319,Udang galah segar,INDONESIA,81.0,16.5,0.3,3.0
+IDN-1320,Udang kering,INDONESIA,295.0,62.4,2.3,1.8
+IDN-1321,Udang kering mentah,INDONESIA,278.0,62.6,4.1,2.2
+IDN-1322,Udang papay mentah,INDONESIA,273.0,47.8,3.8,12.5
+IDN-1323,Udang segar,INDONESIA,91.0,21.0,0.2,0.1
+IDN-1324,Ulat sagu panggang,INDONESIA,380.0,11.9,30.3,14.9
+IDN-1325,Ulat sagu segar,INDONESIA,241.0,5.8,21.6,5.8
+IDN-1327,Umbut rotan,INDONESIA,34.0,2.4,0.3,5.5
+IDN-1328,Usus Sapi,INDONESIA,130.0,14.0,7.2,1.5
+IDN-1329,Uwi,INDONESIA,101.0,2.0,0.2,19.8
+IDN-1330,Vermicelli,INDONESIA,363.0,8.7,0.4,78.7
+IDN-1331,Wajit camilan,INDONESIA,303.0,6.3,2.7,63.3
+IDN-1332,Waluh balamak,INDONESIA,45.0,0.8,0.9,8.1
+IDN-1333,Widaran,INDONESIA,424.0,1.3,10.7,80.7
+IDN-1334,Wijen,INDONESIA,568.0,19.3,51.1,18.1
+IDN-1335,Wingko babat,INDONESIA,355.0,3.2,15.1,51.4
+IDN-1336,Woku ubi,INDONESIA,143.0,3.1,7.8,15.0
+IDN-1337,Worst (sosis daging),INDONESIA,452.0,14.5,42.3,2.3
+IDN-1338,Wortel kukus,INDONESIA,37.0,1.0,0.6,8.3
+IDN-1339,Wortel rebus,INDONESIA,28.0,0.7,0.5,6.3
+IDN-1340,Wortel Segar,INDONESIA,42.0,1.2,0.6,9.3
+IDN-1341,Yangko,INDONESIA,254.0,3.0,1.1,58.1
+IDN-1342,Yoghurt,INDONESIA,52.0,3.3,2.5,4.0
+MNU-0001,Almond Milk Shake,INTERNATIONAL,49.32,0.36,0.18,10.58
+MNU-0002,Apple Juice,INTERNATIONAL,43.58,0.42,0.45,11.16
+MNU-0003,Apple Pie,INTERNATIONAL,335.49,2.67,13.09,46.15
+MNU-0004,Avocado Toast Sandwich,INTERNATIONAL,197.16,8.42,7.21,23.81
+MNU-0005,Baked Potato,INTERNATIONAL,222.02,2.03,8.64,32.35
+MNU-0006,BBQ Bacon Burger,INTERNATIONAL,252.74,10.95,12.97,20.94
+MNU-0007,Beef Burrito Bowl,INTERNATIONAL,164.46,5.57,3.81,18.89
+MNU-0008,Beyond Meat Burger,INTERNATIONAL,206.48,7.97,10.22,24.07
+MNU-0009,Black Bean Burger,INTERNATIONAL,227.27,10.07,11.14,24.52
+MNU-0010,BLT Sandwich,INTERNATIONAL,255.79,12.26,8.59,21.62
+MNU-0011,Bread Pudding,INTERNATIONAL,404.47,4.52,15.42,56.37
+MNU-0012,Buffalo Chicken Bites,INTERNATIONAL,223.07,3.16,11.33,28.01
+MNU-0013,Caesar Salad,INTERNATIONAL,87.97,3.67,4.44,7.52
+MNU-0014,Caesar Salad with Chicken,INTERNATIONAL,90.74,4.51,4.64,8.55
+MNU-0015,Caprese Salad,INTERNATIONAL,82.98,3.07,3.43,7.52
+MNU-0016,Caprese Sandwich,INTERNATIONAL,232.47,9.25,8.57,24.23
+MNU-0017,Cheesecake Slice,INTERNATIONAL,329.17,2.88,14.23,45.55
+MNU-0018,Chicken BBQ Pizza,INTERNATIONAL,190.36,8.31,7.21,21.85
+MNU-0019,Chicken Rice Bowl,INTERNATIONAL,152.57,5.59,4.12,19.29
+MNU-0020,Chicken Sub,INTERNATIONAL,229.58,11.54,10.04,25.11
+MNU-0021,Chicken Wings,INTERNATIONAL,238.99,4.51,11.5,28.48
+MNU-0022,Chickpea Buddha Bowl,INTERNATIONAL,135.3,4.78,2.3,20.3
+MNU-0023,Chocolate Brownie,INTERNATIONAL,330.42,3.73,13.83,48.54
+MNU-0024,Chocolate Milkshake,INTERNATIONAL,49.41,0.42,0.49,10.48
+MNU-0025,Churros,INTERNATIONAL,342.8,3.41,11.99,47.67
+MNU-0026,Cinnamon Roll,INTERNATIONAL,321.09,3.2,11.58,46.75
+MNU-0027,Classic Beef Burger,INTERNATIONAL,250.81,11.23,13.16,19.34
+MNU-0028,Club Sandwich,INTERNATIONAL,227.72,11.67,9.66,23.89
+MNU-0029,Coca Cola,INTERNATIONAL,42.48,0.39,0.45,8.85
+MNU-0030,Coconut Pudding,INTERNATIONAL,336.34,2.93,11.89,60.65
+MNU-0032,Cold Coffee,INTERNATIONAL,38.78,0.44,0.41,10.09
+MNU-0033,Coleslaw,INTERNATIONAL,90.13,3.65,3.82,7.22
+MNU-0034,Corn on the Cob,INTERNATIONAL,236.1,3.51,10.53,31.66
+MNU-0035,Crème Brûlée,INTERNATIONAL,357.9,3.5,12.55,40.96
+MNU-0036,Crispy Chicken Burger,INTERNATIONAL,253.51,11.98,12.56,22.31
+MNU-0037,Double Smash Burger,INTERNATIONAL,256.75,11.53,11.96,20.79
+MNU-0038,Edamame,INTERNATIONAL,212.32,3.46,7.23,34.34
+MNU-0039,Egg Fried Rice,INTERNATIONAL,140.6,5.16,3.96,17.68
+MNU-0040,Egg Salad Sandwich,INTERNATIONAL,209.48,9.37,8.98,23.52
+MNU-0041,Fanta Orange,INTERNATIONAL,48.07,0.46,0.38,9.6
+MNU-0042,Fish Fillet Burger,INTERNATIONAL,260.18,11.46,12.93,21.54
+MNU-0043,Four Cheese Pizza,INTERNATIONAL,170.52,6.6,6.5,22.97
+MNU-0044,French Fries,INTERNATIONAL,209.28,3.5,10.54,32.8
+MNU-0045,Fruit Sorbet,INTERNATIONAL,291.24,2.37,11.4,45.08
+MNU-0046,Garden Fresh Pizza,INTERNATIONAL,176.81,7.03,6.26,24.2
+MNU-0047,Garden Salad,INTERNATIONAL,89.79,3.53,4.4,7.99
+MNU-0048,Garlic Bread,INTERNATIONAL,251.61,2.81,12.46,35.92
+MNU-0049,Greek Salad,INTERNATIONAL,97.98,4.26,4.75,8.53
+MNU-0050,Green Detox Juice,INTERNATIONAL,38.57,0.36,0.42,10.06
+MNU-0051,Grilled Cheese Sandwich,INTERNATIONAL,197.62,9.05,7.75,23.14
+MNU-0052,Grilled Chicken Salad,INTERNATIONAL,86.34,4.77,4.77,6.47
+MNU-0053,Halloumi Burger,INTERNATIONAL,215.64,9.05,11.17,20.62
+MNU-0054,Ham & Mushroom Pizza,INTERNATIONAL,173.3,7.38,6.2,19.35
+MNU-0055,Hash Browns,INTERNATIONAL,236.75,1.7,11.58,31.34
+MNU-0056,Hummus Veggie Wrap,INTERNATIONAL,189.05,8.71,6.11,22.64
+MNU-0057,Ice Cream Sundae,INTERNATIONAL,305.61,3.35,11.39,43.97
+MNU-0058,Iced Tea,INTERNATIONAL,40.6,0.54,0.34,10.65
+MNU-0059,Kale Caesar Salad,INTERNATIONAL,79.97,3.35,2.98,7.95
+MNU-0060,Lamb Biryani,INTERNATIONAL,162.27,6.84,4.14,19.55
+MNU-0062,Loaded Fries with Bacon,INTERNATIONAL,259.68,4.28,11.12,29.62
+MNU-0063,Mac and Cheese,INTERNATIONAL,245.56,3.67,11.55,34.17
+MNU-0064,Mango Smoothie,INTERNATIONAL,46.23,0.37,0.46,10.3
+MNU-0065,Margherita Pizza,INTERNATIONAL,183.11,7.07,6.36,22.32
+MNU-0066,Meat Lovers Pizza,INTERNATIONAL,183.54,7.86,7.27,22.0
+MNU-0067,Molten Lava Cake,INTERNATIONAL,294.63,3.21,10.49,45.88
+MNU-0068,Mozzarella Sticks,INTERNATIONAL,224.21,2.72,10.99,34.37
+MNU-0069,Mushroom Risotto,INTERNATIONAL,135.39,4.93,3.35,19.79
+MNU-0070,Mushroom Swiss Beef Burger,INTERNATIONAL,260.48,11.23,12.97,20.94
+MNU-0071,Mushroom Swiss Burger,INTERNATIONAL,235.18,10.0,9.99,23.1
+MNU-0072,Oat Milk Latte,INTERNATIONAL,39.53,0.27,0.48,10.22
+MNU-0073,Onion Rings,INTERNATIONAL,235.48,3.28,11.37,37.17
+MNU-0074,Orange Juice,INTERNATIONAL,43.23,0.44,0.12,11.38
+MNU-0075,Paneer Rice Bowl,INTERNATIONAL,157.12,5.61,3.42,20.98
+MNU-0076,Paneer Tikka Pizza,INTERNATIONAL,170.89,6.1,6.84,22.35
+MNU-0077,Pasta Salad,INTERNATIONAL,82.99,3.55,4.21,8.06
+MNU-0078,Pepperoni Pizza,INTERNATIONAL,177.55,8.01,7.06,20.75
+MNU-0079,Pepsi,INTERNATIONAL,45.66,0.41,0.42,10.47
+MNU-0080,Philly Cheesesteak,INTERNATIONAL,220.89,12.84,9.83,24.22
+MNU-0081,Plant-Based Burger,INTERNATIONAL,214.0,7.21,9.43,20.64
+MNU-0082,Potato Wedges,INTERNATIONAL,204.64,3.42,11.08,31.47
+MNU-0083,Prawn Avocado Salad,INTERNATIONAL,97.45,4.05,4.77,7.93
+MNU-0084,Prawn Fried Rice,INTERNATIONAL,156.49,6.07,4.1,19.0
+MNU-0085,Quinoa Salad,INTERNATIONAL,74.92,3.36,3.36,8.56
+MNU-0086,Roasted Veggie Salad,INTERNATIONAL,84.5,3.34,3.05,7.31
+MNU-0087,Side Salad,INTERNATIONAL,223.88,2.94,11.35,33.58
+MNU-0088,Spicy Chicken Pizza,INTERNATIONAL,199.51,8.49,7.95,23.11
+MNU-0089,Spicy Jalapeño Burger,INTERNATIONAL,265.68,11.15,12.88,20.67
+MNU-0090,Sprite,INTERNATIONAL,48.62,0.31,0.48,11.16
+MNU-0091,Strawberry Milkshake,INTERNATIONAL,38.96,0.48,0.31,9.81
+MNU-0092,Sweet Potato Fries,INTERNATIONAL,213.66,1.89,9.58,29.16
+MNU-0093,Teriyaki Chicken Bowl,INTERNATIONAL,159.26,6.53,3.9,18.61
+MNU-0094,Tiramisu,INTERNATIONAL,348.4,3.61,13.76,42.87
+MNU-0095,Tofu Rice Bowl,INTERNATIONAL,135.19,4.9,3.39,21.25
+MNU-0096,Tuna Melt,INTERNATIONAL,228.72,10.48,8.87,20.36
+MNU-0097,Tuna Niçoise Salad,INTERNATIONAL,86.0,4.74,4.89,8.11
+MNU-0098,Turkey Sandwich,INTERNATIONAL,234.22,11.18,9.94,21.95
+MNU-0099,Vanilla Shake,INTERNATIONAL,47.44,0.42,0.43,11.68
+MNU-0100,Vegan BBQ Pizza,INTERNATIONAL,175.61,4.9,5.56,23.17
+MNU-0101,Vegan BLT,INTERNATIONAL,184.15,9.66,7.4,22.0
+MNU-0102,Vegan Buddha Bowl,INTERNATIONAL,79.56,2.62,3.32,7.07
+MNU-0103,Vegan Burrito Bowl,INTERNATIONAL,132.87,5.23,2.95,19.11
+MNU-0104,Vegan Chocolate Cake,INTERNATIONAL,292.03,3.41,11.48,48.86
+MNU-0105,Vegan Ice Cream,INTERNATIONAL,316.76,3.34,11.54,54.46
+MNU-0107,Vegan Margherita,INTERNATIONAL,154.73,5.39,5.55,24.0
+MNU-0108,Vegan Smash Burger,INTERNATIONAL,233.98,7.86,10.65,22.61
+MNU-0109,Vegan Veggie Pizza,INTERNATIONAL,150.04,5.53,5.81,19.99
+MNU-0110,Veggie Burger,INTERNATIONAL,237.58,9.76,11.45,23.09
+MNU-0111,Veggie Fried Rice,INTERNATIONAL,138.84,5.58,3.23,20.3
+MNU-0112,Veggie Sub,INTERNATIONAL,196.06,9.49,8.27,25.22
+MNU-0113,Veggie Supreme Pizza,INTERNATIONAL,169.51,6.25,6.39,20.78
+MNU-0114,Waffles with Syrup,INTERNATIONAL,290.19,2.69,10.78,48.11
