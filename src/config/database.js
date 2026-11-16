@@ -12,6 +12,10 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   charset: 'utf8mb4',
+  // MySQL mengembalikan kolom DECIMAL/NUMERIC sebagai string secara default.
+  // Client (mobile & web) memperlakukannya sebagai angka, jadi konversi di sini
+  // supaya JSON API konsisten: number, bukan "70.00".
+  decimalNumbers: true,
 });
 
 // Semua repository memakai `pool.execute`. Saat berada di dalam withTransaction,
