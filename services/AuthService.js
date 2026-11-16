@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
+const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -24,7 +25,7 @@ class AuthService {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return { token, user: await this.authUser(user) };
   }
 
   async login({ email, password }) {
@@ -44,7 +45,7 @@ class AuthService {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: this.sanitizeUser(user) };
+    return { token, user: await this.authUser(user) };
   }
 
   verifyToken(token) {
@@ -61,6 +62,20 @@ class AuthService {
   sanitizeUser(user) {
     const { password_hash, fcm_token, ...safe } = user;
     return safe;
+  }
+
+  /**
+   * Payload user untuk kebutuhan auth (login/register/me).
+   * Mobile memakai `has_personalization` untuk memutuskan apakah onboarding
+   * health profile masih perlu ditampilkan.
+   */
+  async authUser(user) {
+    const safe = this.sanitizeUser(user);
+    if (user.role !== 'CLIENT') {
+      return { ...safe, has_personalization: false };
+    }
+    const profile = await healthProfileRepository.findByUserId(user.id);
+    return { ...safe, has_personalization: Boolean(profile) };
   }
 }
 

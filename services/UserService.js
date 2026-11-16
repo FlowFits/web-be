@@ -1,11 +1,12 @@
 const userRepository = require('../repositories/UserRepository');
+const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 class UserService {
   async getById(id) {
     const user = await userRepository.findById(id);
     if (!user) throw new ApiError(404, 'User tidak ditemukan');
-    return this.sanitize(user);
+    return this.sanitizeAuth(user);
   }
 
   async getByEmail(email) {
@@ -38,6 +39,16 @@ class UserService {
   sanitize(user) {
     const { password_hash, fcm_token, ...safe } = user;
     return safe;
+  }
+
+  /// Sama seperti sanitize, tapi menambahkan flag onboarding yang dipakai mobile.
+  async sanitizeAuth(user) {
+    const safe = this.sanitize(user);
+    if (user.role !== 'CLIENT') {
+      return { ...safe, has_personalization: false };
+    }
+    const profile = await healthProfileRepository.findByUserId(user.id);
+    return { ...safe, has_personalization: Boolean(profile) };
   }
 }
 

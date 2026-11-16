@@ -53,6 +53,30 @@ class HealthProfileService {
     if (data.goal && !['WEIGHT_LOSS', 'MAINTENANCE', 'MUSCLE_GAIN'].includes(data.goal)) {
       throw new ApiError(400, 'goal harus WEIGHT_LOSS, MAINTENANCE, atau MUSCLE_GAIN');
     }
+    if (data.age !== undefined && data.age !== null && (data.age < 10 || data.age > 120)) {
+      throw new ApiError(400, 'age harus antara 10-120 tahun');
+    }
+    if (data.gender !== undefined && data.gender !== null) {
+      data.gender = this.normalizeGender(data.gender);
+      if (!data.gender) {
+        throw new ApiError(400, 'gender harus MALE, FEMALE, atau OTHER');
+      }
+    }
+    if (data.activityLevel && !['SEDENTARY', 'LIGHT', 'MODERATE', 'ACTIVE', 'VERY_ACTIVE'].includes(data.activityLevel)) {
+      throw new ApiError(400, 'activityLevel harus SEDENTARY, LIGHT, MODERATE, ACTIVE, atau VERY_ACTIVE');
+    }
+    if (data.experienceLevel && !['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].includes(data.experienceLevel)) {
+      throw new ApiError(400, 'experienceLevel harus BEGINNER, INTERMEDIATE, atau ADVANCED');
+    }
+  }
+
+  /// Mobile mengirim label ('Male'/'Female'/'Others'), DB memakai enum uppercase.
+  normalizeGender(gender) {
+    const value = String(gender).trim().toUpperCase();
+    if (value === 'MALE') return 'MALE';
+    if (value === 'FEMALE') return 'FEMALE';
+    if (value === 'OTHER' || value === 'OTHERS') return 'OTHER';
+    return null;
   }
 
   format(profile) {
