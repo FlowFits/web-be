@@ -11,6 +11,7 @@ async function createSchema(conn) {
   await conn.query(`USE fitness_app`);
 
   const tables = [
+    `DROP VIEW IF EXISTS v_client_personalization`,
     `DROP TABLE IF EXISTS custom_meals`,
     `DROP TABLE IF EXISTS trainer_invites`,
     `DROP TABLE IF EXISTS verification`,
@@ -22,8 +23,13 @@ async function createSchema(conn) {
     `DROP TABLE IF EXISTS workout_items`,
     `DROP TABLE IF EXISTS workout_plans`,
     `DROP TABLE IF EXISTS weekly_plans`,
+    `DROP TABLE IF EXISTS client_preferences`,
+    `DROP TABLE IF EXISTS client_body_measurements`,
+    `DROP TABLE IF EXISTS client_health_histories`,
     `DROP TABLE IF EXISTS health_profiles`,
     `DROP TABLE IF EXISTS trainer_clients`,
+    `DROP TABLE IF EXISTS foods`,
+    `DROP TABLE IF EXISTS exercises`,
     `DROP TABLE IF EXISTS users`,
   ];
   for (const sql of tables) await conn.query(sql);
@@ -62,8 +68,14 @@ async function createSchema(conn) {
       id CHAR(36) NOT NULL,
       user_id CHAR(36) NOT NULL,
       current_weight NUMERIC(5,2) NOT NULL,
+      target_weight_kg NUMERIC(5,2) DEFAULT NULL,
+      target_date DATE DEFAULT NULL,
       height NUMERIC(5,2) NOT NULL,
+      age INT DEFAULT NULL,
+      gender ENUM('MALE','FEMALE','OTHER') DEFAULT NULL,
       goal ENUM('WEIGHT_LOSS','MAINTENANCE','MUSCLE_GAIN') NOT NULL,
+      activity_level ENUM('SEDENTARY','LIGHT','MODERATE','ACTIVE','VERY_ACTIVE') DEFAULT NULL,
+      experience_level ENUM('BEGINNER','INTERMEDIATE','ADVANCED') DEFAULT NULL,
       injuries TEXT DEFAULT NULL,
       allergies TEXT DEFAULT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -235,6 +247,163 @@ async function createSchema(conn) {
       FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE,
       FOREIGN KEY (meal_item_id) REFERENCES meal_items(id) ON DELETE CASCADE
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  // ------------------------------------------------------------------
+  // Personalization schema (lihat migrations/2026-11-12_personalization.sql)
+  // ------------------------------------------------------------------
+  await conn.query(`
+    CREATE TABLE client_health_histories (
+      id CHAR(36) NOT NULL,
+      user_id CHAR(36) NOT NULL,
+      category ENUM('CONDITION','INJURY','SURGERY','MEDICATION','ALLERGY','FAMILY_HISTORY','OTHER') NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      severity ENUM('MILD','MODERATE','SEVERE') DEFAULT NULL,
+      status ENUM('ACTIVE','MANAGED','RESOLVED') NOT NULL DEFAULT 'ACTIVE',
+      source ENUM('SELF_REPORTED','TRAINER','MEDICAL_RECORD') NOT NULL DEFAULT 'SELF_REPORTED',
+      diagnosed_at DATE DEFAULT NULL,
+      resolved_at DATE DEFAULT NULL,
+      notes TEXT DEFAULT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_health_history_user (user_id, category),
+      KEY idx_health_history_status (user_id, status),
+      CONSTRAINT fk_health_history_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT chk_health_history_dates
+        CHECK (resolved_at IS NULL OR diagnosed_at IS NULL OR resolved_at >= diagnosed_at)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE client_body_measurements (
+      id CHAR(36) NOT NULL,
+      user_id CHAR(36) NOT NULL,
+      measured_at DATE NOT NULL,
+      weight_kg NUMERIC(5,2) DEFAULT NULL,
+      height_cm NUMERIC(5,2) DEFAULT NULL,
+      body_fat_pct NUMERIC(4,1) DEFAULT NULL,
+      muscle_mass_kg NUMERIC(5,2) DEFAULT NULL,
+      waist_cm NUMERIC(5,2) DEFAULT NULL,
+      chest_cm NUMERIC(5,2) DEFAULT NULL,
+      hip_cm NUMERIC(5,2) DEFAULT NULL,
+      arm_cm NUMERIC(5,2) DEFAULT NULL,
+      thigh_cm NUMERIC(5,2) DEFAULT NULL,
+      notes TEXT DEFAULT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_body_measurement_day (user_id, measured_at),
+      KEY idx_body_measurement_user (user_id, measured_at),
+      CONSTRAINT fk_body_measurement_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT chk_body_fat_pct CHECK (body_fat_pct IS NULL OR (body_fat_pct >= 1 AND body_fat_pct <= 70)),
+      CONSTRAINT chk_body_weight CHECK (weight_kg IS NULL OR (weight_kg > 0 AND weight_kg <= 500)),
+      CONSTRAINT chk_body_height CHECK (height_cm IS NULL OR (height_cm > 0 AND height_cm <= 300))
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE client_preferences (
+      user_id CHAR(36) NOT NULL,
+      dietary_pattern ENUM('OMNIVORE','VEGETARIAN','VEGAN','PESCATARIAN','KETO','OTHER') NOT NULL DEFAULT 'OMNIVORE',
+      halal_required BOOLEAN NOT NULL DEFAULT FALSE,
+      food_dislikes TEXT DEFAULT NULL,
+      food_intolerances TEXT DEFAULT NULL,
+      budget_level ENUM('LOW','MEDIUM','HIGH') DEFAULT NULL,
+      max_cooking_minutes INT DEFAULT NULL,
+      equipment_access ENUM('NONE','HOME_BASIC','HOME_DUMBBELLS','FULL_GYM') DEFAULT NULL,
+      preferred_workout_time ENUM('MORNING','AFTERNOON','EVENING','NIGHT') DEFAULT NULL,
+      sleep_time TIME DEFAULT NULL,
+      wake_time TIME DEFAULT NULL,
+      weekly_availability JSON DEFAULT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id),
+      CONSTRAINT fk_client_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT chk_cooking_minutes
+        CHECK (max_cooking_minutes IS NULL OR (max_cooking_minutes >= 0 AND max_cooking_minutes <= 240))
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  // ------------------------------------------------------------------
+  // Master data (lihat migrations/2026-11-12_foods_master.sql dan
+  // migrations/2026-11-14_exercises_master.sql). Isi datanya diimpor
+  // terpisah dari data/foods/foods_master.sql dan data/workouts/exercises_master.sql.
+  // ------------------------------------------------------------------
+  await conn.query(`
+    CREATE TABLE foods (
+      food_id VARCHAR(16) NOT NULL,
+      food_name VARCHAR(255) NOT NULL,
+      menu_type ENUM('INDONESIA','INTERNATIONAL') NOT NULL,
+      calories_per_100g DECIMAL(7,2) NOT NULL DEFAULT 0,
+      protein_g_per_100g DECIMAL(6,2) NOT NULL DEFAULT 0,
+      fat_g_per_100g DECIMAL(6,2) NOT NULL DEFAULT 0,
+      carbs_g_per_100g DECIMAL(6,2) NOT NULL DEFAULT 0,
+      PRIMARY KEY (food_id),
+      UNIQUE KEY uq_foods_menu_name (menu_type, food_name),
+      KEY idx_foods_name (food_name)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE TABLE exercises (
+      exercise_id VARCHAR(16) NOT NULL,
+      exercise_name VARCHAR(255) NOT NULL,
+      body_part VARCHAR(50) NOT NULL,
+      equipment VARCHAR(50) NOT NULL,
+      level ENUM('Beginner','Intermediate','Expert') NOT NULL,
+      exercise_type VARCHAR(50) NOT NULL,
+      description TEXT DEFAULT NULL,
+      PRIMARY KEY (exercise_id),
+      UNIQUE KEY uq_exercises_name (exercise_name),
+      KEY idx_exercises_body (body_part),
+      KEY idx_exercises_equipment (equipment),
+      KEY idx_exercises_level (level),
+      KEY idx_exercises_type (exercise_type)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  await conn.query(`
+    CREATE VIEW v_client_personalization AS
+    SELECT
+      u.id AS user_id,
+      u.full_name,
+      hp.goal,
+      hp.age,
+      hp.gender,
+      hp.current_weight,
+      hp.height,
+      hp.target_weight_kg,
+      hp.target_date,
+      hp.activity_level,
+      hp.experience_level,
+      hp.injuries,
+      hp.allergies,
+      cp.dietary_pattern,
+      cp.halal_required,
+      cp.food_dislikes,
+      cp.food_intolerances,
+      cp.budget_level,
+      cp.max_cooking_minutes,
+      cp.equipment_access,
+      cp.preferred_workout_time,
+      cp.sleep_time,
+      cp.wake_time,
+      cp.weekly_availability,
+      bm.measured_at AS last_measured_at,
+      bm.weight_kg AS last_weight_kg,
+      bm.body_fat_pct AS last_body_fat_pct,
+      bm.waist_cm AS last_waist_cm
+    FROM users u
+    LEFT JOIN health_profiles hp ON hp.user_id = u.id
+    LEFT JOIN client_preferences cp ON cp.user_id = u.id
+    LEFT JOIN client_body_measurements bm
+      ON bm.user_id = u.id
+     AND bm.measured_at = (
+       SELECT MAX(bm2.measured_at)
+       FROM client_body_measurements bm2
+       WHERE bm2.user_id = u.id
+     )
+    WHERE u.role = 'CLIENT'
   `);
 }
 
