@@ -7,6 +7,7 @@ const userRepository = require('../repositories/UserRepository');
 const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
 const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const mealPlanRepository = require('../repositories/MealPlanRepository');
+const customMealRepository = require('../repositories/CustomMealRepository');
 const { ApiError } = require('../middleware/errorHandler');
 
 class DailyLogService {
@@ -160,6 +161,21 @@ class DailyLogService {
 
       // 5. Meal Plan & Items for this day
       const mealPlan = await mealPlanRepository.findByWeeklyPlanIdAndDay(weeklyPlan.id, dayOfWeek);
+      const customMeals = await customMealRepository.findByDailyLogId(dailyLog.id);
+      const formattedCustomMeals = customMeals.map((cm) => ({
+        id: cm.id,
+        clientId: cm.client_id,
+        dailyLogId: cm.daily_log_id,
+        mealCategory: cm.meal_category,
+        foodName: cm.food_name,
+        portionDescription: cm.portion_description || null,
+        calories: Number(cm.calories) || 0,
+        protein: Number(cm.protein) || 0,
+        carbs: Number(cm.carbs) || 0,
+        fats: Number(cm.fats) || 0,
+        loggedAt: cm.logged_at,
+      }));
+
       if (mealPlan) {
         const mealItems = await mealItemRepository.findByMealPlanId(mealPlan.id);
         const mealLogs = await dailyMealLogRepository.findByDailyLogId(dailyLog.id);
@@ -173,7 +189,10 @@ class DailyLogService {
             mealCategory: item.meal_category,
             foodName: item.food_name,
             portionDescription: item.portion_description || null,
-            calories: item.calories || 0,
+            calories: Number(item.calories) || 0,
+            protein: Number(item.protein) || 0,
+            carbs: Number(item.carbs) || 0,
+            fats: Number(item.fats) || 0,
             isCompleted: Boolean(log && log.is_completed),
             completedAt: log ? log.completed_at : null,
           };
@@ -183,17 +202,83 @@ class DailyLogService {
         const total = items.length;
         const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
+        // Hitung makronutrien yang telah dikonsumsi (makanan rencana yang selesai + seluruh makanan kustom)
+        const completedItems = items.filter((i) => i.isCompleted);
+        let consumedCalories = completedItems.reduce((sum, i) => sum + i.calories, 0);
+        let consumedProtein = completedItems.reduce((sum, i) => sum + i.protein, 0);
+        let consumedCarbs = completedItems.reduce((sum, i) => sum + i.carbs, 0);
+        let consumedFats = completedItems.reduce((sum, i) => sum + i.fats, 0);
+
+        for (const cm of formattedCustomMeals) {
+          consumedCalories += cm.calories;
+          consumedProtein += cm.protein;
+          consumedCarbs += cm.carbs;
+          consumedFats += cm.fats;
+        }
+
+        const targets = {
+          calories: Number(mealPlan.target_calories) || 0,
+          protein: Number(mealPlan.target_protein) || 0,
+          carbs: Number(mealPlan.target_carbs) || 0,
+          fats: Number(mealPlan.target_fats) || 0,
+        };
+
+        const consumed = {
+          calories: consumedCalories,
+          protein: consumedProtein,
+          carbs: consumedCarbs,
+          fats: consumedFats,
+        };
+
+        const macroPercentages = {
+          calories: targets.calories > 0 ? Math.round((consumed.calories / targets.calories) * 100) : 0,
+          protein: targets.protein > 0 ? Math.round((consumed.protein / targets.protein) * 100) : 0,
+          carbs: targets.carbs > 0 ? Math.round((consumed.carbs / targets.carbs) * 100) : 0,
+          fats: targets.fats > 0 ? Math.round((consumed.fats / targets.fats) * 100) : 0,
+        };
+
         mealData = {
           planId: mealPlan.id,
           day: mealPlan.day,
-          targetCalories: mealPlan.target_calories,
-          targetProtein: mealPlan.target_protein,
-          targetCarbs: mealPlan.target_carbs,
-          targetFats: mealPlan.target_fats,
+          targetCalories: targets.calories,
+          targetProtein: targets.protein,
+          targetCarbs: targets.carbs,
+          targetFats: targets.fats,
           total,
           completed,
           percentage,
           items,
+          customMeals: formattedCustomMeals,
+          macroSummary: {
+            targets,
+            consumed,
+            percentages: macroPercentages,
+          },
+        };
+      } else if (formattedCustomMeals.length > 0) {
+        // Tidak ada meal plan terjadwal tapi ada custom meals yang dicatat
+        const consumedCalories = formattedCustomMeals.reduce((sum, i) => sum + i.calories, 0);
+        const consumedProtein = formattedCustomMeals.reduce((sum, i) => sum + i.protein, 0);
+        const consumedCarbs = formattedCustomMeals.reduce((sum, i) => sum + i.carbs, 0);
+        const consumedFats = formattedCustomMeals.reduce((sum, i) => sum + i.fats, 0);
+
+        mealData = {
+          planId: null,
+          day: dayOfWeek,
+          targetCalories: 0,
+          targetProtein: 0,
+          targetCarbs: 0,
+          targetFats: 0,
+          total: formattedCustomMeals.length,
+          completed: formattedCustomMeals.length,
+          percentage: 100,
+          items: [],
+          customMeals: formattedCustomMeals,
+          macroSummary: {
+            targets: { calories: 0, protein: 0, carbs: 0, fats: 0 },
+            consumed: { calories: consumedCalories, protein: consumedProtein, carbs: consumedCarbs, fats: consumedFats },
+            percentages: { calories: 0, protein: 0, carbs: 0, fats: 0 },
+          },
         };
       }
     }

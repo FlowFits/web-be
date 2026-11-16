@@ -9,15 +9,16 @@ if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .en
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 class AuthService {
-  // Role tidak pernah diterima dari input. Registrasi selalu membuat CLIENT.
-  async register({ email, password, fullName }) {
+  // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)
+  async register({ email, password, fullName, role = 'CLIENT' }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
     }
 
+    const assignedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userRepository.create({ email, fullName, role: 'CLIENT', passwordHash });
+    const user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
@@ -25,7 +26,7 @@ class AuthService {
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: await this.authUser(user) };
+    return { token, user: { ...this.sanitizeUser(user), hasPersonalization: false } };
   }
 
   async login({ email, password }) {
@@ -39,13 +40,21 @@ class AuthService {
       throw new ApiError(401, 'Email atau password salah');
     }
 
+    const profile = await healthProfileRepository.findByUserId(user.id);
+
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
 
-    return { token, user: await this.authUser(user) };
+    return {
+      token,
+      user: {
+        ...this.sanitizeUser(user),
+        hasPersonalization: !!profile,
+      },
+    };
   }
 
   verifyToken(token) {
@@ -62,20 +71,6 @@ class AuthService {
   sanitizeUser(user) {
     const { password_hash, fcm_token, ...safe } = user;
     return safe;
-  }
-
-  /**
-   * Payload user untuk kebutuhan auth (login/register/me).
-   * Mobile memakai `has_personalization` untuk memutuskan apakah onboarding
-   * health profile masih perlu ditampilkan.
-   */
-  async authUser(user) {
-    const safe = this.sanitizeUser(user);
-    if (user.role !== 'CLIENT') {
-      return { ...safe, has_personalization: false };
-    }
-    const profile = await healthProfileRepository.findByUserId(user.id);
-    return { ...safe, has_personalization: Boolean(profile) };
   }
 }
 

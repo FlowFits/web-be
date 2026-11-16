@@ -22,6 +22,9 @@ const dailyLogService = require('../services/DailyLogService');
 const trainerClientService = require('../services/TrainerClientService');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
 const mealItemRepository = require('../repositories/MealItemRepository');
+const customMealRepository = require('../repositories/CustomMealRepository');
+const trainerInviteService = require('../services/TrainerInviteService');
+const dailyLogRepository = require('../repositories/DailyLogRepository');
 
 // Bungkus handler async -> error diteruskan ke error handler via next(error)
 const asyncHandler = (fn) => (req, res, next) => {
@@ -214,6 +217,25 @@ router.post('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
 router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req, res) => {
   await trainerClientService.removeClient(req.user.id, req.params.clientId);
   success(res, 'Klien berhasil dihapus dari trainer');
+}));
+
+router.post('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
+  const { clientEmail } = req.body;
+  if (!clientEmail) throw new ApiError(400, 'clientEmail wajib diisi');
+  const result = await trainerInviteService.createInvite(req.user.id, clientEmail);
+  success(res, result.autoLinked ? 'Klien berhasil ditautkan langsung' : 'Undangan berhasil dibuat', result, 201);
+}));
+
+router.get('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
+  const invites = await trainerInviteService.getTrainerInvites(req.user.id);
+  success(res, 'Daftar undangan berhasil diambil', { invites });
+}));
+
+router.post('/invites/accept', asyncHandler(async (req, res) => {
+  const { inviteCode } = req.body;
+  if (!inviteCode) throw new ApiError(400, 'inviteCode wajib diisi');
+  const result = await trainerInviteService.acceptInvite(inviteCode, req.user.id);
+  success(res, result.message, result);
 }));
 
 // ============================================================
@@ -470,6 +492,84 @@ router.get('/today', asyncHandler(async (req, res) => {
 
   const todayData = await dailyLogService.getToday(clientId, date);
   success(res, 'Data today berhasil diambil', todayData);
+}));
+
+// ============================================================
+// CUSTOM MEALS
+// ============================================================
+
+router.get('/custom-meals', asyncHandler(async (req, res) => {
+  let { clientId, date, dailyLogId } = req.query;
+
+  if (dailyLogId) {
+    await assertDailyLogIdAccess(req, dailyLogId);
+    const meals = await customMealRepository.findByDailyLogId(dailyLogId);
+    return success(res, 'Daftar custom meals berhasil diambil', { customMeals: meals });
+  }
+
+  if (!clientId) {
+    if (req.user.role === 'CLIENT') {
+      clientId = req.user.id;
+    } else {
+      throw new ApiError(400, 'clientId atau dailyLogId wajib diisi');
+    }
+  }
+
+  await assertClientAccess(req, clientId);
+  const targetDate = date || new Date().toISOString().slice(0, 10);
+  const meals = await customMealRepository.findByClientAndDate(clientId, targetDate);
+  success(res, 'Daftar custom meals berhasil diambil', { customMeals: meals });
+}));
+
+router.post('/custom-meals', asyncHandler(async (req, res) => {
+  let { clientId, date, dailyLogId, mealCategory, foodName, portionDescription, calories, protein, carbs, fats } = req.body;
+
+  if (!mealCategory || !foodName) {
+    throw new ApiError(400, 'mealCategory dan foodName wajib diisi');
+  }
+
+  if (!clientId) {
+    if (req.user.role === 'CLIENT') {
+      clientId = req.user.id;
+    } else {
+      throw new ApiError(400, 'clientId wajib diisi');
+    }
+  }
+
+  await assertClientAccess(req, clientId);
+
+  if (!dailyLogId) {
+    const targetDate = date || new Date().toISOString().slice(0, 10);
+    let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, targetDate);
+    if (!dailyLog) {
+      dailyLog = await dailyLogRepository.create({ clientId, logDate: targetDate, stepCount: 0 });
+    }
+    dailyLogId = dailyLog.id;
+  } else {
+    await assertDailyLogIdAccess(req, dailyLogId);
+  }
+
+  const customMeal = await customMealRepository.create({
+    clientId,
+    dailyLogId,
+    mealCategory,
+    foodName,
+    portionDescription,
+    calories,
+    protein,
+    carbs,
+    fats,
+  });
+
+  success(res, 'Custom meal berhasil dicatat', { customMeal }, 201);
+}));
+
+router.delete('/custom-meals/:id', asyncHandler(async (req, res) => {
+  const meal = await customMealRepository.findById(req.params.id);
+  if (!meal) throw new ApiError(404, 'Custom meal tidak ditemukan');
+  await assertClientAccess(req, meal.client_id);
+  await customMealRepository.delete(req.params.id);
+  success(res, 'Custom meal berhasil dihapus');
 }));
 
 module.exports = router;

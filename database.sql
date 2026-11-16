@@ -2,3 +2,44 @@
     full_name VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('TRAINER', 'CLIENT') NOT NULL DEFAULT 'CLIENT',    avatar_url TEXT,    fcm_token TEXT,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- trainer_clients table (many-to-many relationship between trainers and clients)CREATE TABLE trainer_clients (    id CHAR(36) NOT NULL,    trainer_id CHAR(36) NOT NULL,    client_id CHAR(36) NOT NULL,    is_active BOOLEAN DEFAULT true,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    PRIMARY KEY (id),    FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE,    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,    UNIQUE KEY (trainer_id, client_id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- health_profiles tableCREATE TABLE health_profiles (    id CHAR(36) NOT NULL,    user_id CHAR(36) NOT NULL,    current_weight NUMERIC(5,2) NOT NULL COMMENT 'dalam kg',    height NUMERIC(5,2) NOT NULL COMMENT 'dalam cm',    goal ENUM('WEIGHT_LOSS', 'MAINTENANCE', 'MUSCLE_GAIN') NOT NULL,    injuries TEXT DEFAULT NULL COMMENT 'array cedera, misal: ["Knee Pain"]',    allergies TEXT DEFAULT NULL COMMENT 'array alergi, misal: ["Peanut"]',    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id),    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,    UNIQUE KEY (user_id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- weekly_plans tableCREATE TABLE weekly_plans (    id CHAR(36) NOT NULL,    client_id CHAR(36) NOT NULL,    trainer_id CHAR(36) DEFAULT NULL,    week_number INT NOT NULL,    start_date DATE NOT NULL,    end_date DATE NOT NULL,    status ENUM('DRAFT', 'APPROVED', 'OVERRIDDEN') DEFAULT 'DRAFT',    ai_raw_response JSON DEFAULT NULL COMMENT 'JSON mentah dari Gemini API',    eval_message TEXT DEFAULT NULL,    is_read_by_client BOOLEAN DEFAULT false,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id),    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,    FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE SET NULL) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- workout_plans tableCREATE TABLE workout_plans (    id CHAR(36) NOT NULL,    weekly_plan_id CHAR(36) NOT NULL,    day ENUM('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY') NOT NULL,    title VARCHAR(255) NOT NULL COMMENT 'Contoh: Day 1 - Upper Body Push',    PRIMARY KEY (id),    FOREIGN KEY (weekly_plan_id) REFERENCES weekly_plans(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- workout_items tableCREATE TABLE workout_items (    id CHAR(36) NOT NULL,    workout_plan_id CHAR(36) NOT NULL,    exercise_name VARCHAR(255) NOT NULL,    sets INT NOT NULL,    reps INT NOT NULL,    recommended_weight NUMERIC(5,2) DEFAULT NULL COMMENT 'dalam kg',    notes TEXT DEFAULT NULL,    order_index INT DEFAULT 0,    PRIMARY KEY (id),    FOREIGN KEY (workout_plan_id) REFERENCES workout_plans(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- meal_plans tableCREATE TABLE meal_plans (    id CHAR(36) NOT NULL,    weekly_plan_id CHAR(36) NOT NULL,    day ENUM('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY') NOT NULL,    target_calories INT NOT NULL,    target_protein INT NOT NULL COMMENT 'dalam gram',    target_carbs INT NOT NULL COMMENT 'dalam gram',    target_fats INT NOT NULL COMMENT 'dalam gram',    PRIMARY KEY (id),    FOREIGN KEY (weekly_plan_id) REFERENCES weekly_plans(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- meal_items tableCREATE TABLE meal_items (    id CHAR(36) NOT NULL,    meal_plan_id CHAR(36) NOT NULL,    meal_category ENUM('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK') NOT NULL,    food_name VARCHAR(255) NOT NULL,    portion_description VARCHAR(255) DEFAULT NULL COMMENT 'Contoh: 200gr Dada Ayam',    calories INT DEFAULT 0,    PRIMARY KEY (id),    FOREIGN KEY (meal_plan_id) REFERENCES meal_plans(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- daily_logs tableCREATE TABLE daily_logs (    id CHAR(36) NOT NULL,    client_id CHAR(36) NOT NULL,    log_date DATE NOT NULL,    logged_weight NUMERIC(5,2) DEFAULT NULL,    step_count INT DEFAULT 0,    notes TEXT DEFAULT NULL,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id),    UNIQUE KEY (client_id, log_date),    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- daily_workout_logs tableCREATE TABLE daily_workout_logs (    id CHAR(36) NOT NULL,    daily_log_id CHAR(36) NOT NULL,    workout_item_id CHAR(36) NOT NULL,    is_completed BOOLEAN DEFAULT false,    completed_at TIMESTAMP DEFAULT NULL,    PRIMARY KEY (id),    UNIQUE KEY (daily_log_id, workout_item_id),    FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE,    FOREIGN KEY (workout_item_id) REFERENCES workout_items(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- daily_meal_logs tableCREATE TABLE daily_meal_logs (    id CHAR(36) NOT NULL,    daily_log_id CHAR(36) NOT NULL,    meal_item_id CHAR(36) NOT NULL,    is_completed BOOLEAN DEFAULT false,    completed_at TIMESTAMP DEFAULT NULL,    PRIMARY KEY (id),    UNIQUE KEY (daily_log_id, meal_item_id),    FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE,    FOREIGN KEY (meal_item_id) REFERENCES meal_items(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;-- ============================================================-- INDEXES & ADDITIONAL CONSTRAINTS-- ============================================================-- Additional indexes for performanceCREATE INDEX idx_user_role ON users(role);CREATE INDEX idx_health_user ON health_profiles(user_id);CREATE INDEX idx_weekly_client ON weekly_plans(client_id);CREATE INDEX idx_weekly_trainer ON weekly_plans(trainer_id);CREATE INDEX idx_meal_weekly ON meal_plans(weekly_plan_id);CREATE INDEX idx_workout_weekly ON workout_plans(weekly_plan_id);CREATE INDEX idx_daily_log_client ON daily_logs(client_id);CREATE INDEX idx_daily_workout_log ON daily_workout_logs(daily_log_id);CREATE INDEX idx_daily_meal_log ON daily_meal_logs(daily_log_id);-- Note: UUIDs use CHAR(36) with hyphens format (e.g., "550e8400-e29b-41d4-a716-446655440000")-- MariaDB 10.7+ supports native UUID type if preferred
+
+
+-- Verification table for Better Auth / OTP
+CREATE TABLE IF NOT EXISTS verification (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    identifier VARCHAR(255) NOT NULL,
+    value VARCHAR(255) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_verification_identifier (identifier)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- custom_meals table
+CREATE TABLE IF NOT EXISTS custom_meals (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    client_id CHAR(36) NOT NULL,
+    daily_log_id CHAR(36) NOT NULL,
+    meal_category ENUM('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK') NOT NULL,
+    food_name VARCHAR(255) NOT NULL,
+    portion_description VARCHAR(255) DEFAULT NULL,
+    calories INT NOT NULL DEFAULT 0,
+    protein INT NOT NULL DEFAULT 0,
+    carbs INT NOT NULL DEFAULT 0,
+    fats INT NOT NULL DEFAULT 0,
+    logged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- trainer_invites table
+CREATE TABLE IF NOT EXISTS trainer_invites (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    trainer_id CHAR(36) NOT NULL,
+    client_email VARCHAR(255) NOT NULL,
+    invite_code VARCHAR(32) NOT NULL UNIQUE,
+    status ENUM('PENDING', 'ACCEPTED', 'EXPIRED') DEFAULT 'PENDING',
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
