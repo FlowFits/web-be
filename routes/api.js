@@ -3,6 +3,7 @@ const router = express.Router();
 const { ApiError } = require('../middleware/errorHandler');
 const authMiddleware = require('../middleware/authMiddleware');
 const { verifyRole } = require('../middleware/roleMiddleware');
+const { aiEstimateLimiter } = require('../middleware/rateLimiter');
 const {
   assertClientAccess,
   assertSelfOrTrainer,
@@ -685,7 +686,7 @@ router.get('/foods/:foodId', asyncHandler(async (req, res) => {
   success(res, 'Detail makanan berhasil diambil', { food });
 }));
 
-router.post('/foods/estimate', asyncHandler(async (req, res) => {
+router.post('/foods/estimate', aiEstimateLimiter, asyncHandler(async (req, res) => {
   const { query, portionSize = null, categoryHint = null, skipCache = false } = req.body || {};
   if (!query || !String(query).trim()) {
     throw new ApiError(400, 'query nama makanan wajib diisi');

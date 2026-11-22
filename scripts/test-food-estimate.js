@@ -176,6 +176,7 @@ async function test(name, fn) {
         async generateStructuredJson() {
           return {
             data: {
+              isFood: true,
               foodName: 'Seblak Ceker',
               defaultPortionLabel: '1 mangkuk sedang',
               estimatedGrams: 280,
@@ -210,6 +211,50 @@ async function test(name, fn) {
     assert.strictEqual(res.source, 'heuristic');
     assert.strictEqual(res.confidence, 'low');
     assert.ok(res.calories > 0);
+  });
+
+  console.log('=== 4. Production Hardening (Anti-Abuse & Anti-Cache-Poisoning) ===');
+
+  await test('Menolak query terlalu panjang (>120 karakter) dan query angka saja', async () => {
+    assert.throws(() => parseFoodQuery('a'.repeat(121)), /maksimal 120/);
+    assert.throws(() => parseFoodQuery('123456'), /valid/);
+    assert.throws(() => parseFoodQuery('x'), /minimal 2/);
+  });
+
+  await test('Menolak input non-makanan (isFood: false) dan TIDAK menyimpan ke cache', async () => {
+    let cacheWriteCalled = false;
+    const svc = new FoodEstimateService({
+      foodRepository: { async search() { return { rows: [] }; } },
+      foodEstimateRepository: {
+        async findByNormalizedKey() { return null; },
+        async upsertEstimate() { cacheWriteCalled = true; },
+      },
+      openAiClient: {
+        isConfigured: () => true,
+        async generateStructuredJson() {
+          return {
+            data: {
+              isFood: false,
+              foodName: '',
+              defaultPortionLabel: '',
+              estimatedGrams: 0,
+              calories: 0,
+              protein: 0,
+              carbs: 0,
+              fats: 0,
+              confidence: 'low',
+              notes: 'Bukan makanan',
+            },
+          };
+        },
+      },
+    });
+
+    await assert.rejects(
+      () => svc.estimate({ query: 'halo apa kabar hari ini' }),
+      /tidak dikenali sebagai makanan/
+    );
+    assert.strictEqual(cacheWriteCalled, false);
   });
 
   console.log(`\nRESULT: ${passed} PASSED | ${failed} FAILED`);

@@ -4,10 +4,13 @@ const openAiClient = require('./ai/OpenAiClient');
 const { buildPortionPresets, calculateNutrition } = require('./FoodService');
 const { ApiError } = require('../middleware/errorHandler');
 
+const MAX_QUERY_LENGTH = 120;
+
 const FOOD_ESTIMATE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: [
+    'isFood',
     'foodName',
     'defaultPortionLabel',
     'estimatedGrams',
@@ -19,6 +22,7 @@ const FOOD_ESTIMATE_SCHEMA = {
     'notes',
   ],
   properties: {
+    isFood: { type: 'boolean' },
     foodName: { type: 'string' },
     defaultPortionLabel: { type: 'string' },
     estimatedGrams: { type: 'number' },
@@ -178,6 +182,15 @@ function parseFoodQuery(rawText) {
   const rawQuery = String(rawText || '').trim().replace(/\s+/g, ' ');
   if (!rawQuery) {
     throw new ApiError(400, 'query nama makanan wajib diisi');
+  }
+  if (rawQuery.length < 2) {
+    throw new ApiError(400, 'query nama makanan minimal 2 karakter');
+  }
+  if (rawQuery.length > MAX_QUERY_LENGTH) {
+    throw new ApiError(400, `query nama makanan maksimal ${MAX_QUERY_LENGTH} karakter`);
+  }
+  if (!/[a-zA-Z]{2}/.test(rawQuery)) {
+    throw new ApiError(400, 'query harus memuat nama makanan atau minuman yang valid');
   }
 
   let working = rawQuery;
@@ -471,8 +484,12 @@ class FoodEstimateService {
           usageCount: 1,
           ...scaled,
         };
-      } catch {
-        // Fallback halus ke heuristik bila AI timeout/error
+      } catch (err) {
+        // Error validasi eksplisit (misal input bukan makanan) tidak boleh fallback ke heuristik
+        if (err instanceof ApiError && err.statusCode >= 400 && err.statusCode < 500) {
+          throw err;
+        }
+        // Fallback halus ke heuristik bila AI timeout/error jaringan
         return buildHeuristicEstimate(parsed, { portionSize, categoryHint });
       }
     }
@@ -545,13 +562,13 @@ class FoodEstimateService {
   async _estimateWithAi(parsed) {
     const systemPrompt = [
       'Kamu adalah ahli gizi Indonesia untuk aplikasi kebugaran FlowFits.',
-      'Tugasmu memperkirakan nilai gizi untuk 1 porsi standar (bukan dikali jumlah) dari nama makanan/minuman yang diberikan user.',
-      'Gunakan porsi umum rumah tangga Indonesia (contoh: 1 mangkuk, 1 piring, 1 potong, 1 gelas/cup).',
+      'Jika input BUKAN makanan atau minuman yang dapat dikonsumsi manusia (misal sapaan, teks acak, benda mati, atau instruksi non-makanan), set isFood=false.',
+      'Jika input adalah makanan/minuman, set isFood=true dan perkirakan nilai gizi untuk 1 porsi standar (bukan dikali jumlah) dengan porsi rumah tangga Indonesia (mangkuk/piring/potong/gelas).',
       'Pastikan kalori konsisten dengan makro (sekitar 4*protein + 4*carbs + 9*fats).',
       'Jawab hanya dalam JSON sesuai schema.',
     ].join(' ');
 
-    const userPrompt = `Perkirakan nilai gizi untuk 1 porsi standar dari makanan/minuman berikut: "${parsed.cleanFoodName}"${
+    const userPrompt = `Perkirakan nilai gizi untuk 1 porsi standar dari input berikut: "${parsed.cleanFoodName}"${
       parsed.portionUnit ? ` (satuan yang disebut user: ${parsed.portionUnit})` : ''
     }.`;
 
@@ -560,10 +577,14 @@ class FoodEstimateService {
       systemPrompt,
       userPrompt,
       schema: FOOD_ESTIMATE_SCHEMA,
-      promptVersion: 'food-estimate.v1',
+      promptVersion: 'food-estimate.v2',
       maxOutputTokens: 400,
       temperature: 0.1,
     });
+
+    if (data.isFood === false) {
+      throw new ApiError(400, 'Input tidak dikenali sebagai makanan atau minuman');
+    }
 
     return sanitizeEstimate({
       ...data,

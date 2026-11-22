@@ -46,7 +46,7 @@ class CustomMealRepository {
     const [rows] = await pool.execute(
       `SELECT
          MIN(id) AS id,
-         food_name,
+         MAX(food_name) AS food_name,
          SUBSTRING_INDEX(GROUP_CONCAT(portion_description ORDER BY logged_at DESC SEPARATOR '|||'), '|||', 1) AS portion_description,
          ROUND(AVG(calories)) AS calories,
          ROUND(AVG(protein), 1) AS protein,
@@ -56,7 +56,7 @@ class CustomMealRepository {
          MAX(logged_at) AS last_logged_at
        FROM custom_meals
        WHERE client_id = ?
-       GROUP BY LOWER(TRIM(food_name)), food_name
+       GROUP BY LOWER(TRIM(food_name))
        ORDER BY last_logged_at DESC
        LIMIT ${safeLimit}`,
       [clientId]

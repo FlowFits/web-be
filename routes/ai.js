@@ -4,6 +4,7 @@ const { ApiError } = require('../middleware/errorHandler');
 const authMiddleware = require('../middleware/authMiddleware');
 const { verifyRole } = require('../middleware/roleMiddleware');
 const { assertClientAccess } = require('../middleware/accessControl');
+const { aiGenerateLimiter } = require('../middleware/rateLimiter');
 const weeklyPlanGenerator = require('../services/ai/WeeklyPlanGenerator');
 const openAiClient = require('../services/ai/OpenAiClient');
 const aiGenerationJobRepository = require('../repositories/AiGenerationJobRepository');
@@ -38,7 +39,7 @@ router.get('/status', trainerOnly, (req, res) => {
 // AI WEEKLY PLAN GENERATION
 // ============================================================
 
-router.post('/weekly-plans/generate', trainerOnly, asyncHandler(async (req, res) => {
+router.post('/weekly-plans/generate', trainerOnly, aiGenerateLimiter, asyncHandler(async (req, res) => {
   const {
     clientId,
     weekStart = null,
