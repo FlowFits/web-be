@@ -263,7 +263,76 @@ async function runMigrations() {
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     `);
 
-    // 11. Shared AI food estimates cache (for custom foods not in master `foods`)
+    // 11. Onboarding full & goal matrix columns (2026-11-20 & 2026-11-22)
+    await addColumn('health_profiles', 'bmi',
+      `ALTER TABLE health_profiles ADD COLUMN bmi DECIMAL(4,1) NULL AFTER target_date`);
+    await pool.query(`
+      ALTER TABLE health_profiles
+      MODIFY COLUMN goal ENUM('WEIGHT_LOSS','MAINTENANCE','MUSCLE_GAIN','RECOMPOSITION','ENDURANCE') NOT NULL
+    `);
+    await addColumn('client_preferences', 'workout_frequency',
+      `ALTER TABLE client_preferences ADD COLUMN workout_frequency VARCHAR(32) NULL AFTER equipment_access`);
+    await addColumn('client_preferences', 'session_duration',
+      `ALTER TABLE client_preferences ADD COLUMN session_duration VARCHAR(32) NULL AFTER workout_frequency`);
+    await addColumn('client_preferences', 'workout_styles',
+      `ALTER TABLE client_preferences ADD COLUMN workout_styles JSON NULL AFTER session_duration`);
+    await addColumn('client_preferences', 'meal_frequency',
+      `ALTER TABLE client_preferences ADD COLUMN meal_frequency VARCHAR(32) NULL AFTER budget_level`);
+    await addColumn('client_preferences', 'supplements',
+      `ALTER TABLE client_preferences ADD COLUMN supplements JSON NULL AFTER meal_frequency`);
+    await addColumn('verification', 'type',
+      `ALTER TABLE verification ADD COLUMN type VARCHAR(32) NOT NULL DEFAULT 'forget-password' AFTER value`);
+    await pool.query(`
+      CREATE OR REPLACE VIEW v_client_personalization AS
+      SELECT
+        u.id            AS user_id,
+        u.full_name,
+        hp.goal,
+        hp.age,
+        hp.gender,
+        hp.bmi,
+        hp.current_weight,
+        hp.height,
+        hp.target_weight_kg,
+        hp.target_date,
+        hp.activity_level,
+        hp.experience_level,
+        hp.injuries,
+        hp.allergies,
+        cp.dietary_pattern,
+        cp.halal_required,
+        cp.food_dislikes,
+        cp.food_intolerances,
+        cp.budget_level,
+        cp.meal_frequency,
+        cp.supplements,
+        cp.max_cooking_minutes,
+        cp.equipment_access,
+        cp.workout_frequency,
+        cp.session_duration,
+        cp.workout_styles,
+        cp.preferred_workout_time,
+        cp.sleep_time,
+        cp.wake_time,
+        cp.weekly_availability,
+        bm.measured_at   AS last_measured_at,
+        bm.weight_kg     AS last_weight_kg,
+        bm.body_fat_pct  AS last_body_fat_pct,
+        bm.waist_cm      AS last_waist_cm
+      FROM users u
+      LEFT JOIN health_profiles hp ON hp.user_id = u.id
+      LEFT JOIN client_preferences cp ON cp.user_id = u.id
+      LEFT JOIN client_body_measurements bm
+        ON bm.user_id = u.id
+       AND bm.measured_at = (
+         SELECT MAX(bm2.measured_at)
+           FROM client_body_measurements bm2
+          WHERE bm2.user_id = u.id
+       )
+      WHERE u.role = 'CLIENT'
+    `);
+
+    // 12. Shared AI food estimates cache (for custom foods not in master `foods`)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS food_estimates_cache (
         id CHAR(36) NOT NULL,

@@ -71,13 +71,35 @@ function normalizeList(value) {
   return [];
 }
 
-function shuffle(list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+// Ambil sampel merata dari awal sampai akhir list secara deterministik
+// (menjelajah A-Z tanpa bias awal tabel, sekaligus konsisten antar-pemanggilan).
+function spreadOrder(list) {
+  if (list.length <= 2) return [...list];
+  const result = [];
+  const used = new Set();
+  // Ambil dengan langkah prima / stride agar tersebar merata dari indeks 0..n-1
+  const n = list.length;
+  let step = Math.max(1, Math.floor(n / 17));
+  while (step > 1 && gcd(step, n) !== 1) step++;
+  for (let i = 0; i < n; i++) {
+    const idx = (i * step) % n;
+    if (!used.has(idx)) {
+      used.add(idx);
+      result.push(list[idx]);
+    }
   }
-  return copy;
+  return result;
+}
+
+function gcd(a, b) {
+  let x = a;
+  let y = b;
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x;
 }
 
 const PRIORITY_BODY_PARTS = [
@@ -146,12 +168,13 @@ class CatalogRepository {
     const sql = `
       SELECT exercise_id, exercise_name, body_part, equipment, level, exercise_type, description
         FROM exercises
-       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY exercise_id ASC`;
 
     const [rows] = await pool.execute(sql, params);
 
-    // Kelompokkan per body part & acak isi tiap bucket agar semua otot utama
-    // (Chest, Back/Lats, Legs, Shoulders, Arms, Core) terwakili seimbang.
+    // Kelompokkan per body part & sebar merata tiap bucket agar semua otot utama
+    // (Chest, Back/Lats, Legs, Shoulders, Arms, Core) terwakili seimbang & deterministik.
     const groups = new Map();
     for (const row of rows) {
       const key = row.body_part || 'OTHER';
@@ -164,7 +187,7 @@ class CatalogRepository {
       ...[...groups.keys()].filter((bp) => !PRIORITY_BODY_PARTS.includes(bp)),
     ];
 
-    const buckets = orderedKeys.map((k) => shuffle(groups.get(k)));
+    const buckets = orderedKeys.map((k) => spreadOrder(groups.get(k)));
     const targetLimit = Math.max(1, Number(limit) || 60);
     const picked = [];
     let added = true;
@@ -229,16 +252,17 @@ class CatalogRepository {
       SELECT food_id, food_name, menu_type,
              calories_per_100g, protein_g_per_100g, fat_g_per_100g, carbs_g_per_100g
         FROM foods
-       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY food_id ASC`;
 
     const [rows] = await pool.execute(sql, params);
     const targetLimit = Math.max(1, Number(limit) || 80);
 
-    // Stratified random sampling lintas karbo, protein, sayur, buah/susu, & umum
+    // Stratified sampling deterministik lintas karbo, protein, sayur, buah/susu, & umum
     // sehingga seluruh 1.393 menu (A-Z, Indonesia & International) ikut tereksplor.
     const pickedMap = new Map();
     const addSome = (candidates, count) => {
-      for (const row of shuffle(candidates)) {
+      for (const row of spreadOrder(candidates)) {
         if (pickedMap.size >= targetLimit || count <= 0) break;
         if (!pickedMap.has(row.food_id)) {
           pickedMap.set(row.food_id, row);
