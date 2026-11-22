@@ -34,6 +34,7 @@ app.get('/api/health', (req, res) => {
 
 // 4. Router — auth routes dulu (publik), baru api routes (protected)
 app.use('/api/v1/auth', require('../routes/auth'));
+app.use('/api/v1/ai', require('../routes/ai'));
 app.use('/api/v1', require('../routes/api'));
 
 // 5. Handler 404 (JSON)
@@ -56,6 +57,11 @@ if (require.main === module) {
     .finally(() => {
       app.listen(PORT, HOST, () => {
         console.log(`Server running on http://${HOST}:${PORT}`);
+
+        // Scheduler publish/lock/report weekly plan. Tidak jalan saat app
+        // di-import oleh test (require.main !== module).
+        const { startWeeklyPlanScheduler } = require('./jobs/weeklyPlanScheduler');
+        startWeeklyPlanScheduler();
       });
     });
 }

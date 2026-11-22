@@ -15,7 +15,9 @@ class HealthProfileService {
     }
 
     this.validate(data);
-    return healthProfileRepository.create({ userId, ...data });
+    const profile = await healthProfileRepository.create({ userId, ...data });
+    await this.recomputeStepTargets(userId);
+    return profile;
   }
 
   async update(userId, data) {
@@ -25,16 +27,33 @@ class HealthProfileService {
     }
 
     this.validate(data);
-    return healthProfileRepository.update(userId, data);
+    const profile = await healthProfileRepository.update(userId, data);
+    await this.recomputeStepTargets(userId);
+    return profile;
   }
 
   async upsert(userId, data) {
     this.validate(data);
     const existing = await healthProfileRepository.findByUserId(userId);
-    if (existing) {
-      return healthProfileRepository.update(userId, data);
+    const profile = existing
+      ? await healthProfileRepository.update(userId, data)
+      : await healthProfileRepository.create({ userId, ...data });
+    await this.recomputeStepTargets(userId);
+    return profile;
+  }
+
+  /**
+   * Target langkah hari ini & ke depan dihitung ulang saat profil/BMI berubah.
+   * Tanggal lampau dan override trainer tetap tidak berubah.
+   */
+  async recomputeStepTargets(userId) {
+    try {
+      // Lazy require supaya tidak ada circular dependency saat modul dimuat.
+      const dailyStepTargetService = require('./DailyStepTargetService');
+      await dailyStepTargetService.recomputeFuture(userId);
+    } catch (err) {
+      console.warn('[STEP TARGET] Gagal recompute setelah update profil:', err.message);
     }
-    return healthProfileRepository.create({ userId, ...data });
   }
 
   async delete(userId) {

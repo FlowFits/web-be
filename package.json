@@ -9,6 +9,7 @@
     "seed": "node seed.js",
     "smoke": "node scripts/smoke.js",
     "test": "node scripts/smoke.js",
+    "test:ai": "node scripts/test-ai-weekly-plan.js",
     "check:contracts": "node scripts/check-contracts.js"
   },
   "repository": {
@@ -32,7 +33,7 @@
     "express-rate-limit": "^8.7.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.4",
-    "nodemailer": "^10.5.0",
+    "nodemailer": "^10.6.1",
     "uuid": "^14.0.2"
   }
 }

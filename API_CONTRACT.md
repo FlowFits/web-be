@@ -1045,3 +1045,183 @@ Setiap klien seed telah memiliki:
     "data": { ... }
   }
   ```
+
+---
+
+## 7. AI Weekly Plan, Target Langkah & Laporan Mingguan
+
+### 7.1 Aturan Visibilitas Klien
+
+Client hanya boleh melihat weekly plan (beserta workout/meal item di dalamnya)
+jika:
+
+```sql
+status IN ('APPROVED', 'OVERRIDDEN')
+AND published_at IS NOT NULL
+AND published_at <= NOW()
+```
+
+Plan `DRAFT` dan `SCHEDULED` hanya bisa diakses trainer. `GET /today` juga
+memakai filter yang sama, sehingga item plan yang belum publish tidak bocor.
+
+### 7.2 Status Review
+
+| `review_state` | Arti |
+|---|---|
+| `PENDING_REVIEW` | plan manual/AI menunggu trainer |
+| `SCHEDULED` | sudah dijadwalkan publish Senin 06:00 |
+| `AUTO_WEEK1` | week 1 langsung publish setelah validasi |
+| `AI_PUBLISHED_PENDING_EDIT` | AI publish Senin 06:00, trainer masih boleh edit |
+| `TRAINER_APPROVED` | trainer approve sebelum/sesudah publish |
+| `TRAINER_EDITED` | trainer mengedit plan yang sudah publish |
+| `LOCKED` | batas edit Senin 23:59 sudah lewat |
+
+### 7.3 `POST /api/v1/ai/weekly-plans/generate`
+
+- **Auth:** Bearer Token (TRAINER only)
+- **Body:**
+  ```json
+  {
+    "clientId": "uuid-client",
+    "weekStart": "2026-11-23",
+    "weekNumber": 2,
+    "notes": "Hindari lompatan karena cedera lutut",
+    "publishMode": "auto"
+  }
+  ```
+- `weekStart` opsional (default Senin berikutnya), harus hari Senin setelah
+  dinormalisasi.
+- `publishMode`: `auto` (default), `schedule`, atau `now`.
+  - Week 1 **selalu** auto-publish setelah validasi.
+  - Week 2+ mengikuti `publish_at` Senin 06:00 kecuali `publishMode = now`.
+- **Response 201 Created:**
+  ```json
+  {
+    "status": "success",
+    "message": "Weekly plan AI berhasil dibuat",
+    "data": {
+      "jobId": "uuid-job",
+      "autoPublished": false,
+      "weekNumber": 2,
+      "weekStart": "2026-11-23",
+      "plan": {
+        "id": "uuid-plan",
+        "status": "DRAFT",
+        "review_state": "SCHEDULED",
+        "publish_at": "2026-11-23 06:00:00",
+        "edit_locked_at": "2026-11-23 23:59:59",
+        "current_version": 1,
+        "published_version": 0,
+        "workoutPlans": [ ... ],
+        "mealPlans": [ ... ]
+      },
+      "stepTargets": [
+        {
+          "targetDate": "2026-11-23",
+          "targetSteps": 9500,
+          "source": "RULE",
+          "reason": "BMI 26.4 (OVERWEIGHT), goal WEIGHT_LOSS, ..."
+        }
+      ]
+    }
+  }
+  ```
+- **Error penting:**
+  - `409` — plan untuk `weekStart` tersebut sudah ada.
+  - `422` — output AI tidak valid (ID katalog, alergi, hari, kalori, dll).
+  - `503` — `OPENAI_API_KEY` atau `OPENAI_MODEL` belum diisi.
+
+### 7.4 `GET /api/v1/ai/status`
+
+- **Auth:** Bearer Token (TRAINER only)
+- **Response 200 OK:** `{ "provider": "openai", "configured": true, "model": "..." }`
+
+### 7.5 Publish, Lock, Versi & Laporan
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| `POST` | `/api/v1/weekly-plans/:id/publish` | publish sekarang |
+| `POST` | `/api/v1/weekly-plans/:id/lock` | kunci edit sekarang |
+| `GET` | `/api/v1/weekly-plans/:id/versions` | snapshot versi plan |
+| `GET` | `/api/v1/weekly-plans/:id/reports` | laporan plan |
+| `GET` | `/api/v1/weekly-reports?clientId=<UUID>&limit=12` | riwayat laporan klien |
+| `POST` | `/api/v1/weekly-reports/generate` | body `{ "weeklyPlanId": "uuid" }` |
+
+Laporan mingguan:
+
+```json
+{
+  "weekNumber": 1,
+  "periodStart": "2026-11-23",
+  "periodEnd": "2026-11-29",
+  "workoutTotal": 15,
+  "workoutCompleted": 12,
+  "workoutPercentage": 80,
+  "mealTotal": 28,
+  "mealCompleted": 21,
+  "mealPercentage": 75,
+  "stepTotal": 52000,
+  "stepTargetTotal": 63000,
+  "stepPercentage": 82.54,
+  "stepIsScored": false,
+  "complianceScore": 78,
+  "scoreWeights": { "workoutWeight": 0.6, "mealWeight": 0.4 },
+  "isProvisional": false
+}
+```
+
+Rumus skor:
+
+```text
+compliance = 0.6 * workout_percentage + 0.4 * meal_percentage
+```
+
+Kalau salah satu komponen tidak punya item, komponen itu diabaikan. Kalau
+keduanya kosong, `complianceScore = null`. Langkah **tidak pernah** masuk skor.
+
+### 7.6 Target Langkah Harian
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| `GET` | `/api/v1/daily-step-targets?clientId=<UUID>` | target hari ini |
+| `GET` | `/api/v1/daily-step-targets?clientId=<UUID>&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | rentang |
+| `PUT` | `/api/v1/daily-step-targets` | override trainer |
+
+Body override:
+
+```json
+{
+  "clientId": "uuid-client",
+  "targetDate": "2026-11-24",
+  "targetSteps": 10000,
+  "reason": "Klien sedang program jalan kaki"
+}
+```
+
+Target dihitung deterministik dari BMI, goal, activity level, dan tipe hari
+workout (rest/strength/cardio/mobility), dibulatkan ke 500 langkah terdekat
+dalam rentang 4.000–15.000. Tanggal lampau bersifat immutable.
+
+`GET /today` menambahkan field berikut:
+
+```json
+{
+  "stepTarget": 9500,
+  "stepPercentage": 63,
+  "stepScored": false,
+  "stepTargetSource": "RULE",
+  "stepTargetReason": "BMI 26.4 (OVERWEIGHT), goal WEIGHT_LOSS, ..."
+}
+```
+
+### 7.7 Edit Setelah Publish
+
+- Item workout/meal lama di-soft archive (`is_active = false`, `archived_at`),
+  bukan dihapus, sehingga `daily_workout_logs` / `daily_meal_logs` tetap ada.
+- Setiap edit menaikkan `current_version` dan menyimpan snapshot di
+  `weekly_plan_versions`.
+- Hari yang sudah lewat atau sudah punya log user tidak bisa diubah (`409`).
+- Plan yang sudah `LOCKED` tidak bisa diedit (`409`).
+- `DELETE /weekly-plans/:id`, `DELETE /workout-plans/:id`, dan
+  `DELETE /meal-plans/:id` menolak plan yang sudah publish (`409`); gunakan
+  revisi, bukan hapus.
