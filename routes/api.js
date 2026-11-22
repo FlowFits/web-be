@@ -24,6 +24,8 @@ const trainerClientService = require('../services/TrainerClientService');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
 const mealItemRepository = require('../repositories/MealItemRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
+const foodService = require('../services/FoodService');
+const foodEstimateService = require('../services/FoodEstimateService');
 const trainerInviteService = require('../services/TrainerInviteService');
 const dailyLogRepository = require('../repositories/DailyLogRepository');
 const dailyStepTargetService = require('../services/DailyStepTargetService');
@@ -668,8 +670,52 @@ router.get('/today', asyncHandler(async (req, res) => {
 }));
 
 // ============================================================
+// FOODS CATALOG (pencarian makanan + preset porsi rumah tangga)
+// ============================================================
+
+router.get('/foods', asyncHandler(async (req, res) => {
+  const { q = '', menuType, limit = 20, offset = 0, grams } = req.query;
+  const result = await foodService.search({ q, menuType, limit, offset, grams });
+  success(res, 'Daftar makanan berhasil diambil', result);
+}));
+
+router.get('/foods/:foodId', asyncHandler(async (req, res) => {
+  const { grams } = req.query;
+  const food = await foodService.getById(req.params.foodId, grams);
+  success(res, 'Detail makanan berhasil diambil', { food });
+}));
+
+router.post('/foods/estimate', asyncHandler(async (req, res) => {
+  const { query, portionSize = null, categoryHint = null, skipCache = false } = req.body || {};
+  if (!query || !String(query).trim()) {
+    throw new ApiError(400, 'query nama makanan wajib diisi');
+  }
+  const estimate = await foodEstimateService.estimate({
+    query,
+    portionSize,
+    categoryHint,
+    skipCache: skipCache === true,
+  });
+  success(res, 'Estimasi nutrisi makanan berhasil dibuat', { estimate });
+}));
+
+// ============================================================
 // CUSTOM MEALS
 // ============================================================
+
+router.get('/custom-meals/recent', asyncHandler(async (req, res) => {
+  let { clientId, limit = 20 } = req.query;
+  if (!clientId) {
+    if (req.user.role === 'CLIENT') {
+      clientId = req.user.id;
+    } else {
+      throw new ApiError(400, 'clientId wajib diisi');
+    }
+  }
+  await assertClientAccess(req, clientId);
+  const recentMeals = await customMealRepository.findRecentUniqueByClient(clientId, limit);
+  success(res, 'Riwayat custom meals terbaru berhasil diambil', { recentMeals });
+}));
 
 router.get('/custom-meals', asyncHandler(async (req, res) => {
   let { clientId, date, dailyLogId } = req.query;
@@ -695,10 +741,46 @@ router.get('/custom-meals', asyncHandler(async (req, res) => {
 }));
 
 router.post('/custom-meals', asyncHandler(async (req, res) => {
-  let { clientId, date, dailyLogId, mealCategory, foodName, portionDescription, calories, protein, carbs, fats } = req.body;
+  let {
+    clientId,
+    date,
+    dailyLogId,
+    mealCategory,
+    foodId,
+    portionKey,
+    grams,
+    servings,
+    foodName,
+    portionDescription,
+    calories,
+    protein,
+    carbs,
+    fats,
+  } = req.body;
 
-  if (!mealCategory || !foodName) {
-    throw new ApiError(400, 'mealCategory dan foodName wajib diisi');
+  if (!mealCategory) {
+    throw new ApiError(400, 'mealCategory wajib diisi');
+  }
+
+  // Mode katalog: user pilih makanan dari /foods + preset porsi rumah tangga
+  // (atau grams/servings) tanpa perlu menghitung kalori/makro manual.
+  if (foodId) {
+    const resolved = await foodService.resolveCustomMealFromCatalog({
+      foodId,
+      portionKey,
+      grams,
+      servings,
+    });
+    foodName = foodName || resolved.foodName;
+    portionDescription = portionDescription || resolved.portionDescription;
+    calories = calories ?? resolved.calories;
+    protein = protein ?? resolved.protein;
+    carbs = carbs ?? resolved.carbs;
+    fats = fats ?? resolved.fats;
+  }
+
+  if (!foodName) {
+    throw new ApiError(400, 'foodName atau foodId wajib diisi');
   }
 
   if (!clientId) {

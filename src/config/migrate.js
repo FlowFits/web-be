@@ -263,7 +263,32 @@ async function runMigrations() {
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     `);
 
-    // 11. Backfill plan lama yang sudah APPROVED agar tetap terlihat client
+    // 11. Shared AI food estimates cache (for custom foods not in master `foods`)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS food_estimates_cache (
+        id CHAR(36) NOT NULL,
+        normalized_key VARCHAR(255) NOT NULL,
+        food_name VARCHAR(255) NOT NULL,
+        default_portion_label VARCHAR(120) NOT NULL DEFAULT '1 porsi sedang',
+        estimated_grams INT NOT NULL DEFAULT 150,
+        calories INT NOT NULL DEFAULT 0,
+        protein DECIMAL(6,1) NOT NULL DEFAULT 0,
+        carbs DECIMAL(6,1) NOT NULL DEFAULT 0,
+        fats DECIMAL(6,1) NOT NULL DEFAULT 0,
+        confidence ENUM('high', 'medium', 'low') NOT NULL DEFAULT 'medium',
+        source ENUM('ai', 'heuristic') NOT NULL DEFAULT 'ai',
+        notes VARCHAR(255) NULL,
+        usage_count INT NOT NULL DEFAULT 1,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY uq_food_estimates_key (normalized_key),
+        KEY idx_food_estimates_name (food_name),
+        KEY idx_food_estimates_usage (usage_count)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    `);
+
+    // 12. Backfill plan lama yang sudah APPROVED agar tetap terlihat client
     await pool.query(`
       UPDATE weekly_plans
          SET published_at = COALESCE(published_at, updated_at, created_at),

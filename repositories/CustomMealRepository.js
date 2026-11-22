@@ -40,6 +40,29 @@ class CustomMealRepository {
   async delete(id) {
     await pool.execute('DELETE FROM custom_meals WHERE id = ?', [id]);
   }
+
+  async findRecentUniqueByClient(clientId, limit = 20) {
+    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50);
+    const [rows] = await pool.execute(
+      `SELECT
+         MIN(id) AS id,
+         food_name,
+         SUBSTRING_INDEX(GROUP_CONCAT(portion_description ORDER BY logged_at DESC SEPARATOR '|||'), '|||', 1) AS portion_description,
+         ROUND(AVG(calories)) AS calories,
+         ROUND(AVG(protein), 1) AS protein,
+         ROUND(AVG(carbs), 1) AS carbs,
+         ROUND(AVG(fats), 1) AS fats,
+         COUNT(*) AS times_logged,
+         MAX(logged_at) AS last_logged_at
+       FROM custom_meals
+       WHERE client_id = ?
+       GROUP BY LOWER(TRIM(food_name)), food_name
+       ORDER BY last_logged_at DESC
+       LIMIT ${safeLimit}`,
+      [clientId]
+    );
+    return rows;
+  }
 }
 
 module.exports = new CustomMealRepository();
