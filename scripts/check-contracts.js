@@ -60,6 +60,7 @@ function routePattern(routePath) {
 function extractRoutes() {
   const sources = [
     { file: path.join(REPO_ROOT, "routes/auth.js"), prefix: "/api/v1/auth" },
+    { file: path.join(REPO_ROOT, "routes/ai.js"), prefix: "/api/v1/ai" },
     { file: path.join(REPO_ROOT, "routes/api.js"), prefix: "/api/v1" },
   ];
 

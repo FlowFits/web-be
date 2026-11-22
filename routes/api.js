@@ -26,6 +26,10 @@ const mealItemRepository = require('../repositories/MealItemRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
 const trainerInviteService = require('../services/TrainerInviteService');
 const dailyLogRepository = require('../repositories/DailyLogRepository');
+const dailyStepTargetService = require('../services/DailyStepTargetService');
+const weeklyReportService = require('../services/WeeklyReportService');
+const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
+const { dateString } = require('../src/utils/time');
 
 // Bungkus handler async -> error diteruskan ke error handler via next(error)
 const asyncHandler = (fn) => (req, res, next) => {
@@ -158,7 +162,8 @@ router.get('/weekly-plans', asyncHandler(async (req, res) => {
     }
     const weeklyPlans = await weeklyPlanService.getByClientId(
       req.user.id,
-      Number(req.query.limit) || 10
+      Number(req.query.limit) || 10,
+      { publishedOnly: true }
     );
     return success(res, 'Weekly plans berhasil diambil', { weeklyPlans });
   }
@@ -195,8 +200,8 @@ router.post('/weekly-plans', trainerOnly, asyncHandler(async (req, res) => {
 }));
 
 router.get('/weekly-plans/:id', asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
   const weeklyPlan = await weeklyPlanService.getById(req.params.id);
-  await assertClientAccess(req, weeklyPlan.client_id);
   success(res, 'Weekly plan berhasil diambil', { weeklyPlan });
 }));
 
@@ -217,6 +222,95 @@ router.delete('/weekly-plans/:id', trainerOnly, asyncHandler(async (req, res) =>
   await assertWeeklyPlanIdAccess(req, req.params.id);
   await weeklyPlanService.delete(req.params.id);
   success(res, 'Weekly plan berhasil dihapus');
+}));
+
+router.post('/weekly-plans/:id/publish', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const weeklyPlan = await weeklyPlanService.publish(req.params.id, {
+    publishedBy: req.user.id,
+    reviewState: 'TRAINER_APPROVED',
+  });
+  success(res, 'Weekly plan berhasil dipublish', { weeklyPlan });
+}));
+
+router.post('/weekly-plans/:id/lock', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const weeklyPlan = await weeklyPlanService.lockEditing(req.params.id);
+  success(res, 'Weekly plan berhasil dikunci', { weeklyPlan });
+}));
+
+router.get('/weekly-plans/:id/versions', trainerOnly, asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const versions = await weeklyPlanService.getVersions(req.params.id);
+  success(res, 'Versi weekly plan berhasil diambil', { versions });
+}));
+
+router.get('/weekly-plans/:id/reports', asyncHandler(async (req, res) => {
+  await assertWeeklyPlanIdAccess(req, req.params.id);
+  const reports = await weeklyReportService.getByPlanId(req.params.id);
+  success(res, 'Laporan weekly plan berhasil diambil', { reports });
+}));
+
+// ============================================================
+// WEEKLY REPORTS
+// ============================================================
+
+router.get('/weekly-reports', asyncHandler(async (req, res) => {
+  const { clientId } = req.query;
+  if (!clientId) throw new ApiError(400, 'clientId wajib diisi di query');
+  await assertClientAccess(req, clientId);
+  const reports = await weeklyReportService.getByClientId(
+    clientId,
+    Number(req.query.limit) || 12
+  );
+  success(res, 'Weekly reports berhasil diambil', { reports });
+}));
+
+router.post('/weekly-reports/generate', trainerOnly, asyncHandler(async (req, res) => {
+  const { weeklyPlanId } = req.body;
+  if (!weeklyPlanId) throw new ApiError(400, 'weeklyPlanId wajib diisi');
+  await assertWeeklyPlanIdAccess(req, weeklyPlanId);
+  const plan = await weeklyPlanRepository.findById(weeklyPlanId);
+  if (!plan.published_at) {
+    throw new ApiError(409, 'Laporan hanya bisa dibuat setelah plan dipublish');
+  }
+  const report = await weeklyReportService.generateForPlan(plan);
+  success(res, 'Weekly report berhasil dibuat', { report }, 201);
+}));
+
+// ============================================================
+// DAILY STEP TARGETS
+// ============================================================
+
+router.get('/daily-step-targets', asyncHandler(async (req, res) => {
+  const { clientId, startDate, endDate } = req.query;
+  if (!clientId) throw new ApiError(400, 'clientId wajib diisi di query');
+  await assertClientAccess(req, clientId);
+
+  if (startDate && endDate) {
+    const stepTargets = await dailyStepTargetService.list(clientId, startDate, endDate);
+    return success(res, 'Target langkah berhasil diambil', { stepTargets });
+  }
+
+  const today = dateString();
+  const stepTarget = await dailyStepTargetService.getOrCreate(clientId, today);
+  return success(res, 'Target langkah berhasil diambil', { stepTarget });
+}));
+
+router.put('/daily-step-targets', trainerOnly, asyncHandler(async (req, res) => {
+  const { clientId, targetDate, targetSteps, reason } = req.body;
+  if (!clientId || !targetDate || targetSteps === undefined) {
+    throw new ApiError(400, 'clientId, targetDate, dan targetSteps wajib diisi');
+  }
+  await assertClientAccess(req, clientId);
+  const stepTarget = await dailyStepTargetService.override(
+    clientId,
+    targetDate,
+    targetSteps,
+    req.user.id,
+    reason
+  );
+  success(res, 'Target langkah berhasil di-override', { stepTarget });
 }));
 
 // ============================================================
@@ -291,7 +385,9 @@ router.put('/workout-plans/:id/items', trainerOnly, asyncHandler(async (req, res
   const { items } = req.body;
   if (!Array.isArray(items)) throw new ApiError(400, 'items harus berupa array');
   await assertWorkoutPlanIdAccess(req, req.params.id);
-  const workoutPlan = await workoutPlanService.updateItems(req.params.id, items);
+  const workoutPlan = await workoutPlanService.updateItems(req.params.id, items, {
+    editedBy: req.user.id,
+  });
   success(res, 'Workout items berhasil diperbarui', { workoutPlan });
 }));
 
@@ -325,17 +421,42 @@ router.post('/workout-items', trainerOnly, asyncHandler(async (req, res) => {
   if (!workoutPlanId || !exerciseName || !sets || !reps) {
     throw new ApiError(400, 'workoutPlanId, exerciseName, sets, dan reps wajib diisi');
   }
-  await assertWorkoutPlanIdAccess(req, workoutPlanId);
-  const workoutItem = await workoutItemRepository.create(req.body);
+  const workoutPlan = await assertWorkoutPlanIdAccess(req, workoutPlanId);
+  const weeklyPlan = await weeklyPlanRepository.findById(workoutPlan.weekly_plan_id);
+  await weeklyPlanService.assertDayEditable(weeklyPlan, workoutPlan.day);
+  const revised = await weeklyPlanService.beginRevision(weeklyPlan.id, {
+    editedBy: req.user.id,
+    reason: 'add_workout_item',
+  });
+  const workoutItem = await workoutItemRepository.create({
+    ...req.body,
+    versionAdded: Number(revised.current_version || 1),
+  });
+  await weeklyPlanService.snapshotVersion(revised, {
+    editedBy: req.user.id,
+    reason: 'add_workout_item_result',
+  });
   success(res, 'Workout item berhasil dibuat', { workoutItem }, 201);
 }));
 
 router.delete('/workout-items/:id', trainerOnly, asyncHandler(async (req, res) => {
   const workoutItem = await workoutItemRepository.findById(req.params.id);
   if (!workoutItem) throw new ApiError(404, 'Workout item tidak ditemukan');
-  await assertWorkoutPlanIdAccess(req, workoutItem.workout_plan_id);
-  await workoutItemRepository.delete(req.params.id);
-  success(res, 'Workout item berhasil dihapus');
+  const workoutPlan = await assertWorkoutPlanIdAccess(req, workoutItem.workout_plan_id);
+  const weeklyPlan = await weeklyPlanRepository.findById(workoutPlan.weekly_plan_id);
+  await weeklyPlanService.assertDayEditable(weeklyPlan, workoutPlan.day);
+  await weeklyPlanService.beginRevision(weeklyPlan.id, {
+    editedBy: req.user.id,
+    reason: 'remove_workout_item',
+  });
+  // Soft archive supaya riwayat completion user tidak terhapus.
+  await workoutItemRepository.archive(req.params.id);
+  const refreshed = await weeklyPlanRepository.findById(weeklyPlan.id);
+  await weeklyPlanService.snapshotVersion(refreshed, {
+    editedBy: req.user.id,
+    reason: 'remove_workout_item_result',
+  });
+  success(res, 'Workout item berhasil dinonaktifkan');
 }));
 
 // ============================================================
@@ -370,7 +491,9 @@ router.put('/meal-plans/:id/items', trainerOnly, asyncHandler(async (req, res) =
   const { items } = req.body;
   if (!Array.isArray(items)) throw new ApiError(400, 'items harus berupa array');
   await assertMealPlanIdAccess(req, req.params.id);
-  const mealPlan = await mealPlanService.updateItems(req.params.id, items);
+  const mealPlan = await mealPlanService.updateItems(req.params.id, items, {
+    editedBy: req.user.id,
+  });
   success(res, 'Meal items berhasil diperbarui', { mealPlan });
 }));
 
@@ -404,17 +527,42 @@ router.post('/meal-items', trainerOnly, asyncHandler(async (req, res) => {
   if (!mealPlanId || !mealCategory || !foodName) {
     throw new ApiError(400, 'mealPlanId, mealCategory, dan foodName wajib diisi');
   }
-  await assertMealPlanIdAccess(req, mealPlanId);
-  const mealItem = await mealItemRepository.create(req.body);
+  const mealPlan = await assertMealPlanIdAccess(req, mealPlanId);
+  const weeklyPlan = await weeklyPlanRepository.findById(mealPlan.weekly_plan_id);
+  await weeklyPlanService.assertDayEditable(weeklyPlan, mealPlan.day);
+  const revised = await weeklyPlanService.beginRevision(weeklyPlan.id, {
+    editedBy: req.user.id,
+    reason: 'add_meal_item',
+  });
+  const mealItem = await mealItemRepository.create({
+    ...req.body,
+    versionAdded: Number(revised.current_version || 1),
+  });
+  await weeklyPlanService.snapshotVersion(revised, {
+    editedBy: req.user.id,
+    reason: 'add_meal_item_result',
+  });
   success(res, 'Meal item berhasil dibuat', { mealItem }, 201);
 }));
 
 router.delete('/meal-items/:id', trainerOnly, asyncHandler(async (req, res) => {
   const mealItem = await mealItemRepository.findById(req.params.id);
   if (!mealItem) throw new ApiError(404, 'Meal item tidak ditemukan');
-  await assertMealPlanIdAccess(req, mealItem.meal_plan_id);
-  await mealItemRepository.delete(req.params.id);
-  success(res, 'Meal item berhasil dihapus');
+  const mealPlan = await assertMealPlanIdAccess(req, mealItem.meal_plan_id);
+  const weeklyPlan = await weeklyPlanRepository.findById(mealPlan.weekly_plan_id);
+  await weeklyPlanService.assertDayEditable(weeklyPlan, mealPlan.day);
+  await weeklyPlanService.beginRevision(weeklyPlan.id, {
+    editedBy: req.user.id,
+    reason: 'remove_meal_item',
+  });
+  // Soft archive supaya riwayat completion user tidak terhapus.
+  await mealItemRepository.archive(req.params.id);
+  const refreshed = await weeklyPlanRepository.findById(weeklyPlan.id);
+  await weeklyPlanService.snapshotVersion(refreshed, {
+    editedBy: req.user.id,
+    reason: 'remove_meal_item_result',
+  });
+  success(res, 'Meal item berhasil dinonaktifkan');
 }));
 
 // ============================================================
@@ -451,7 +599,9 @@ router.post('/daily-logs/workout', asyncHandler(async (req, res) => {
     throw new ApiError(400, 'dailyLogId, workoutItemId, dan isCompleted wajib diisi');
   }
   await assertDailyLogIdAccess(req, dailyLogId);
-  const log = await dailyLogService.logWorkout(dailyLogId, workoutItemId, isCompleted);
+  const log = await dailyLogService.logWorkout(dailyLogId, workoutItemId, isCompleted, {
+    requirePublished: req.user.role === 'CLIENT',
+  });
   success(res, 'Workout log berhasil dicatat', { log }, 201);
 }));
 
@@ -461,7 +611,9 @@ router.post('/daily-logs/meal', asyncHandler(async (req, res) => {
     throw new ApiError(400, 'dailyLogId, mealItemId, dan isCompleted wajib diisi');
   }
   await assertDailyLogIdAccess(req, dailyLogId);
-  const log = await dailyLogService.logMeal(dailyLogId, mealItemId, isCompleted);
+  const log = await dailyLogService.logMeal(dailyLogId, mealItemId, isCompleted, {
+    requirePublished: req.user.role === 'CLIENT',
+  });
   success(res, 'Meal log berhasil dicatat', { log }, 201);
 }));
 
