@@ -70,10 +70,11 @@ async function createSchema(conn) {
       current_weight NUMERIC(5,2) NOT NULL,
       target_weight_kg NUMERIC(5,2) DEFAULT NULL,
       target_date DATE DEFAULT NULL,
+      bmi DECIMAL(4,1) DEFAULT NULL,
       height NUMERIC(5,2) NOT NULL,
       age INT DEFAULT NULL,
       gender ENUM('MALE','FEMALE','OTHER') DEFAULT NULL,
-      goal ENUM('WEIGHT_LOSS','MAINTENANCE','MUSCLE_GAIN') NOT NULL,
+      goal ENUM('WEIGHT_LOSS','MAINTENANCE','MUSCLE_GAIN','RECOMPOSITION','ENDURANCE') NOT NULL,
       activity_level ENUM('SEDENTARY','LIGHT','MODERATE','ACTIVE','VERY_ACTIVE') DEFAULT NULL,
       experience_level ENUM('BEGINNER','INTERMEDIATE','ADVANCED') DEFAULT NULL,
       injuries TEXT DEFAULT NULL,
@@ -167,28 +168,11 @@ async function createSchema(conn) {
       id VARCHAR(36) NOT NULL PRIMARY KEY,
       identifier VARCHAR(255) NOT NULL,
       value VARCHAR(255) NOT NULL,
+      type VARCHAR(32) NOT NULL DEFAULT 'forget-password',
       expires_at TIMESTAMP NOT NULL,
       created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       INDEX idx_verification_identifier (identifier)
-    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
-  `);
-
-  await conn.query(`
-    CREATE TABLE custom_meals (
-      id CHAR(36) NOT NULL PRIMARY KEY,
-      client_id CHAR(36) NOT NULL,
-      daily_log_id CHAR(36) NOT NULL,
-      meal_category ENUM('BREAKFAST','LUNCH','DINNER','SNACK') NOT NULL,
-      food_name VARCHAR(255) NOT NULL,
-      portion_description VARCHAR(255) DEFAULT NULL,
-      calories INT NOT NULL DEFAULT 0,
-      protein INT NOT NULL DEFAULT 0,
-      carbs INT NOT NULL DEFAULT 0,
-      fats INT NOT NULL DEFAULT 0,
-      logged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
-      FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 
@@ -246,6 +230,25 @@ async function createSchema(conn) {
       UNIQUE KEY (daily_log_id, meal_item_id),
       FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE,
       FOREIGN KEY (meal_item_id) REFERENCES meal_items(id) ON DELETE CASCADE
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  // custom_meals butuh daily_logs, jadi dibuat setelah daily_logs.
+  await conn.query(`
+    CREATE TABLE custom_meals (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      client_id CHAR(36) NOT NULL,
+      daily_log_id CHAR(36) NOT NULL,
+      meal_category ENUM('BREAKFAST','LUNCH','DINNER','SNACK') NOT NULL,
+      food_name VARCHAR(255) NOT NULL,
+      portion_description VARCHAR(255) DEFAULT NULL,
+      calories INT NOT NULL DEFAULT 0,
+      protein INT NOT NULL DEFAULT 0,
+      carbs INT NOT NULL DEFAULT 0,
+      fats INT NOT NULL DEFAULT 0,
+      logged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 
@@ -309,8 +312,13 @@ async function createSchema(conn) {
       food_dislikes TEXT DEFAULT NULL,
       food_intolerances TEXT DEFAULT NULL,
       budget_level ENUM('LOW','MEDIUM','HIGH') DEFAULT NULL,
+      meal_frequency VARCHAR(32) DEFAULT NULL,
+      supplements JSON DEFAULT NULL,
       max_cooking_minutes INT DEFAULT NULL,
       equipment_access ENUM('NONE','HOME_BASIC','HOME_DUMBBELLS','FULL_GYM') DEFAULT NULL,
+      workout_frequency VARCHAR(32) DEFAULT NULL,
+      session_duration VARCHAR(32) DEFAULT NULL,
+      workout_styles JSON DEFAULT NULL,
       preferred_workout_time ENUM('MORNING','AFTERNOON','EVENING','NIGHT') DEFAULT NULL,
       sleep_time TIME DEFAULT NULL,
       wake_time TIME DEFAULT NULL,
@@ -370,6 +378,7 @@ async function createSchema(conn) {
       hp.goal,
       hp.age,
       hp.gender,
+      hp.bmi,
       hp.current_weight,
       hp.height,
       hp.target_weight_kg,
@@ -383,8 +392,13 @@ async function createSchema(conn) {
       cp.food_dislikes,
       cp.food_intolerances,
       cp.budget_level,
+      cp.meal_frequency,
+      cp.supplements,
       cp.max_cooking_minutes,
       cp.equipment_access,
+      cp.workout_frequency,
+      cp.session_duration,
+      cp.workout_styles,
       cp.preferred_workout_time,
       cp.sleep_time,
       cp.wake_time,

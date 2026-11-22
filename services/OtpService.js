@@ -2,8 +2,24 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const userRepository = require('../repositories/UserRepository');
 const otpRepository = require('../repositories/OtpRepository');
+const mailService = require('./MailService');
 const { recentOtps } = require('../src/config/otpCache');
 const { ApiError } = require('../middleware/errorHandler');
+
+/// Mode pengiriman OTP:
+/// - `console` (default): kode hanya ditulis ke log server. Dipakai untuk
+///   demo lokal dan seluruh skrip test supaya tidak butuh SMTP.
+/// - `email`: kode dikirim lewat SMTP. Kalau pengiriman gagal, registrasi
+///   tetap berhasil dan response membawa `emailSent: false` supaya mobile
+///   bisa menampilkan peringatan serta tombol kirim ulang.
+function otpMode() {
+  return (process.env.OTP_MODE || 'console').trim().toLowerCase();
+}
+
+function otpTtlSeconds() {
+  const value = Number(process.env.OTP_TTL_SECONDS);
+  return Number.isFinite(value) && value > 0 ? value : 600;
+}
 
 class OtpService {
   async sendOtp(email, type = 'forget-password') {
@@ -17,13 +33,15 @@ class OtpService {
 
     // Generate 6-digit numeric OTP code
     const otp = crypto.randomInt(100000, 999999).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const ttlSeconds = otpTtlSeconds();
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
     // Save to database
     await otpRepository.save({
       identifier: normalizedEmail,
       value: otp,
       expiresAt,
+      type,
     });
 
     // Save to memory cache for quick dev/test lookup
@@ -33,31 +51,63 @@ class OtpService {
       expiresAt: expiresAt.getTime(),
     });
 
-    console.log(`[Better-Auth OTP] ${type} sent to ${normalizedEmail}: ${otp}`);
+    const mode = otpMode();
+    let emailSent = false;
+
+    if (mode === 'email') {
+      try {
+        await mailService.sendOtpEmail(normalizedEmail, otp, {
+          expiresInMinutes: Math.max(1, Math.round(ttlSeconds / 60)),
+        });
+        emailSent = true;
+      } catch (error) {
+        // Jangan gagalkan registrasi hanya karena SMTP bermasalah.
+        // Mobile akan menampilkan peringatan dan bisa kirim ulang.
+        console.error(
+          `[Better-Auth OTP] Gagal mengirim email ${type} ke ${normalizedEmail}: ${error.message}`
+        );
+      }
+    } else {
+      console.log(`[Better-Auth OTP] ${type} sent to ${normalizedEmail}: ${otp}`);
+    }
 
     return {
       email: normalizedEmail,
-      expiresIn: 600,
+      expiresIn: ttlSeconds,
+      emailSent,
       debugOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
     };
   }
 
-  async verifyOtp(email, otp, type = 'forget-password') {
+  /// Verifikasi OTP. `consume` menghapus kode setelah valid supaya
+  /// tidak bisa dipakai ulang (dipakai untuk OTP register).
+  async verifyOtp(email, otp, type = 'forget-password', { consume = false } = {}) {
     if (!email || !otp) {
       throw new ApiError(400, 'Email dan kode OTP wajib diisi');
     }
     const normalizedEmail = email.trim().toLowerCase();
     const cleanOtp = String(otp).trim();
 
-    // Check memory cache first (useful for test/dev)
+    // Check memory cache first (useful for test/dev).
+    // `type` ikut dicocokkan supaya OTP register tidak bisa dipakai
+    // untuk reset password dan sebaliknya.
     const cached = recentOtps.get(normalizedEmail);
-    const isMemoryValid = cached && cached.otp === cleanOtp && cached.expiresAt > Date.now();
+    const isMemoryValid =
+      cached &&
+      cached.otp === cleanOtp &&
+      cached.type === type &&
+      cached.expiresAt > Date.now();
 
     // Check database
-    const dbRecord = await otpRepository.findValid(normalizedEmail, cleanOtp);
+    const dbRecord = await otpRepository.findValid(normalizedEmail, cleanOtp, type);
 
     if (!isMemoryValid && !dbRecord) {
       throw new ApiError(400, 'Kode OTP tidak valid atau telah kedaluwarsa');
+    }
+
+    if (consume) {
+      await otpRepository.invalidate(normalizedEmail);
+      recentOtps.delete(normalizedEmail);
     }
 
     return { valid: true };

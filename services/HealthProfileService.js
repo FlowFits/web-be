@@ -50,8 +50,20 @@ class HealthProfileService {
     if (data.height !== undefined && (data.height <= 0 || data.height > 300)) {
       throw new ApiError(400, 'height harus antara 0-300 cm');
     }
-    if (data.goal && !['WEIGHT_LOSS', 'MAINTENANCE', 'MUSCLE_GAIN'].includes(data.goal)) {
-      throw new ApiError(400, 'goal harus WEIGHT_LOSS, MAINTENANCE, atau MUSCLE_GAIN');
+    if (
+      data.goal &&
+      ![
+        'WEIGHT_LOSS',
+        'MAINTENANCE',
+        'MUSCLE_GAIN',
+        'RECOMPOSITION',
+        'ENDURANCE',
+      ].includes(data.goal)
+    ) {
+      throw new ApiError(
+        400,
+        'goal harus WEIGHT_LOSS, MAINTENANCE, MUSCLE_GAIN, RECOMPOSITION, atau ENDURANCE'
+      );
     }
     if (data.age !== undefined && data.age !== null && (data.age < 10 || data.age > 120)) {
       throw new ApiError(400, 'age harus antara 10-120 tahun');
@@ -62,11 +74,24 @@ class HealthProfileService {
         throw new ApiError(400, 'gender harus MALE, FEMALE, atau OTHER');
       }
     }
-    if (data.activityLevel && !['SEDENTARY', 'LIGHT', 'MODERATE', 'ACTIVE', 'VERY_ACTIVE'].includes(data.activityLevel)) {
-      throw new ApiError(400, 'activityLevel harus SEDENTARY, LIGHT, MODERATE, ACTIVE, atau VERY_ACTIVE');
+    if (data.activityLevel !== undefined && data.activityLevel !== null) {
+      data.activityLevel = this.normalizeActivityLevel(data.activityLevel);
+      if (!data.activityLevel) {
+        throw new ApiError(400, 'activityLevel harus SEDENTARY, LIGHT, MODERATE, ACTIVE, atau VERY_ACTIVE');
+      }
     }
-    if (data.experienceLevel && !['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].includes(data.experienceLevel)) {
-      throw new ApiError(400, 'experienceLevel harus BEGINNER, INTERMEDIATE, atau ADVANCED');
+    if (data.experienceLevel !== undefined && data.experienceLevel !== null) {
+      data.experienceLevel = this.normalizeExperienceLevel(data.experienceLevel);
+      if (!data.experienceLevel) {
+        throw new ApiError(400, 'experienceLevel harus BEGINNER, INTERMEDIATE, atau ADVANCED');
+      }
+    }
+    if (data.bmi !== undefined && data.bmi !== null) {
+      const bmi = Number(data.bmi);
+      if (!Number.isFinite(bmi) || bmi < 5 || bmi > 100) {
+        throw new ApiError(400, 'bmi harus antara 5-100');
+      }
+      data.bmi = Math.round(bmi * 10) / 10;
     }
   }
 
@@ -77,6 +102,29 @@ class HealthProfileService {
     if (value === 'FEMALE') return 'FEMALE';
     if (value === 'OTHER' || value === 'OTHERS') return 'OTHER';
     return null;
+  }
+
+  /// Mobile mengirim label hasil UI ('Sedentary'/'Lightly Active'/'Very Active'),
+  /// DB memakai enum uppercase: SEDENTARY / LIGHT / MODERATE / ACTIVE / VERY_ACTIVE.
+  normalizeActivityLevel(value) {
+    const key = String(value).trim().toUpperCase().replace(/[\s-]+/g, '_');
+    const allowed = {
+      SEDENTARY: 'SEDENTARY',
+      LIGHT: 'LIGHT',
+      LIGHTLY_ACTIVE: 'LIGHT',
+      MODERATE: 'MODERATE',
+      ACTIVE: 'ACTIVE',
+      VERY_ACTIVE: 'VERY_ACTIVE',
+    };
+    return allowed[key] || null;
+  }
+
+  /// Mobile mengirim label hasil UI ('Beginner'/'Intermediate'/'Advanced'),
+  /// DB memakai enum uppercase.
+  normalizeExperienceLevel(value) {
+    const key = String(value).trim().toUpperCase().replace(/[\s-]+/g, '_');
+    const allowed = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
+    return allowed.includes(key) ? key : null;
   }
 
   format(profile) {

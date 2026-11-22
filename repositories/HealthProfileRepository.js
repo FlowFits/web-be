@@ -25,13 +25,14 @@ class HealthProfileRepository {
     experienceLevel = null,
     targetWeightKg = null,
     targetDate = null,
+    bmi = null,
   }) {
     const id = uuidv4();
     await pool.execute(
       `INSERT INTO health_profiles
         (id, user_id, current_weight, height, goal, injuries, allergies,
-         age, gender, activity_level, experience_level, target_weight_kg, target_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         age, gender, activity_level, experience_level, target_weight_kg, target_date, bmi)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         userId,
@@ -46,6 +47,7 @@ class HealthProfileRepository {
         experienceLevel,
         targetWeightKg,
         targetDate,
+        bmi,
       ]
     );
     return this.findById(id);
@@ -63,6 +65,7 @@ class HealthProfileRepository {
     experienceLevel,
     targetWeightKg,
     targetDate,
+    bmi,
   }) {
     const fields = [];
     const values = [];
@@ -78,6 +81,7 @@ class HealthProfileRepository {
     if (experienceLevel !== undefined) { fields.push('experience_level = ?'); values.push(experienceLevel); }
     if (targetWeightKg !== undefined) { fields.push('target_weight_kg = ?'); values.push(targetWeightKg); }
     if (targetDate !== undefined) { fields.push('target_date = ?'); values.push(targetDate); }
+    if (bmi !== undefined) { fields.push('bmi = ?'); values.push(bmi); }
 
     if (fields.length === 0) return this.findByUserId(userId);
 

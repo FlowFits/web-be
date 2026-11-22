@@ -1,5 +1,18 @@
 # Migrations — Personalization
 
+Daftar migrasi (jalankan berurutan):
+
+| File | Isi |
+|---|---|
+| [`2026-11-12_personalization.sql`](./2026-11-12_personalization.sql) | tabel riwayat tubuh, preferensi, dan view RAG |
+| [`2026-11-14_exercises_master.sql`](./2026-11-14_exercises_master.sql) | master data latihan |
+| [`2026-11-20_onboarding_full.sql`](./2026-11-20_onboarding_full.sql) | kolom onboarding mobile lengkap + OTP `type` |
+| [`2026-11-22_goal_matrix.sql`](./2026-11-22_goal_matrix.sql) | enum goal diselaraskan dengan matriks Step 1 |
+
+---
+
+# 2026-11-12 — Personalization
+
 File: [`2026-11-12_personalization.sql`](./2026-11-12_personalization.sql)
 
 Menambahkan penyimpanan untuk **riwayat & kondisi tubuh user** yang dipakai
@@ -65,3 +78,78 @@ Yang harus dilakukan teman backend:
   JSON native — parsing dilakukan di Node (`JSON.parse`).
 - `UNIQUE (user_id, measured_at)` membatasi satu pengukuran per hari.
   Kalau butuh pagi/sore, hapus UNIQUE tersebut dan sisakan index biasa.
+
+---
+
+# 2026-11-20 — Onboarding mobile lengkap
+
+File: [`2026-11-20_onboarding_full.sql`](./2026-11-20_onboarding_full.sql)
+
+Tujuan: **seluruh** jawaban onboarding mobile (Step 1–3) tersimpan di backend
+sehingga AI punya konteks personalisasi lengkap, bukan hanya potongan data.
+
+| Objek | Kolom | Asal data |
+|---|---|---|
+| `health_profiles` | `bmi` | Step 1 (turunan berat/tinggi) |
+| `client_preferences` | `workout_frequency`, `session_duration`, `workout_styles` | Step 2 |
+| `client_preferences` | `meal_frequency`, `supplements` | Step 3 |
+| `verification` | `type` | OTP `register` vs `forget-password` |
+| `v_client_personalization` | seluruh kolom di atas | konteks RAG |
+
+`bmi` dipakai untuk logika program awal (mis. obese → latihan ringan,
+underweight → bulking) dan ikut terkirim ke AI.
+
+## Catatan penerapan
+
+- File ini **idempoten**: setiap `ALTER` dijaga lewat `information_schema`,
+  jadi aman dijalankan berulang.
+- MySQL 8.0.30 tidak mendukung `ADD COLUMN IF NOT EXISTS` (itu sintaks
+  MariaDB), karena itu dipakai helper procedure sementara.
+- Karena memakai `DATABASE()`, saat `source` harus menyebut database target:
+
+```bash
+mysql -u root fitness_app < migrations/2026-11-20_onboarding_full.sql
+```
+
+- Sudah disinkronkan ke `database.sql` dan `seed.js` (206 kolom, 0 diff).
+
+## Perubahan kode yang menyertai
+
+| Layer | File | Perubahan |
+|---|---|---|
+| Repo | `repositories/ClientPreferenceRepository.js` | CRUD `client_preferences` (JSON serialize/format) |
+| Service | `services/ClientPreferenceService.js` | validasi + normalisasi label UI → enum |
+| Route | `routes/api.js` | `GET/PUT /client-preferences` |
+| Repo/Service | `HealthProfileRepository.js`, `HealthProfileService.js` | simpan & validasi `bmi` (5–100) |
+| Auth | `services/AuthService.js`, `services/OtpService.js`, `repositories/OtpRepository.js` | OTP register (flag `emailVerification`) + OTP bertipe |
+| Mobile | `health_profile_step3_screen.dart` | kartu Halal terpisah, `Omnivore`, kirim `bmi` + preferensi |
+| Mobile | `client_preferences_*`, `auth_*`, `verify_code_screen.dart`, `forgot_password_screen.dart`, `reset_password_screen.dart` | integrasi OTP & lupa password |
+
+---
+
+# 2026-11-22 — Matriks goal health profile
+
+File: [`2026-11-22_goal_matrix.sql`](./2026-11-22_goal_matrix.sql)
+
+Menyelaraskan `health_profiles.goal` dengan empat pilihan di Step 1:
+
+| Label mobile | Nilai DB |
+|---|---|
+| Weight Loss | `WEIGHT_LOSS` |
+| Muscle Gain | `MUSCLE_GAIN` |
+| Recomposition | `RECOMPOSITION` |
+| Endurance | `ENDURANCE` |
+| (data lama) | `MAINTENANCE` |
+
+Sebelumnya Recomposition dan Endurance dipetakan ke `MAINTENANCE`,
+sehingga halaman Profile tidak bisa menampilkan pilihan user dengan benar.
+
+## Perubahan kode yang menyertai
+
+| Layer | File | Perubahan |
+|---|---|---|
+| DB | `database.sql`, `seed.js` | enum `goal` ditambah `RECOMPOSITION`, `ENDURANCE` |
+| Service | `services/HealthProfileService.js` | validasi menerima 5 nilai goal |
+| Mobile | `health_profile_step3_screen.dart` | mapping Recomposition/Endurance tidak lagi ke MAINTENANCE |
+| Mobile | `profile_page.dart` | pill target mengikuti 4 pilihan matriks + fallback data lama |
+
