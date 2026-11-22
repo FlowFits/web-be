@@ -240,7 +240,16 @@ class OpenAiClient {
 
       let data;
       try {
-        data = typeof message.content === 'string' ? JSON.parse(message.content) : message.content;
+        if (typeof message.content === 'string') {
+          const cleaned = message.content
+            .trim()
+            .replace(/^```(?:json)?\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+          data = JSON.parse(cleaned);
+        } else {
+          data = message.content;
+        }
       } catch {
         throw new ApiError(502, 'Konten dari OpenAI bukan JSON yang valid');
       }

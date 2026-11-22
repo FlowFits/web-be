@@ -58,6 +58,7 @@ class OtpService {
       try {
         await mailService.sendOtpEmail(normalizedEmail, otp, {
           expiresInMinutes: Math.max(1, Math.round(ttlSeconds / 60)),
+          type,
         });
         emailSent = true;
       } catch (error) {

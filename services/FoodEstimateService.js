@@ -489,6 +489,7 @@ class FoodEstimateService {
         if (err instanceof ApiError && err.statusCode >= 400 && err.statusCode < 500) {
           throw err;
         }
+        console.warn('[FoodEstimate] AI gagal, fallback ke heuristik:', err.message);
         // Fallback halus ke heuristik bila AI timeout/error jaringan
         return buildHeuristicEstimate(parsed, { portionSize, categoryHint });
       }
@@ -578,7 +579,7 @@ class FoodEstimateService {
       userPrompt,
       schema: FOOD_ESTIMATE_SCHEMA,
       promptVersion: 'food-estimate.v2',
-      maxOutputTokens: 400,
+      maxOutputTokens: 2000,
       temperature: 0.1,
     });
 
