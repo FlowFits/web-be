@@ -4,7 +4,7 @@ const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
 const otpService = require('../services/OtpService');
 const healthProfileRepository = require('../repositories/HealthProfileRepository');
-const { loginLimiter, otpLimiter } = require('../middleware/rateLimiter');
+const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -28,11 +28,18 @@ const getBearerToken = (req) => {
 
 // REGISTER (mendukung peran TRAINER dan CLIENT)
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role } = req.body;
+  const { email, password, fullName, role, emailVerification } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  const result = await authService.register({ email, password, fullName, role });
+  const result = await authService.register({
+    email,
+    password,
+    fullName,
+    role,
+    // Mobile mengirim true supaya token baru terbit setelah OTP diverifikasi.
+    emailVerification: emailVerification === true,
+  });
   success(res, 'Register berhasil', result, 201);
 }));
 
@@ -47,21 +54,31 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
 }));
 
 // OTP: SEND
-router.post('/otp/send', otpLimiter, asyncHandler(async (req, res) => {
+router.post('/otp/send', asyncHandler(async (req, res) => {
   const { email, type = 'forget-password' } = req.body;
   const result = await otpService.sendOtp(email, type);
   success(res, 'Kode OTP berhasil dikirim', result);
 }));
 
 // OTP: VERIFY
-router.post('/otp/verify', otpLimiter, asyncHandler(async (req, res) => {
+router.post('/otp/verify', asyncHandler(async (req, res) => {
   const { email, otp, type = 'forget-password' } = req.body;
+
+  // OTP register: setelah valid, kode dihapus dan token sesi diterbitkan
+  // supaya mobile bisa langsung masuk tanpa login ulang.
+  if (type === 'register') {
+    await otpService.verifyOtp(email, otp, 'register', { consume: true });
+    const session = await authService.issueSessionForEmail(email);
+    success(res, 'Email berhasil diverifikasi', session);
+    return;
+  }
+
   const result = await otpService.verifyOtp(email, otp, type);
   success(res, 'Kode OTP valid', result);
 }));
 
 // RESET PASSWORD
-router.post('/reset-password', otpLimiter, asyncHandler(async (req, res) => {
+router.post('/reset-password', asyncHandler(async (req, res) => {
   const { email, otp, newPassword } = req.body;
   const result = await otpService.resetPassword(email, otp, newPassword);
   success(res, 'Password berhasil direset', result);

@@ -15,6 +15,7 @@ const {
 const userService = require('../services/UserService');
 const authService = require('../services/AuthService');
 const healthProfileService = require('../services/HealthProfileService');
+const clientPreferenceService = require('../services/ClientPreferenceService');
 const weeklyPlanService = require('../services/WeeklyPlanService');
 const workoutPlanService = require('../services/WorkoutPlanService');
 const mealPlanService = require('../services/MealPlanService');
@@ -122,6 +123,26 @@ router.delete('/health-profile', asyncHandler(async (req, res) => {
   await assertClientAccess(req, userId);
   await healthProfileService.delete(userId);
   success(res, 'Health profile berhasil dihapus');
+}));
+
+// ============================================================
+// CLIENT PREFERRENCES (data Step 2 & Step 3 onboarding mobile)
+// ============================================================
+
+router.get('/client-preferences', asyncHandler(async (req, res) => {
+  const { userId } = req.query;
+  if (!userId) throw new ApiError(400, 'userId wajib diisi di query');
+  await assertClientAccess(req, userId);
+  const preferences = await clientPreferenceService.getByUserId(userId);
+  success(res, 'Preferensi klien berhasil diambil', { preferences });
+}));
+
+router.put('/client-preferences', asyncHandler(async (req, res) => {
+  const { userId, ...data } = req.body;
+  if (!userId) throw new ApiError(400, 'userId wajib diisi');
+  await assertClientAccess(req, userId);
+  const preferences = await clientPreferenceService.upsert(userId, data);
+  success(res, 'Preferensi klien berhasil disimpan', { preferences });
 }));
 
 // ============================================================

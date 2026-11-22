@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
 const healthProfileRepository = require('../repositories/HealthProfileRepository');
+const otpService = require('./OtpService');
 const { ApiError } = require('../middleware/errorHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -10,7 +11,7 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 class AuthService {
   // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)
-  async register({ email, password, fullName, role = 'CLIENT' }) {
+  async register({ email, password, fullName, role = 'CLIENT', emailVerification = false }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
@@ -20,6 +21,22 @@ class AuthService {
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
 
+    // Mobile memakai alur OTP: akun dibuat, tapi token baru diterbitkan
+    // setelah /auth/otp/verify dengan type 'register' berhasil.
+    // Tanpa flag ini perilaku lama dipertahankan (langsung dapat token)
+    // supaya web-fe tidak rusak.
+    if (emailVerification) {
+      const otp = await otpService.sendOtp(user.email, 'register');
+      return {
+        email: user.email,
+        otpSent: true,
+        emailSent: otp.emailSent,
+        expiresIn: otp.expiresIn,
+        debugOtp: otp.debugOtp,
+        user: { ...this.sanitizeUser(user), hasPersonalization: false },
+      };
+    }
+
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       JWT_SECRET,
@@ -27,6 +44,29 @@ class AuthService {
     );
 
     return { token, user: { ...this.sanitizeUser(user), hasPersonalization: false } };
+  }
+
+  // Terbitkan sesi (token + user) untuk email yang sudah terverifikasi.
+  async issueSessionForEmail(email) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      throw new ApiError(404, 'User dengan email ini tidak ditemukan');
+    }
+
+    const profile = await healthProfileRepository.findByUserId(user.id);
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return {
+      token,
+      user: {
+        ...this.sanitizeUser(user),
+        hasPersonalization: !!profile,
+      },
+    };
   }
 
   async login({ email, password }) {

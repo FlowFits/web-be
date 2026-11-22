@@ -1,4 +1,6 @@
 require('dotenv').config();
+// Smoke test memakai debugOtp, jadi paksa mode console.
+process.env.OTP_MODE = 'console';
 const http = require('http');
 
 let app;
@@ -31,6 +33,11 @@ async function run() {
   } else {
     console.log(`[INFO] Tidak ada server di ${baseUrl}. Menyalakan server in-process...`);
     if (!app) app = require('../src/app');
+    // Tunggu auto-migration selesai sebelum melayani request.
+    if (app.migrationsReady) {
+      await app.migrationsReady.catch(() => {});
+      console.log(`[INFO] Auto-migration selesai.`);
+    }
     serverInstance = http.createServer(app);
     await new Promise((resolve) => serverInstance.listen(0, '127.0.0.1', resolve));
     const port = serverInstance.address().port;
