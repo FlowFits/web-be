@@ -3,8 +3,17 @@ const cors = require('../middleware/cors');
 const logger = require('../middleware/logger');
 const { generalLimiter } = require('../middleware/rateLimiter');
 const { errorHandler, ApiError } = require('../middleware/errorHandler');
+const runMigrations = require('./config/migrate');
 
 const app = express();
+
+// 0. Auto-migration (idempotent) — dijalankan sekali saat modul dimuat.
+//    Sengaja dipanggil sebelum router dipasang supaya request pertama tidak
+//    menabrak tabel/kolom yang belum ada.
+//    runMigrations() sudah menangkap errornya sendiri (mis. DB offline) dan
+//    hanya mencetak warning, jadi startup tidak pernah gagal karena migration.
+const migrationsReady = runMigrations();
+app.migrationsReady = migrationsReady;
 
 // 1. CORS (izinkan origin frontend)
 app.use(cors);
@@ -25,6 +34,7 @@ app.get('/api/health', (req, res) => {
 
 // 4. Router — auth routes dulu (publik), baru api routes (protected)
 app.use('/api/v1/auth', require('../routes/auth'));
+app.use('/api/v1/ai', require('../routes/ai'));
 app.use('/api/v1', require('../routes/api'));
 
 // 5. Handler 404 (JSON)
@@ -39,9 +49,21 @@ const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 if (require.main === module) {
-  app.listen(PORT, HOST, () => {
-    console.log(`Server running on http://${HOST}:${PORT}`);
-  });
+  // Tunggu auto-migration selesai dulu supaya request pertama tidak
+  // menabrak tabel/kolom yang baru dibuat. migrationsReady tidak pernah
+  // reject (error sudah ditangkap di dalam runMigrations).
+  migrationsReady
+    .catch(() => {})
+    .finally(() => {
+      app.listen(PORT, HOST, () => {
+        console.log(`Server running on http://${HOST}:${PORT}`);
+
+        // Scheduler publish/lock/report weekly plan. Tidak jalan saat app
+        // di-import oleh test (require.main !== module).
+        const { startWeeklyPlanScheduler } = require('./jobs/weeklyPlanScheduler');
+        startWeeklyPlanScheduler();
+      });
+    });
 }
 
 module.exports = app;

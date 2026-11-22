@@ -18,8 +18,22 @@ const path = require("path");
 const REPO_ROOT = path.resolve(__dirname, "..");
 const WORKSPACE_ROOT = path.resolve(REPO_ROOT, "..");
 
+// Mobile project ada di beberapa kemungkinan lokasi. Pilih yang benar-benar
+// punya api_constants.dart, supaya checker tidak diam-diam melewatkan mobile
+// (dulu path-nya hardcode "mobile-flutter" yang tidak ada -> hasilnya
+// "Mobile constants : 0" dan selalu OK tanpa benar-benar mengecek apa pun).
+const MOBILE_CANDIDATES = [
+  path.join(WORKSPACE_ROOT, "Mobile_App", "flowfits_mobile"),
+  path.join(WORKSPACE_ROOT, "mobile-flutter"),
+  path.join(WORKSPACE_ROOT, "Mobile App", "flowfits_mobile"),
+];
+
 const MOBILE_DIR = path.resolve(
-  process.env.MOBILE_DIR || path.join(WORKSPACE_ROOT, "mobile-flutter")
+  process.env.MOBILE_DIR ||
+    MOBILE_CANDIDATES.find((dir) =>
+      fs.existsSync(path.join(dir, "lib", "core", "constants", "api_constants.dart"))
+    ) ||
+    MOBILE_CANDIDATES[0]
 );
 const WEB_DIR = path.resolve(
   process.env.WEB_DIR || path.join(WORKSPACE_ROOT, "web-fe")
@@ -46,6 +60,7 @@ function routePattern(routePath) {
 function extractRoutes() {
   const sources = [
     { file: path.join(REPO_ROOT, "routes/auth.js"), prefix: "/api/v1/auth" },
+    { file: path.join(REPO_ROOT, "routes/ai.js"), prefix: "/api/v1/ai" },
     { file: path.join(REPO_ROOT, "routes/api.js"), prefix: "/api/v1" },
   ];
 
@@ -164,6 +179,37 @@ function extractMobileConstants() {
   return calls;
 }
 
+// Path literal yang dipanggil langsung ke Dio, mis.
+//   dioClient.get<dynamic>('/clients/$clientId/stats')
+// Ini TIDAK lewat ApiConstants, jadi kalau tidak diekstrak terpisah route-nya
+// tidak pernah dicek.
+function extractMobileDioCalls() {
+  const root = path.join(MOBILE_DIR, "lib");
+  if (!fs.existsSync(root)) return [];
+
+  const files = walkFiles(root, [".dart"]);
+  const calls = [];
+  const matcher = /dioClient\.(get|post|put|patch|delete)<[^>]*>\(\s*'([^']+)'/g;
+
+  for (const file of files) {
+    const source = readFile(file);
+    let match;
+    while ((match = matcher.exec(source)) !== null) {
+      const raw = match[2];
+      if (!raw.startsWith("/")) continue;
+
+      calls.push({
+        path: normalizePath(`/api/v1${raw}`),
+        source: path.relative(WORKSPACE_ROOT, file),
+        line: source.slice(0, match.index).split("\n").length,
+        name: `${match[1].toUpperCase()} literal`,
+      });
+    }
+  }
+
+  return calls;
+}
+
 function extractWebCalls() {
   if (!fs.existsSync(WEB_DIR)) return [];
 
@@ -186,7 +232,7 @@ function main() {
   console.log("===========================");
 
   const routes = extractRoutes();
-  const mobileCalls = extractMobileConstants();
+  const mobileCalls = [...extractMobileConstants(), ...extractMobileDioCalls()];
   const webCalls = extractWebCalls();
   const calls = [...mobileCalls, ...webCalls];
 
@@ -224,7 +270,7 @@ function main() {
 
   console.log(`Routes terdaftar : ${routes.length}`);
   console.log(`Consumer path    : ${calls.length}`);
-  console.log(`Mobile constants : ${mobileCalls.length}`);
+  console.log(`Mobile paths      : ${mobileCalls.length}`);
   console.log(`Web calls        : ${webCalls.length}`);
   console.log("");
 

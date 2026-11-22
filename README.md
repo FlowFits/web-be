@@ -135,6 +135,61 @@ Backend secara default mendengarkan koneksi pada **`0.0.0.0`** (seluruh antarmuk
 
 ---
 
+## 🤖 AI Weekly Plan (OpenAI)
+
+Backend bisa membuat weekly plan (workout + meal) dengan OpenAI, lalu
+menjalankan alur publish otomatis:
+
+1. **Week 1** — plan langsung dipublish ke klien setelah validasi
+   (`review_state = AUTO_WEEK1`, tanpa approval trainer).
+2. **Week 2+** — plan publish otomatis **Senin 06:00**. Trainer masih bisa
+   mengedit sampai **Senin 23:59**, lalu sistem mengunci edit.
+3. **Target langkah harian** dihitung deterministik dari BMI, goal, activity
+   level, dan tipe hari workout. AI tidak boleh mengubah angkanya.
+4. **Laporan mingguan** memakai skor `60% workout + 40% meal`. Langkah
+   ditampilkan sebagai total aktual/target dan **tidak masuk skor**.
+5. Edit setelah publish menyimpan versi baru dan meng-soft-archive item lama,
+   jadi riwayat penyelesaian user tidak hilang.
+
+Isi dulu variabel berikut di `.env`:
+
+```env
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_TIMEOUT_MS=60000
+OPENAI_MAX_OUTPUT_TOKENS=8000
+
+SCHEDULER_ENABLED=true
+SCHEDULER_INTERVAL_MS=60000
+AI_AUTO_GENERATE_WEEKLY=false
+AI_AUTO_GENERATE_LIMIT=10
+```
+
+`OPENAI_MODEL` wajib diisi dan **tidak di-hardcode**. Kalau kosong, endpoint
+AI mengembalikan `503` dengan pesan yang jelas.
+
+Endpoint utama:
+
+| Method | Path | Keterangan |
+|---|---|---|
+| `GET` | `/api/v1/ai/status` | cek konfigurasi OpenAI |
+| `POST` | `/api/v1/ai/weekly-plans/generate` | generate plan (`clientId`, `weekStart?`, `publishMode?`) |
+| `GET` | `/api/v1/ai/jobs?clientId=` | riwayat job generate |
+| `GET` | `/api/v1/weekly-plans/:id/versions` | riwayat versi plan |
+| `GET` | `/api/v1/weekly-plans/:id/reports` | laporan mingguan plan |
+| `POST` | `/api/v1/weekly-reports/generate` | buat/refresh laporan |
+| `GET` | `/api/v1/daily-step-targets?clientId=&startDate=&endDate=` | target langkah harian |
+| `PUT` | `/api/v1/daily-step-targets` | override target oleh trainer |
+
+Test AI memakai mock OpenAI (tanpa biaya):
+
+```bash
+npm run test:ai
+```
+
+---
+
 ## 👥 Akun Seed (Kredensial Demo)
 
 Setelah menjalankan `npm run seed`, database akan terisi dengan 1 akun Trainer dan 3 akun Klien dengan data program mingguan, latihan, makanan, serta riwayat log 7 hari:

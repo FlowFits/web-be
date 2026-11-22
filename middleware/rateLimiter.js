@@ -26,4 +26,22 @@ const harshLimiter = rateLimit({
   legacyHeaders: false
 });
 
-module.exports = { loginLimiter, generalLimiter, harshLimiter };
+const aiEstimateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: Number(process.env.AI_ESTIMATE_RATE_LIMIT_MAX) || 15,
+  keyGenerator: (req) => (req.user?.id ? `user:${req.user.id}` : 'anon'),
+  message: { status: 'fail', message: 'Terlalu banyak permintaan estimasi makanan, coba lagi dalam 1 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const aiGenerateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: Number(process.env.AI_GENERATE_RATE_LIMIT_MAX) || 5,
+  keyGenerator: (req) => (req.user?.id ? `user:${req.user.id}` : 'anon'),
+  message: { status: 'fail', message: 'Terlalu banyak permintaan generate plan AI, coba lagi dalam 15 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter };

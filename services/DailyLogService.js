@@ -8,7 +8,16 @@ const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
 const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const mealPlanRepository = require('../repositories/MealPlanRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
+const dailyStepTargetService = require('./DailyStepTargetService');
 const { ApiError } = require('../middleware/errorHandler');
+const { isPast } = require('../src/utils/time');
+
+const isPlanPublished = (plan) => Boolean(
+  plan
+  && ['APPROVED', 'OVERRIDDEN'].includes(plan.status)
+  && plan.published_at
+  && isPast(plan.published_at)
+);
 
 class DailyLogService {
   async getByClientAndDate(clientId, logDate) {
@@ -32,28 +41,34 @@ class DailyLogService {
     return this.enrich(log);
   }
 
-  async logWorkout(dailyLogId, workoutItemId, isCompleted) {
+  async logWorkout(dailyLogId, workoutItemId, isCompleted, { requirePublished = false } = {}) {
     const log = await dailyLogRepository.findById(dailyLogId);
     if (!log) throw new ApiError(404, 'Daily log tidak ditemukan');
 
-    const itemClientId = await workoutItemRepository.findClientIdByItemId(workoutItemId);
-    if (!itemClientId) throw new ApiError(404, 'Workout item tidak ditemukan');
-    if (itemClientId !== log.client_id) {
+    const planInfo = await workoutItemRepository.findPlanInfoByItemId(workoutItemId);
+    if (!planInfo) throw new ApiError(404, 'Workout item tidak ditemukan');
+    if (planInfo.client_id !== log.client_id) {
       throw new ApiError(403, 'Workout item bukan milik plan klien ini');
+    }
+    if (requirePublished && !isPlanPublished(planInfo)) {
+      throw new ApiError(404, 'Workout item tidak ditemukan');
     }
 
     const result = await dailyWorkoutLogRepository.upsert({ dailyLogId, workoutItemId, isCompleted });
     return { ...result, is_completed: Boolean(result.is_completed) };
   }
 
-  async logMeal(dailyLogId, mealItemId, isCompleted) {
+  async logMeal(dailyLogId, mealItemId, isCompleted, { requirePublished = false } = {}) {
     const log = await dailyLogRepository.findById(dailyLogId);
     if (!log) throw new ApiError(404, 'Daily log tidak ditemukan');
 
-    const itemClientId = await mealItemRepository.findClientIdByItemId(mealItemId);
-    if (!itemClientId) throw new ApiError(404, 'Meal item tidak ditemukan');
-    if (itemClientId !== log.client_id) {
+    const planInfo = await mealItemRepository.findPlanInfoByItemId(mealItemId);
+    if (!planInfo) throw new ApiError(404, 'Meal item tidak ditemukan');
+    if (planInfo.client_id !== log.client_id) {
       throw new ApiError(403, 'Meal item bukan milik plan klien ini');
+    }
+    if (requirePublished && !isPlanPublished(planInfo)) {
+      throw new ApiError(404, 'Meal item tidak ditemukan');
     }
 
     const result = await dailyMealLogRepository.upsert({ dailyLogId, mealItemId, isCompleted });
@@ -106,8 +121,23 @@ class DailyLogService {
     const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
     const dayOfWeek = dayNames[d.getUTCDay()];
 
-    // 3. Find Weekly Plan
-    const weeklyPlan = await weeklyPlanRepository.findByClientAndDate(clientId, date);
+    // 3. Find Weekly Plan — client hanya boleh melihat plan yang sudah published.
+    const weeklyPlan = await weeklyPlanRepository.findByClientAndDate(clientId, date, {
+      publishedOnly: true,
+    });
+
+    let stepTarget = null;
+    try {
+      stepTarget = await dailyStepTargetService.getOrCreate(clientId, date, { weeklyPlan });
+    } catch (err) {
+      // Target langkah wajib tampil. Kalau perhitungan/persistensi gagal,
+      // pakai fallback aman supaya /today tidak kehilangan field target.
+      stepTarget = {
+        targetSteps: 8000,
+        source: 'FALLBACK',
+        reason: 'Default sementara karena target langkah gagal dihitung',
+      };
+    }
 
     let workoutData = null;
     let mealData = null;
@@ -118,6 +148,10 @@ class DailyLogService {
         id: weeklyPlan.id,
         weekNumber: weeklyPlan.week_number,
         status: weeklyPlan.status,
+        reviewState: weeklyPlan.review_state || null,
+        publishedAt: weeklyPlan.published_at || null,
+        editLockedAt: weeklyPlan.edit_locked_at || null,
+        version: Number(weeklyPlan.published_version || 0),
         evalMessage: weeklyPlan.eval_message || null,
       };
 
@@ -133,9 +167,11 @@ class DailyLogService {
           return {
             id: item.id,
             workoutPlanId: item.workout_plan_id,
+            exerciseId: item.exercise_id || null,
             exerciseName: item.exercise_name,
             sets: item.sets,
             reps: item.reps,
+            restSeconds: item.rest_seconds != null ? Number(item.rest_seconds) : null,
             recommendedWeight: item.recommended_weight ? Number(item.recommended_weight) : null,
             notes: item.notes || null,
             orderIndex: item.order_index,
@@ -186,9 +222,11 @@ class DailyLogService {
           return {
             id: item.id,
             mealPlanId: item.meal_plan_id,
+            foodId: item.food_id || null,
             mealCategory: item.meal_category,
             foodName: item.food_name,
             portionDescription: item.portion_description || null,
+            portionG: item.portion_g != null ? Number(item.portion_g) : null,
             calories: Number(item.calories) || 0,
             protein: Number(item.protein) || 0,
             carbs: Number(item.carbs) || 0,
@@ -283,6 +321,12 @@ class DailyLogService {
       }
     }
 
+    const stepCount = Number(dailyLog.step_count) || 0;
+    const targetSteps = stepTarget ? Number(stepTarget.targetSteps) : null;
+    const stepPercentage = targetSteps && targetSteps > 0
+      ? Math.round((stepCount / targetSteps) * 100)
+      : null;
+
     return {
       date,
       user: {
@@ -292,9 +336,14 @@ class DailyLogService {
       dailyLog: {
         id: dailyLog.id,
         loggedWeight: dailyLog.logged_weight ? Number(dailyLog.logged_weight) : null,
-        stepCount: dailyLog.step_count || 0,
+        stepCount,
         notes: dailyLog.notes || null,
       },
+      stepTarget: targetSteps,
+      stepPercentage,
+      stepScored: false,
+      stepTargetSource: stepTarget ? stepTarget.source : null,
+      stepTargetReason: stepTarget ? stepTarget.reason : null,
       workout: workoutData,
       meal: mealData,
       weeklySummary,

@@ -12,6 +12,10 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   charset: 'utf8mb4',
+  // Kolom DATE dikembalikan sebagai string "YYYY-MM-DD", bukan Date object.
+  // Tanpa ini, JSON.stringify mengubah DATE menjadi ISO UTC dan bisa mundur
+  // satu hari untuk timezone positif (mis. WIB UTC+7).
+  dateStrings: ['DATE'],
   // MySQL mengembalikan kolom DECIMAL/NUMERIC sebagai string secara default.
   // Client (mobile & web) memperlakukannya sebagai angka, jadi konversi di sini
   // supaya JSON API konsisten: number, bukan "70.00".

@@ -1,5 +1,6 @@
 const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const workoutItemRepository = require('../repositories/WorkoutItemRepository');
+const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
 const { withTransaction } = require('../src/config/database');
 const { ApiError } = require('../middleware/errorHandler');
 
@@ -14,7 +15,7 @@ class WorkoutPlanService {
 
   async getByWeeklyPlanId(weeklyPlanId) {
     const plans = await workoutPlanRepository.findByWeeklyPlanId(weeklyPlanId);
-    return Promise.all(plans.map(p => this.enrich(p)));
+    return Promise.all(plans.map((p) => this.enrich(p)));
   }
 
   async create({ weeklyPlanId, day, title, items = [] }) {
@@ -27,12 +28,15 @@ class WorkoutPlanService {
         const createdItems = await workoutItemRepository.bulkCreate(
           items.map((item, idx) => ({
             workoutPlanId: plan.id,
+            exerciseId: item.exerciseId || null,
             exerciseName: item.exerciseName,
             sets: item.sets,
             reps: item.reps,
+            restSeconds: item.restSeconds ?? null,
             recommendedWeight: item.recommendedWeight,
             notes: item.notes,
             orderIndex: idx,
+            versionAdded: 1,
           }))
         );
         return this.enrich({ ...plan, items: createdItems });
@@ -42,23 +46,45 @@ class WorkoutPlanService {
     });
   }
 
-  async updateItems(workoutPlanId, items) {
+  async updateItems(workoutPlanId, items, { editedBy = null, reason = 'trainer_edit_workout' } = {}) {
+    // Lazy require untuk menghindari circular dependency dengan WeeklyPlanService.
+    const weeklyPlanService = require('./WeeklyPlanService');
+
+    const plan = await workoutPlanRepository.findById(workoutPlanId);
+    if (!plan) throw new ApiError(404, 'Workout plan tidak ditemukan');
+
+    const weeklyPlan = await weeklyPlanRepository.findById(plan.weekly_plan_id);
+    if (!weeklyPlan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
+
+    await weeklyPlanService.assertDayEditable(weeklyPlan, plan.day);
+
     return withTransaction(async () => {
-      await workoutItemRepository.deleteByWorkoutPlanId(workoutPlanId);
+      const revisedPlan = await weeklyPlanService.beginRevision(weeklyPlan.id, {
+        editedBy,
+        reason,
+      });
+
+      await workoutItemRepository.archiveByWorkoutPlanId(workoutPlanId);
+
       if (items.length > 0) {
         await workoutItemRepository.bulkCreate(
           items.map((item, idx) => ({
             workoutPlanId,
+            exerciseId: item.exerciseId || null,
             exerciseName: item.exerciseName,
             sets: item.sets,
             reps: item.reps,
+            restSeconds: item.restSeconds ?? null,
             recommendedWeight: item.recommendedWeight,
             notes: item.notes,
             orderIndex: idx,
+            versionAdded: Number(revisedPlan.current_version || 1),
           }))
         );
       }
-      const plan = await workoutPlanRepository.findById(workoutPlanId);
+
+      await weeklyPlanService.snapshotVersion(revisedPlan, { editedBy, reason });
+
       return this.enrich(plan);
     });
   }
@@ -67,6 +93,16 @@ class WorkoutPlanService {
     return withTransaction(async () => {
       const plan = await workoutPlanRepository.findById(id);
       if (!plan) throw new ApiError(404, 'Workout plan tidak ditemukan');
+
+      const weeklyPlan = await weeklyPlanRepository.findById(plan.weekly_plan_id);
+      if (weeklyPlan) {
+        const weeklyPlanService = require('./WeeklyPlanService');
+        weeklyPlanService.assertEditable(weeklyPlan);
+        if (weeklyPlan.published_at) {
+          throw new ApiError(409, 'Plan yang sudah dipublish tidak boleh dihapus. Gunakan revisi.');
+        }
+      }
+
       await workoutItemRepository.deleteByWorkoutPlanId(id);
       await workoutPlanRepository.delete(id);
     });

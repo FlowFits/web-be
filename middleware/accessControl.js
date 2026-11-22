@@ -4,6 +4,14 @@ const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const mealPlanRepository = require('../repositories/MealPlanRepository');
 const dailyLogRepository = require('../repositories/DailyLogRepository');
 const { ApiError } = require('./errorHandler');
+const { isPast } = require('../src/utils/time');
+
+const isPlanPublished = (plan) => Boolean(
+  plan
+  && ['APPROVED', 'OVERRIDDEN'].includes(plan.status)
+  && plan.published_at
+  && isPast(plan.published_at)
+);
 
 const isTrainerOfClient = async (trainerId, clientId) => {
   const relation = await trainerClientRepository.findRelationship(trainerId, clientId);
@@ -39,6 +47,13 @@ const loadWeeklyPlan = async (id) => {
 const assertWeeklyPlanIdAccess = async (req, weeklyPlanId) => {
   const plan = await loadWeeklyPlan(weeklyPlanId);
   await assertClientAccess(req, plan.client_id);
+
+  // Client hanya boleh melihat plan yang sudah benar-benar dipublish.
+  // Trainer tetap boleh melihat DRAFT untuk review.
+  if (req.user.role === 'CLIENT' && !isPlanPublished(plan)) {
+    throw new ApiError(404, 'Weekly plan tidak ditemukan');
+  }
+
   return plan;
 };
 

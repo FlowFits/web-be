@@ -28,11 +28,18 @@ const getBearerToken = (req) => {
 
 // REGISTER (mendukung peran TRAINER dan CLIENT)
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role } = req.body;
+  const { email, password, fullName, role, emailVerification } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  const result = await authService.register({ email, password, fullName, role });
+  const result = await authService.register({
+    email,
+    password,
+    fullName,
+    role,
+    // Mobile mengirim true supaya token baru terbit setelah OTP diverifikasi.
+    emailVerification: emailVerification === true,
+  });
   success(res, 'Register berhasil', result, 201);
 }));
 
@@ -56,6 +63,16 @@ router.post('/otp/send', asyncHandler(async (req, res) => {
 // OTP: VERIFY
 router.post('/otp/verify', asyncHandler(async (req, res) => {
   const { email, otp, type = 'forget-password' } = req.body;
+
+  // OTP register: setelah valid, kode dihapus dan token sesi diterbitkan
+  // supaya mobile bisa langsung masuk tanpa login ulang.
+  if (type === 'register') {
+    await otpService.verifyOtp(email, otp, 'register', { consume: true });
+    const session = await authService.issueSessionForEmail(email);
+    success(res, 'Email berhasil diverifikasi', session);
+    return;
+  }
+
   const result = await otpService.verifyOtp(email, otp, type);
   success(res, 'Kode OTP valid', result);
 }));
