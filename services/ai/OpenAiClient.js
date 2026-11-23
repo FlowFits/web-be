@@ -73,20 +73,33 @@ class OpenAiClient {
         payload.temperature = 0.2;
       }
 
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+      // Retry sekali-dua kali untuk 502/503/504 dari proxy/upstream.
+      // Provider seperti cfrouter kadang mengembalikan 502 sementara.
+      const maxAttempts = 3;
+      let response = null;
+      let bodyText = '';
 
-      const latencyMs = Date.now() - startedAt;
-      const bodyText = await response.text();
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        response = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
 
-      if (!response.ok) {
+        bodyText = await response.text();
+
+        if (response.ok) break;
+
+        const retryable = [502, 503, 504].includes(response.status);
+        if (retryable && attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+          continue;
+        }
+
         let detail = bodyText.slice(0, 500);
         try {
           const parsed = JSON.parse(bodyText);
@@ -98,6 +111,12 @@ class OpenAiClient {
           response.status === 429 ? 429 : 502,
           `OpenAI request gagal (${response.status}): ${detail}`
         );
+      }
+
+      const latencyMs = Date.now() - startedAt;
+
+      if (!response || !response.ok) {
+        throw new ApiError(502, 'OpenAI request gagal setelah beberapa percobaan');
       }
 
       let body;

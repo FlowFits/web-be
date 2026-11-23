@@ -423,6 +423,52 @@ async function run() {
       'items tidak boleh kosong'
     );
 
+    // AI sering memberi porsi terlalu kecil. Validator harus menyesuaikan
+    // porsi supaya total kalori masuk toleransi ±10%.
+    const scaled = planValidator.validate({
+      plan: {
+        coach_summary: 'x',
+        daily_calorie_target: 2000,
+        workout_schedule: restDays,
+        meal_schedule: DAYS.map((day) => ({
+          day,
+          target_calories: 2000,
+          target_protein_g: 150,
+          target_carbs_g: 250,
+          target_fats_g: 70,
+          items: [
+            {
+              meal_category: 'BREAKFAST',
+              food_id: 'F1',
+              portion_g: 100,
+              notes: '',
+            },
+          ],
+        })),
+      },
+      exerciseMap: new Map(),
+      foodMap: new Map([['F1', {
+        food_name: 'Nasi Putih',
+        calories_per_100g: 600,
+        protein_g_per_100g: 10,
+        carbs_g_per_100g: 80,
+        fat_g_per_100g: 5,
+      }]]),
+      personalization: { allergies: [] },
+      nutritionTargets: { calories: 2000, protein: 150, carbs: 250, fats: 70 },
+    });
+    const scaledDay = scaled.meals[0];
+    assert(
+      scaledDay.items[0].portionG > 100,
+      'Porsi kecil diperbesar otomatis',
+      String(scaledDay.items[0].portionG)
+    );
+    assert(
+      Math.abs(scaledDay.totalCalories - 2000) <= 200,
+      'Kalori setelah auto-scale dalam toleransi',
+      String(scaledDay.totalCalories)
+    );
+
     // ---------- Skor 60/40 & target langkah (unit) ----------
     assert(
       weeklyReportService.computeCompliance(80, 50, 10, 10) === 68,

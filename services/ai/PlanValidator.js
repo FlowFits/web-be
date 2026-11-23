@@ -117,6 +117,76 @@ class PlanValidator {
     return terms.find((term) => name.includes(term)) || null;
   }
 
+  /**
+   * AI kadang menghasilkan porsi terlalu kecil sehingga total kalori jauh dari
+   * target. Daripada langsung menggagalkan seluruh plan, skala porsi secara
+   * proporsional lalu fine-tune item dengan kalori terpadat.
+   */
+  scaleMealItemsToCalories(items, targetCalories) {
+    if (!items.length || !(targetCalories > 0)) return items;
+
+    const total = items.reduce((sum, item) => sum + item.calories, 0);
+    if (total <= 0) return items;
+
+    const ratio = targetCalories / total;
+    const scaled = items.map((item) => {
+      const basePortion = Math.max(item.portionG, 1);
+      const newPortion = Math.min(1500, Math.max(5, Math.round(basePortion * ratio)));
+      const factor = newPortion / basePortion;
+      return {
+        ...item,
+        portionG: newPortion,
+        portionDescription: `${newPortion} g ${item.foodName}`,
+        calories: Math.round(item.calories * factor),
+        protein: Math.round(item.protein * factor),
+        carbs: Math.round(item.carbs * factor),
+        fats: Math.round(item.fats * factor),
+      };
+    });
+
+    const tolerance = targetCalories * 0.1;
+    let newTotal = scaled.reduce((sum, item) => sum + item.calories, 0);
+    if (Math.abs(newTotal - targetCalories) <= tolerance) {
+      return scaled;
+    }
+
+    // Fine-tune: tambah/kurangi gram pada item dengan kalori per gram tertinggi.
+    const candidates = scaled
+      .map((item, index) => ({
+        index,
+        density: item.calories / Math.max(item.portionG, 1),
+      }))
+      .filter((entry) => entry.density > 0)
+      .sort((a, b) => b.density - a.density);
+
+    for (const { index } of candidates) {
+      const item = scaled[index];
+      const density = item.calories / Math.max(item.portionG, 1);
+      if (density <= 0) continue;
+
+      const remaining = targetCalories - newTotal;
+      if (Math.abs(remaining) <= tolerance) break;
+
+      const deltaGrams = Math.round(remaining / density);
+      const newPortion = Math.min(1500, Math.max(5, item.portionG + deltaGrams));
+      if (newPortion === item.portionG) continue;
+
+      const factor = newPortion / item.portionG;
+      scaled[index] = {
+        ...item,
+        portionG: newPortion,
+        portionDescription: `${newPortion} g ${item.foodName}`,
+        calories: Math.round(item.calories * factor),
+        protein: Math.round(item.protein * factor),
+        carbs: Math.round(item.carbs * factor),
+        fats: Math.round(item.fats * factor),
+      };
+      newTotal = scaled.reduce((sum, entry) => sum + entry.calories, 0);
+    }
+
+    return scaled;
+  }
+
   validate({
     plan,
     exerciseMap,
@@ -210,7 +280,6 @@ class PlanValidator {
       }
 
       const items = [];
-      let totalCalories = 0;
 
       for (const item of dayEntry.items || []) {
         const foodId = String(item.food_id || '').trim();
@@ -260,8 +329,6 @@ class PlanValidator {
         const carbs = Math.round(Number(carbsPer100g) * ratio);
         const fats = Math.round(Number(fatsPer100g) * ratio);
 
-        totalCalories += calories;
-
         items.push({
           foodId,
           foodName,
@@ -285,10 +352,23 @@ class PlanValidator {
         ? serverCalories
         : (Number.isFinite(targetCalories) && targetCalories > 0 ? targetCalories : 0);
       const tolerance = expectedCalories * 0.1;
-      if (expectedCalories > 0 && Math.abs(totalCalories - expectedCalories) > tolerance) {
+
+      // Skala porsi kalau AI menghasilkan total terlalu kecil/besar.
+      const adjustedItems = expectedCalories > 0
+        ? this.scaleMealItemsToCalories(items, expectedCalories)
+        : items;
+      const adjustedTotalCalories = adjustedItems.reduce(
+        (sum, entry) => sum + entry.calories,
+        0
+      );
+
+      if (
+        expectedCalories > 0 &&
+        Math.abs(adjustedTotalCalories - expectedCalories) > tolerance
+      ) {
         throw new ApiError(
           422,
-          `Total kalori ${day} (${totalCalories}) di luar toleransi ±10% dari target ${expectedCalories}`
+          `Total kalori ${day} (${adjustedTotalCalories}) di luar toleransi ±10% dari target ${expectedCalories}`
         );
       }
 
@@ -298,8 +378,8 @@ class PlanValidator {
         targetProtein: Number(nutritionTargets?.protein) || (Number.isFinite(targetProtein) ? Math.round(targetProtein) : 0),
         targetCarbs: Number(nutritionTargets?.carbs) || (Number.isFinite(targetCarbs) ? Math.round(targetCarbs) : 0),
         targetFats: Number(nutritionTargets?.fats) || (Number.isFinite(targetFats) ? Math.round(targetFats) : 0),
-        totalCalories,
-        items,
+        totalCalories: adjustedTotalCalories,
+        items: adjustedItems,
       });
     }
 
