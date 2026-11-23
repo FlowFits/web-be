@@ -280,6 +280,10 @@ async function runMigrations() {
       `ALTER TABLE client_preferences ADD COLUMN meal_frequency VARCHAR(32) NULL AFTER budget_level`);
     await addColumn('client_preferences', 'supplements',
       `ALTER TABLE client_preferences ADD COLUMN supplements JSON NULL AFTER meal_frequency`);
+    await addColumn('client_preferences', 'workout_days',
+      `ALTER TABLE client_preferences ADD COLUMN workout_days JSON NULL AFTER weekly_availability`);
+    await addColumn('client_preferences', 'schedule_updated_at',
+      `ALTER TABLE client_preferences ADD COLUMN schedule_updated_at DATETIME NULL AFTER workout_days`);
     await addColumn('verification', 'type',
       `ALTER TABLE verification ADD COLUMN type VARCHAR(32) NOT NULL DEFAULT 'forget-password' AFTER value`);
     await pool.query(`
@@ -315,6 +319,8 @@ async function runMigrations() {
         cp.sleep_time,
         cp.wake_time,
         cp.weekly_availability,
+        cp.workout_days,
+        cp.schedule_updated_at,
         bm.measured_at   AS last_measured_at,
         bm.weight_kg     AS last_weight_kg,
         bm.body_fat_pct  AS last_body_fat_pct,

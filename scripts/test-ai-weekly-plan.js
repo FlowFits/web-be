@@ -128,18 +128,13 @@ async function buildMockPlan(clientId) {
 
 async function run() {
   let serverInstance = null;
-  let baseUrl = process.env.API_URL || 'http://127.0.0.1:5000';
-
-  const running = await isServerRunning(baseUrl);
-  if (running) {
-    console.log(`[INFO] Memakai server yang sudah aktif di ${baseUrl}`);
-  } else {
-    if (app.migrationsReady) await app.migrationsReady.catch(() => {});
-    serverInstance = http.createServer(app);
-    await new Promise((resolve) => serverInstance.listen(0, '127.0.0.1', resolve));
-    baseUrl = `http://127.0.0.1:${serverInstance.address().port}`;
-    console.log(`[INFO] Server in-process siap di ${baseUrl}`);
-  }
+  // Selalu pakai server in-process supaya mock OpenAI di bawah benar-benar
+  // dipakai (tidak bergantung pada dev server di port 5000).
+  if (app.migrationsReady) await app.migrationsReady.catch(() => {});
+  serverInstance = http.createServer(app);
+  await new Promise((resolve) => serverInstance.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${serverInstance.address().port}`;
+  console.log(`[INFO] Server in-process siap di ${baseUrl}`);
 
   let passed = 0;
   let failed = 0;
@@ -227,11 +222,27 @@ async function run() {
         foodDislikes: [],
         foodIntolerances: [],
         equipmentAccess: 'FULL_GYM',
-        workoutFrequency: 4,
+        workoutFrequency: '5 Hari / Minggu',
+        workoutDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
         mealFrequency: 3,
       },
     });
     assert(prefs.status === 200, 'Preferensi klien disimpan');
+
+    const trainerSchedule = await api('/client-preferences', {
+      method: 'PUT',
+      token: trainerToken,
+      body: {
+        userId: clientId,
+        workoutFrequency: '2 Hari / Minggu',
+        workoutDays: ['MONDAY', 'FRIDAY'],
+      },
+    });
+    assert(
+      trainerSchedule.status === 403,
+      'Trainer tidak bisa mengubah jadwal klien',
+      String(trainerSchedule.status)
+    );
 
     // ---------- Mock OpenAI ----------
     let mockPlan = null;
@@ -370,6 +381,46 @@ async function run() {
       }),
       'Jumlah hari kurang ditolak',
       'tepat 7 hari'
+    );
+
+    const scheduledDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'];
+
+    expectValidationError(
+      () => planValidator.validate({
+        plan: {
+          coach_summary: 'x',
+          daily_calorie_target: 2000,
+          workout_schedule: restDays.map((entry, index) =>
+            index === 0
+              ? { ...entry, items: [{ exercise_id: 'EX-1', sets: 3, reps: 10, rest_seconds: 60, notes: '' }] }
+              : entry
+          ),
+          meal_schedule: baseMeal('F1'),
+        },
+        exerciseMap: new Map([['EX-1', { exerciseName: 'Push Up' }]]),
+        foodMap: new Map(),
+        personalization: { allergies: [], workout_days: ['THURSDAY', 'SUNDAY'] },
+        nutritionTargets: { calories: 2000 },
+      }),
+      'Workout di hari rest ditolak',
+      'bukan hari latihan'
+    );
+
+    expectValidationError(
+      () => planValidator.validate({
+        plan: {
+          coach_summary: 'x',
+          daily_calorie_target: 2000,
+          workout_schedule: restDays,
+          meal_schedule: baseMeal('F1'),
+        },
+        exerciseMap: new Map(),
+        foodMap: new Map(),
+        personalization: { allergies: [], workout_days: scheduledDays },
+        nutritionTargets: { calories: 2000 },
+      }),
+      'Hari latihan tanpa item ditolak',
+      'items tidak boleh kosong'
     );
 
     // ---------- Skor 60/40 & target langkah (unit) ----------
@@ -579,6 +630,56 @@ async function run() {
       [plan1.id]
     );
     assert(Number(logRows[0].n) > 0, 'Riwayat log user tetap ada setelah edit', String(logRows[0].n));
+
+    const restWorkout = workoutPlans.find(
+      (wp) => wp.day === 'THURSDAY' && (wp.items || []).length === 0
+    );
+    if (restWorkout) {
+      const restEdit = await api(`/workout-plans/${restWorkout.id}/items`, {
+        method: 'PUT',
+        token: trainerToken,
+        body: {
+          items: [
+            {
+              exerciseName: 'Tidak boleh masuk rest day',
+              sets: 3,
+              reps: 10,
+              restSeconds: 60,
+            },
+          ],
+        },
+      });
+      assert(
+        restEdit.status === 409,
+        'Trainer tidak bisa menambah workout di rest day',
+        String(restEdit.status)
+      );
+    }
+
+    const restMeal = mealPlans.find((mp) => mp.day === 'THURSDAY');
+    if (restMeal) {
+      const mealEdit = await api(`/meal-plans/${restMeal.id}/items`, {
+        method: 'PUT',
+        token: trainerToken,
+        body: {
+          items: [
+            {
+              mealCategory: 'SNACK',
+              foodName: 'Apel',
+              calories: 95,
+              protein: 0,
+              carbs: 25,
+              fats: 0,
+            },
+          ],
+        },
+      });
+      assert(
+        mealEdit.status === 200,
+        'Meal di rest day tetap boleh diedit',
+        String(mealEdit.status)
+      );
+    }
 
     // ---------- Lock ----------
     const lockRes = await api(`/weekly-plans/${plan1.id}/lock`, {

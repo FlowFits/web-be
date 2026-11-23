@@ -1,6 +1,7 @@
 const { ApiError } = require('../../middleware/errorHandler');
 const { DAYS, MEAL_CATEGORIES } = require('./WeeklyPlanSchema');
 const { normalizeList } = require('./CatalogRepository');
+const { normalizeWorkoutDays } = require('../../src/utils/workoutSchedule');
 
 const ALLERGY_TRANSLATIONS = {
   peanut: ['peanut', 'kacang'],
@@ -130,6 +131,8 @@ class PlanValidator {
     this.assertUniqueDays(plan.workout_schedule, 'workout_schedule');
     this.assertUniqueDays(plan.meal_schedule, 'meal_schedule');
 
+    const explicitWorkoutDays = normalizeWorkoutDays(personalization?.workout_days);
+
     const bannedTerms = this.buildBannedTerms(personalization);
     const halalRequired = Boolean(personalization?.halal_required);
     const dietaryPattern = String(personalization?.dietary_pattern || 'OMNIVORE').toUpperCase();
@@ -169,6 +172,22 @@ class PlanValidator {
           notes: item.notes ? String(item.notes).slice(0, 500) : null,
           orderIndex: items.length,
         });
+      }
+
+      if (explicitWorkoutDays.length > 0) {
+        const isWorkoutDay = explicitWorkoutDays.includes(day);
+        if (!isWorkoutDay && items.length > 0) {
+          throw new ApiError(
+            422,
+            `Hari ${day} bukan hari latihan sesuai jadwal klien, items harus kosong`
+          );
+        }
+        if (isWorkoutDay && items.length === 0) {
+          throw new ApiError(
+            422,
+            `Hari ${day} adalah hari latihan sesuai jadwal klien, items tidak boleh kosong`
+          );
+        }
       }
 
       workouts.push({

@@ -1225,3 +1225,40 @@ dalam rentang 4.000–15.000. Tanggal lampau bersifat immutable.
 - `DELETE /weekly-plans/:id`, `DELETE /workout-plans/:id`, dan
   `DELETE /meal-plans/:id` menolak plan yang sudah publish (`409`); gunakan
   revisi, bukan hapus.
+
+### 7.8 Jadwal Hari Latihan
+
+`PUT /api/v1/client-preferences` menerima:
+
+```json
+{
+  "workoutFrequency": "3 Hari / Minggu",
+  "workoutDays": ["MONDAY", "WEDNESDAY", "FRIDAY"]
+}
+```
+
+Aturan validasi:
+
+- `workoutDays`: 2–6 hari, unik, valid `MONDAY`–`SUNDAY`.
+- Angka pada `workoutFrequency` harus sama dengan panjang `workoutDays`.
+- Client hanya boleh mengubah jadwal 1x per 7 hari (`429`).
+- Trainer tidak boleh mengubah `workoutDays` (`403`).
+- Menyimpan jadwal yang sama tidak dianggap perubahan.
+
+`GET /api/v1/client-preferences` mengembalikan tambahan:
+
+```json
+{
+  "workoutDays": ["MONDAY", "THURSDAY"],
+  "scheduleUpdatedAt": "2026-11-23 10:00:00",
+  "scheduleNextEditAt": "2026-11-30 10:00:00",
+  "scheduleEditAllowed": false,
+  "appliesToWeekStart": "2026-11-30"
+}
+```
+
+`workoutDays` dipakai AI sebagai batas hari workout. Hari di luar daftar wajib
+`title: "Rest"` dan `items: []`. `PlanValidator` menolak plan yang melanggar.
+
+Trainer tidak bisa menambah/mengubah workout item di hari rest (`409`), tetapi
+meal item tetap boleh diedit di hari rest.

@@ -9,6 +9,7 @@ Daftar migrasi (jalankan berurutan):
 | [`2026-11-20_onboarding_full.sql`](./2026-11-20_onboarding_full.sql) | kolom onboarding mobile lengkap + OTP `type` |
 | [`2026-11-22_goal_matrix.sql`](./2026-11-22_goal_matrix.sql) | enum goal diselaraskan dengan matriks Step 1 |
 | [`2026-11-22_ai_weekly_plan.sql`](./2026-11-22_ai_weekly_plan.sql) | publish/lock/version weekly plan AI, target langkah harian, laporan mingguan |
+| [`2026-11-23_workout_schedule.sql`](./2026-11-23_workout_schedule.sql) | hari latihan pilihan user + cooldown edit jadwal |
 
 ---
 
@@ -234,4 +235,33 @@ npm run test:ai
 Test ini memakai mock OpenAI (tidak memanggil API berbayar) dan memeriksa
 auto-publish week 1, visibility draft, target langkah, skor 60/40,
 versioning/soft archive, lock, serta validasi prompt injection.
+
+---
+
+# 2026-11-23 — Jadwal hari latihan
+
+File: [`2026-11-23_workout_schedule.sql`](./2026-11-23_workout_schedule.sql)
+
+Menambahkan jadwal latihan eksplisit per hari:
+
+| Kolom | Fungsi |
+|---|---|
+| `client_preferences.workout_days` | JSON array hari latihan, mis. `["MONDAY","THURSDAY"]` |
+| `client_preferences.schedule_updated_at` | waktu terakhir user mengubah jadwal (cooldown 7 hari) |
+
+Aturan:
+
+- Jumlah hari 2–6 dan harus sama dengan `workout_frequency`.
+- AI hanya boleh membuat workout di hari terpilih; hari lain wajib rest.
+- Client hanya bisa mengubah jadwal 1x per 7 hari.
+- Perubahan jadwal berlaku untuk plan minggu depan yang belum digenerate.
+- Trainer tidak bisa mengubah jadwal client dan tidak bisa menambah workout
+  di hari rest.
+- Client lama tanpa `workout_days` tetap memakai split lama berbasis frekuensi.
+
+Cara menerapkan:
+
+```bash
+mysql -u root fitness_app < migrations/2026-11-23_workout_schedule.sql
+```
 

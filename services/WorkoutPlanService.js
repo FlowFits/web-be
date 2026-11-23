@@ -21,6 +21,14 @@ class WorkoutPlanService {
   async create({ weeklyPlanId, day, title, items = [] }) {
     this.validateDay(day);
 
+    // Lazy require untuk menghindari circular dependency.
+    const weeklyPlanService = require('./WeeklyPlanService');
+    const weeklyPlan = await weeklyPlanRepository.findById(weeklyPlanId);
+    if (!weeklyPlan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
+    if (items.length > 0) {
+      await weeklyPlanService.assertWorkoutDayAllowed(weeklyPlan, day);
+    }
+
     return withTransaction(async () => {
       const plan = await workoutPlanRepository.create({ weeklyPlanId, day, title });
 
@@ -57,6 +65,9 @@ class WorkoutPlanService {
     if (!weeklyPlan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
 
     await weeklyPlanService.assertDayEditable(weeklyPlan, plan.day);
+    if (items.length > 0) {
+      await weeklyPlanService.assertWorkoutDayAllowed(weeklyPlan, plan.day);
+    }
 
     return withTransaction(async () => {
       const revisedPlan = await weeklyPlanService.beginRevision(weeklyPlan.id, {

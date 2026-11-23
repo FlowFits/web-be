@@ -148,7 +148,9 @@ router.put('/client-preferences', asyncHandler(async (req, res) => {
   const { userId, ...data } = req.body;
   if (!userId) throw new ApiError(400, 'userId wajib diisi');
   await assertClientAccess(req, userId);
-  const preferences = await clientPreferenceService.upsert(userId, data);
+  const preferences = await clientPreferenceService.upsert(userId, data, {
+    role: req.user.role,
+  });
   success(res, 'Preferensi klien berhasil disimpan', { preferences });
 }));
 
@@ -427,6 +429,7 @@ router.post('/workout-items', trainerOnly, asyncHandler(async (req, res) => {
   const workoutPlan = await assertWorkoutPlanIdAccess(req, workoutPlanId);
   const weeklyPlan = await weeklyPlanRepository.findById(workoutPlan.weekly_plan_id);
   await weeklyPlanService.assertDayEditable(weeklyPlan, workoutPlan.day);
+  await weeklyPlanService.assertWorkoutDayAllowed(weeklyPlan, workoutPlan.day);
   const revised = await weeklyPlanService.beginRevision(weeklyPlan.id, {
     editedBy: req.user.id,
     reason: 'add_workout_item',

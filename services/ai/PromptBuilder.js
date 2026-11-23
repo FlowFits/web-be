@@ -1,3 +1,5 @@
+const { normalizeWorkoutDays } = require('../../src/utils/workoutSchedule');
+
 const SYSTEM_PROMPT = `Kamu adalah pelatih kebugaran dan ahli gizi bersertifikat untuk aplikasi FlowFits.
 
 TUGAS
@@ -15,6 +17,8 @@ ATURAN WORKOUT
 3. Setiap hari WAJIB muncul tepat satu kali. Hari istirahat boleh berisi items kosong dan title "Rest".
 4. sets 1-10, reps 1-50, rest_seconds 0-300.
 5. Sesuaikan volume dengan goal: weight loss lebih circuit, muscle gain lebih volume, pemula lebih sedikit.
+6. Jika user_context.workoutDays berisi array hari, HANYA hari-hari itu yang boleh memiliki item workout. Hari lain WAJIB title "Rest" dan items kosong. Jumlah hari workout harus sama dengan panjang workoutDays.
+7. Jika hari yang dipilih berurutan, gunakan split full-body/recovery-aware agar otot yang sama tidak dilatih berat dua hari berturut-turut.
 
 ATURAN MEAL
 1. Hanya gunakan food_id yang ada di <food_catalog>. Jangan mengarang ID atau nama makanan.
@@ -66,6 +70,8 @@ class PromptBuilder {
       return this.sanitizeText(value, max);
     };
 
+    const explicitWorkoutDays = normalizeWorkoutDays(personalization?.workout_days);
+
     const userContext = {
       weekNumber,
       weekStart,
@@ -88,6 +94,7 @@ class PromptBuilder {
       maxCookingMinutes: personalization?.max_cooking_minutes ?? null,
       equipmentAccess: clean(personalization?.equipment_access, 40),
       workoutFrequency: personalization?.workout_frequency ?? null,
+      workoutDays: explicitWorkoutDays.length > 0 ? explicitWorkoutDays : null,
       sessionDuration: personalization?.session_duration ?? null,
       workoutStyles: clean(personalization?.workout_styles),
       weeklyAvailability: personalization?.weekly_availability ?? null,
