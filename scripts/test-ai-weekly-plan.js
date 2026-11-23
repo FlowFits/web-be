@@ -530,6 +530,33 @@ async function run() {
     assert(plan1?.review_state === 'AUTO_WEEK1', 'Review state AUTO_WEEK1');
     assert(Boolean(plan1?.published_at), 'Week 1 punya published_at');
 
+    const nutritionMeta = plan1?.ai_meta?.nutritionTargets;
+    assert(
+      nutritionMeta?.policyVersion === 'v2-bmi',
+      'ai_meta menyimpan policyVersion v2-bmi',
+      JSON.stringify(plan1?.ai_meta)
+    );
+    assert(
+      nutritionMeta?.bmiCategory === 'OVERWEIGHT',
+      `ai_meta menyimpan BMI category (${nutritionMeta?.bmiCategory})`
+    );
+    assert(
+      nutritionMeta?.safetyOverride === false,
+      'ai_meta safetyOverride false untuk BMI overweight'
+    );
+    assert(
+      Number(nutritionMeta?.finalDelta) < 0,
+      `BMI policy memberi defisit (${nutritionMeta?.finalDelta})`
+    );
+    const mealTargets = (plan1?.mealPlans || []).map((plan) =>
+      Number(plan.target_calories)
+    );
+    assert(
+      mealTargets.length > 0 &&
+        mealTargets.every((value) => value === Number(nutritionMeta?.calories)),
+      'Target kalori meal plan mengikuti policy server'
+    );
+
     const clientPlans1 = await api('/weekly-plans', { token: clientToken });
     const planIds1 = (clientPlans1.json?.data?.weeklyPlans || []).map((p) => p.id);
     assert(planIds1.includes(plan1.id), 'Klien dapat melihat plan week 1');

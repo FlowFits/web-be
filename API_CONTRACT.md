@@ -1262,3 +1262,57 @@ Aturan validasi:
 
 Trainer tidak bisa menambah/mengubah workout item di hari rest (`409`), tetapi
 meal item tetap boleh diedit di hari rest.
+
+### 7.9 Policy Kalori Meal Plan (BMR + TDEE + BMI)
+
+Target kalori harian **bukan** output AI. Angka dihitung server dari health
+profile:
+
+```text
+BMR = 10 × berat(kg) + 6.25 × tinggi(cm) − 5 × umur + offset gender
+TDEE = BMR × multiplier aktivitas
+target = TDEE + delta policy
+```
+
+Delta policy:
+
+| BMI | Kategori | Policy |
+|---|---|---|
+| < 17.0 | UNDERWEIGHT_SEVERE | surplus 25% TDEE (cap +500) |
+| 17.0–18.4 | UNDERWEIGHT | surplus 20% TDEE (cap +500) |
+| 18.5–24.9 | NORMAL | delta goal lama (−500 / −200 / 0 / +300 / +200) |
+| 25.0–29.9 | OVERWEIGHT | WL −15%, recomp −10%, maintenance −5%, muscle/endurance 0% |
+| 30.0–34.9 | OBESE_I | WL −20%, recomp −15%, maintenance −15%, muscle/endurance −10% |
+| ≥ 35.0 | OBESE_II | WL −25%, recomp −20%, maintenance −20%, muscle/endurance −15% |
+
+Pengaman:
+
+- Total delta dibatasi `[-900, +500]` kkal.
+- Floor: 1200 kkal (female), 1400 kkal (male/other).
+- Underweight + goal `WEIGHT_LOSS`/`RECOMPOSITION` di-override menjadi surplus
+  (`safetyOverride = true`).
+- BMI tidak tersedia → fallback ke delta goal.
+- BMI dihitung ulang dari berat/tinggi terbaru.
+
+`ai_meta.nutritionTargets` menyimpan audit:
+
+```json
+{
+  "bmi": 32.1,
+  "bmiCategory": "OBESE",
+  "bmiTier": "OBESE_I",
+  "goal": "MUSCLE_GAIN",
+  "goalDelta": 300,
+  "bmiPolicyDelta": -224,
+  "finalDelta": -224,
+  "safetyOverride": false,
+  "calories": 2020,
+  "reason": "BMI 32.9 (OBESE_I), goal MUSCLE_GAIN -> defisit 10% TDEE",
+  "policyVersion": "v2-bmi",
+  "tdeeSource": "BMR_ACTIVITY"
+}
+```
+
+AI hanya menentukan makanan dan `portion_g`. `PlanValidator` memakai target
+server, menolak total kalori di luar ±10%, dan melakukan auto-scale porsi bila
+total terlalu kecil/besar.

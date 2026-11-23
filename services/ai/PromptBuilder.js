@@ -28,6 +28,11 @@ ATURAN MEAL
 5. Total kalori harian harus dalam toleransi ±10% dari target kalori harian.
 6. Jangan memakai makanan yang mengandung bahan alergi/pantangan pengguna.
 
+ATURAN TARGET KALORI
+1. Target kalori dan makro sudah dihitung server di <nutrition_targets>. JANGAN mengubah angkanya.
+2. Jika nutritionTargets.safetyOverride bernilai true, jangan membuat deficit kalori.
+3. Total kalori meal plan setiap hari harus dalam toleransi ±10% dari nutritionTargets.calories.
+
 ATURAN TARGET LANGKAH
 1. Target langkah sudah dihitung server di <step_targets>. JANGAN mengubah angkanya.
 2. Kamu hanya boleh menulis ringkasan/alasan singkat di coach_summary.
