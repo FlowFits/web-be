@@ -22,6 +22,40 @@ const trainerOnly = verifyRole('TRAINER');
 router.use(authMiddleware);
 
 // ============================================================
+// AI ONBOARDING — WEEK 1 TANPA TRAINER
+// ============================================================
+
+router.post('/onboarding/first-plan', aiGenerateLimiter, asyncHandler(async (req, res) => {
+  if (req.user.role !== 'CLIENT') {
+    throw new ApiError(403, 'Endpoint ini hanya untuk akun klien');
+  }
+
+  const clientId = req.user.id;
+
+  // Idempotensi: kalau sudah pernah dibuat, jangan generate ulang.
+  const existing = await weeklyPlanService.getActiveByClientId(clientId, {
+    publishedOnly: false,
+  });
+
+  if (existing) {
+    return success(res, 'Plan minggu pertama sudah tersedia', {
+      plan: existing,
+      existing: true,
+    });
+  }
+
+  const result = await weeklyPlanGenerator.generate({
+    clientId,
+    trainerId: null,
+    requestedBy: clientId,
+    startToday: true,
+    publishMode: 'now',
+  });
+
+  success(res, 'Plan AI minggu pertama berhasil dibuat', result, 201);
+}));
+
+// ============================================================
 // AI STATUS
 // ============================================================
 

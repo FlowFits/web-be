@@ -32,7 +32,16 @@ const SYNTHETIC_TITLES = {
 };
 
 class WeeklyPlanGenerator {
-  async resolveWeekStart(clientId, requestedWeekStart = null) {
+  async resolveWeekStart(
+    clientId,
+    requestedWeekStart = null,
+    startToday = false
+  ) {
+    // Onboarding week 1: mulai dari hari ini, bukan Senin berikutnya.
+    if (startToday) {
+      return requestedWeekStart || dateString();
+    }
+
     if (requestedWeekStart) {
       return startOfWeekMonday(requestedWeekStart);
     }
@@ -89,16 +98,20 @@ class WeeklyPlanGenerator {
     notes = null,
     requestedBy = null,
     publishMode = 'auto',
+    startToday = false,
   }) {
     if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
-    if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi');
 
     const personalization = await catalogRepository.getPersonalization(clientId);
     if (!personalization) {
       throw new ApiError(404, 'Profil klien belum lengkap untuk generate plan');
     }
 
-    const weekStart = await this.resolveWeekStart(clientId, requestedWeekStart);
+    const weekStart = await this.resolveWeekStart(
+      clientId,
+      requestedWeekStart,
+      startToday
+    );
     const existingPlan = await weeklyPlanRepository.findByClientAndWeekStart(clientId, weekStart);
     if (existingPlan) {
       throw new ApiError(
@@ -108,6 +121,17 @@ class WeeklyPlanGenerator {
     }
 
     const planCount = await weeklyPlanRepository.countByClientId(clientId);
+    const isFirstWeek = planCount === 0;
+
+    // Week 1 boleh dibuat tanpa trainer (onboarding mandiri). Week 2+
+    // membutuhkan trainer yang sudah terhubung dengan klien.
+    if (!trainerId && !isFirstWeek) {
+      throw new ApiError(
+        400,
+        'trainerId wajib diisi untuk plan minggu ke-2 dan seterusnya'
+      );
+    }
+
     const weekNumber = requestedWeekNumber
       ? Number(requestedWeekNumber)
       : (await weeklyPlanRepository.findMaxWeekNumber(clientId)) + 1;
@@ -115,7 +139,7 @@ class WeeklyPlanGenerator {
 
     const job = await aiGenerationJobRepository.create({
       clientId,
-      requestedBy: requestedBy || trainerId,
+      requestedBy: requestedBy || trainerId || clientId,
       weekNumber,
       weekStart,
       status: 'QUEUED',
@@ -205,7 +229,6 @@ class WeeklyPlanGenerator {
       });
 
       const publishAt = this.computePublishAt(weekStart);
-      const isFirstWeek = planCount === 0;
       // Week 1 selalu auto-publish setelah validasi, termasuk saat dipanggil
       // scheduler dengan mode "schedule". Week 2+ mengikuti jadwal Senin 06:00.
       const shouldPublishNow = isFirstWeek || (
