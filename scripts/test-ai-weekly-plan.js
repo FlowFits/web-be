@@ -705,6 +705,82 @@ async function run() {
     const planIds3 = (clientPlans3.json?.data?.weeklyPlans || []).map((p) => p.id);
     assert(planIds3.includes(plan2.id), 'Plan yang sudah publish terlihat klien');
 
+    // ---------- Onboarding week 1 tanpa trainer ----------
+    const onboardingEmail = `${TEST_PREFIX}onboard-${Date.now()}@flowfits.test`;
+    const regOnboard = await api('/auth/register', {
+      method: 'POST',
+      body: {
+        email: onboardingEmail,
+        password,
+        fullName: 'AI Onboard Client',
+        role: 'CLIENT',
+      },
+    });
+    assert(regOnboard.status === 201, 'Register klien onboarding');
+    const onboardId = regOnboard.json?.data?.user?.id;
+    const onboardToken = regOnboard.json?.data?.token;
+    assert(Boolean(onboardId && onboardToken), 'Token klien onboarding tersedia');
+
+    const hpOnboard = await api('/health-profile', {
+      method: 'POST',
+      token: onboardToken,
+      body: {
+        userId: onboardId,
+        currentWeight: 70,
+        height: 170,
+        age: 25,
+        gender: 'MALE',
+        goal: 'WEIGHT_LOSS',
+        activityLevel: 'MODERATE',
+        experienceLevel: 'BEGINNER',
+        injuries: [],
+        allergies: [],
+      },
+    });
+    assert(hpOnboard.status === 201, 'Health profile onboarding');
+
+    const prefsOnboard = await api('/client-preferences', {
+      method: 'PUT',
+      token: onboardToken,
+      body: {
+        userId: onboardId,
+        dietaryPattern: 'Omnivore',
+        halalRequired: true,
+        workoutFrequency: '5 Hari / Minggu',
+        workoutDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
+      },
+    });
+    assert(prefsOnboard.status === 200, 'Preferensi onboarding');
+
+    mockPlan = await buildMockPlan(onboardId);
+    const onboardGen = await api('/ai/onboarding/first-plan', {
+      method: 'POST',
+      token: onboardToken,
+    });
+    assert(
+      onboardGen.status === 201,
+      'Onboarding first-plan 201',
+      JSON.stringify(onboardGen.json)
+    );
+    const onboardPlan = onboardGen.json?.data?.plan;
+    assert(Boolean(onboardPlan?.published_at), 'Onboarding plan langsung publish');
+    assert(onboardPlan?.review_state === 'AUTO_WEEK1', 'Onboarding plan AUTO_WEEK1');
+    assert(onboardPlan?.trainer_id == null, 'Onboarding plan tanpa trainer');
+
+    const onboardAgain = await api('/ai/onboarding/first-plan', {
+      method: 'POST',
+      token: onboardToken,
+    });
+    assert(
+      onboardAgain.status === 200 && onboardAgain.json?.data?.existing === true,
+      'Onboarding first-plan idempoten',
+      JSON.stringify(onboardAgain.json)
+    );
+    assert(
+      onboardAgain.json?.data?.plan?.id === onboardPlan.id,
+      'Plan onboarding sama saat dipanggil ulang'
+    );
+
     // ---------- Scheduler tick (publish & lock idempotent) ----------
     const { runSchedulerOnce } = require('../src/jobs/weeklyPlanScheduler');
     const tick = await runSchedulerOnce();
