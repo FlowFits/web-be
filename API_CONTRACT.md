@@ -1226,6 +1226,55 @@ dalam rentang 4.000–15.000. Tanggal lampau bersifat immutable.
   `DELETE /meal-plans/:id` menolak plan yang sudah publish (`409`); gunakan
   revisi, bukan hapus.
 
+### 7.8 Katalog Makanan & Latihan
+
+Dua endpoint baca-saja untuk kebutuhan web dan mobile. Keduanya memakai data
+hasil normalisasi (`foods` dan `exercises`) dan tidak mengubah data.
+
+#### `GET /api/v1/foods`
+
+- **Query:** `q`, `menuType` (`INDONESIA`/`INTERNATIONAL`), `limit`, `offset`, `grams`
+- **Response:** `{ foods: [...], pagination }` — setiap item berisi `per100g`,
+  `defaultPortion`, dan `portionPresets` (URT).
+
+#### `GET /api/v1/exercises`
+
+- **Auth:** Bearer Token
+- **Query:** `q`, `bodyPart`, `equipment`, `level`
+  (`Beginner`/`Intermediate`/`Expert`), `exerciseType`, `limit`, `offset`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar exercise berhasil diambil",
+    "data": {
+      "exercises": [
+        {
+          "exerciseId": "EX-0001",
+          "exerciseName": "1.5-rep push-up",
+          "bodyPart": "Chest",
+          "equipment": "Bodyweight",
+          "level": "Intermediate",
+          "exerciseType": "Strength",
+          "description": "..."
+        }
+      ],
+      "filters": {
+        "bodyParts": ["Abdominals", "Chest"],
+        "equipment": ["Barbell", "Bodyweight"],
+        "levels": ["Beginner", "Intermediate", "Expert"],
+        "exerciseTypes": ["Cardio", "Strength"]
+      },
+      "pagination": { "total": 2874, "limit": 30, "offset": 0 }
+    }
+  }
+  ```
+
+#### `GET /api/v1/exercises/:exerciseId`
+
+Mengembalikan satu item pada field `exercise`. `404` jika ID tidak ada.
+
+
 ### 7.8 Jadwal Hari Latihan
 
 `PUT /api/v1/client-preferences` menerima:

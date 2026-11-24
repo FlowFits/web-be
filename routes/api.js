@@ -27,6 +27,7 @@ const mealItemRepository = require('../repositories/MealItemRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
 const foodService = require('../services/FoodService');
 const foodEstimateService = require('../services/FoodEstimateService');
+const exerciseService = require('../services/ExerciseService');
 const trainerInviteService = require('../services/TrainerInviteService');
 const dailyLogRepository = require('../repositories/DailyLogRepository');
 const dailyStepTargetService = require('../services/DailyStepTargetService');
@@ -701,6 +702,29 @@ router.post('/foods/estimate', aiEstimateLimiter, asyncHandler(async (req, res) 
     skipCache: skipCache === true,
   });
   success(res, 'Estimasi nutrisi makanan berhasil dibuat', { estimate });
+}));
+
+// ============================================================
+// EXERCISES CATALOG (workout library)
+// ============================================================
+
+router.get('/exercises', asyncHandler(async (req, res) => {
+  const { q = '', bodyPart, equipment, level, exerciseType, limit = 30, offset = 0 } = req.query;
+  const result = await exerciseService.search({
+    q,
+    bodyPart,
+    equipment,
+    level,
+    exerciseType,
+    limit,
+    offset,
+  });
+  success(res, 'Daftar exercise berhasil diambil', result);
+}));
+
+router.get('/exercises/:exerciseId', asyncHandler(async (req, res) => {
+  const exercise = await exerciseService.getById(req.params.exerciseId);
+  success(res, 'Detail exercise berhasil diambil', { exercise });
 }));
 
 // ============================================================
