@@ -7,9 +7,11 @@ const mealItemRepository = require('../repositories/MealItemRepository');
 const workoutPlanService = require('./WorkoutPlanService');
 const mealPlanService = require('./MealPlanService');
 const dailyStepTargetService = require('./DailyStepTargetService');
+const clientPreferenceRepository = require('../repositories/ClientPreferenceRepository');
 const { withTransaction } = require('../src/config/database');
 const { ApiError } = require('../middleware/errorHandler');
 const { addDays, isPast } = require('../src/utils/time');
+const { normalizeWorkoutDays } = require('../src/utils/workoutSchedule');
 
 const PLAN_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
@@ -206,6 +208,27 @@ class WeeklyPlanService {
   }
 
   /**
+   * Cegah trainer menambah/mengubah workout di hari rest sesuai jadwal klien.
+   * Jadwal null = data lama, tidak diblokir.
+   */
+  async assertWorkoutDayAllowed(plan, day) {
+    if (!plan) throw new ApiError(404, 'Weekly plan tidak ditemukan');
+    const normalizedDay = String(day || '').toUpperCase();
+    if (!PLAN_DAYS.includes(normalizedDay)) return;
+
+    const preferences = await clientPreferenceRepository.findByUserId(plan.client_id);
+    const workoutDays = normalizeWorkoutDays(preferences?.workout_days);
+    if (workoutDays.length === 0) return;
+
+    if (!workoutDays.includes(normalizedDay)) {
+      throw new ApiError(
+        409,
+        `Hari ${normalizedDay} adalah rest day sesuai jadwal klien dan tidak bisa ditambah workout`
+      );
+    }
+  }
+
+  /**
    * Dipanggil sebelum trainer mengubah isi plan.
    * Menyimpan snapshot versi lama dan menaikkan current_version.
    */
@@ -320,6 +343,9 @@ class WeeklyPlanService {
     const editLocked = plan.review_state === 'LOCKED'
       || (plan.edit_locked_at ? isPast(plan.edit_locked_at) : false);
 
+    const preferences = await clientPreferenceRepository.findByUserId(plan.client_id);
+    const workoutDays = normalizeWorkoutDays(preferences?.workout_days);
+
     return {
       ...plan,
       ai_meta: aiMeta,
@@ -329,6 +355,8 @@ class WeeklyPlanService {
       isPublished: Boolean(plan.published_at),
       isEditLocked: editLocked,
       canEdit: !editLocked,
+      workoutDays: workoutDays.length > 0 ? workoutDays : null,
+      workoutFrequency: preferences?.workout_frequency || null,
       workoutPlans: enrichedWorkouts,
       mealPlans: enrichedMeals,
     };

@@ -332,7 +332,19 @@ async function run() {
       assert(delCustomRes.status === 200, 'DELETE /custom-meals/:id berhasil (200 OK)');
     }
 
-    // 5.5 Trainer Invites: Create & List
+    // 5.5 Exercises Catalog (Workout Library)
+    const exercisesRes = await fetch(
+      `${baseUrl}/api/v1/exercises?q=push&limit=5`,
+      { headers: { Authorization: `Bearer ${trainerToken}` } }
+    );
+    const exercisesData = await exercisesRes.json();
+    assert(exercisesRes.status === 200, 'GET /exercises berhasil (200 OK)');
+    assert(Array.isArray(exercisesData.data?.exercises), 'Daftar exercises berbentuk array');
+    assert(exercisesData.data?.exercises?.length > 0, 'Pencarian exercise mengembalikan data');
+    assert(Boolean(exercisesData.data?.filters?.bodyParts?.length), 'Filter body part tersedia');
+    assert(typeof exercisesData.data?.pagination?.total === 'number', 'Pagination exercise tersedia');
+
+    // 5.6 Trainer Invites: Create & List
     const inviteRes = await fetch(`${baseUrl}/api/v1/trainer/invites`, {
       method: 'POST',
       headers: {

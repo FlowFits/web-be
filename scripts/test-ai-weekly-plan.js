@@ -128,18 +128,13 @@ async function buildMockPlan(clientId) {
 
 async function run() {
   let serverInstance = null;
-  let baseUrl = process.env.API_URL || 'http://127.0.0.1:5000';
-
-  const running = await isServerRunning(baseUrl);
-  if (running) {
-    console.log(`[INFO] Memakai server yang sudah aktif di ${baseUrl}`);
-  } else {
-    if (app.migrationsReady) await app.migrationsReady.catch(() => {});
-    serverInstance = http.createServer(app);
-    await new Promise((resolve) => serverInstance.listen(0, '127.0.0.1', resolve));
-    baseUrl = `http://127.0.0.1:${serverInstance.address().port}`;
-    console.log(`[INFO] Server in-process siap di ${baseUrl}`);
-  }
+  // Selalu pakai server in-process supaya mock OpenAI di bawah benar-benar
+  // dipakai (tidak bergantung pada dev server di port 5000).
+  if (app.migrationsReady) await app.migrationsReady.catch(() => {});
+  serverInstance = http.createServer(app);
+  await new Promise((resolve) => serverInstance.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${serverInstance.address().port}`;
+  console.log(`[INFO] Server in-process siap di ${baseUrl}`);
 
   let passed = 0;
   let failed = 0;
@@ -227,11 +222,27 @@ async function run() {
         foodDislikes: [],
         foodIntolerances: [],
         equipmentAccess: 'FULL_GYM',
-        workoutFrequency: 4,
+        workoutFrequency: '5 Hari / Minggu',
+        workoutDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
         mealFrequency: 3,
       },
     });
     assert(prefs.status === 200, 'Preferensi klien disimpan');
+
+    const trainerSchedule = await api('/client-preferences', {
+      method: 'PUT',
+      token: trainerToken,
+      body: {
+        userId: clientId,
+        workoutFrequency: '2 Hari / Minggu',
+        workoutDays: ['MONDAY', 'FRIDAY'],
+      },
+    });
+    assert(
+      trainerSchedule.status === 403,
+      'Trainer tidak bisa mengubah jadwal klien',
+      String(trainerSchedule.status)
+    );
 
     // ---------- Mock OpenAI ----------
     let mockPlan = null;
@@ -372,6 +383,92 @@ async function run() {
       'tepat 7 hari'
     );
 
+    const scheduledDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'];
+
+    expectValidationError(
+      () => planValidator.validate({
+        plan: {
+          coach_summary: 'x',
+          daily_calorie_target: 2000,
+          workout_schedule: restDays.map((entry, index) =>
+            index === 0
+              ? { ...entry, items: [{ exercise_id: 'EX-1', sets: 3, reps: 10, rest_seconds: 60, notes: '' }] }
+              : entry
+          ),
+          meal_schedule: baseMeal('F1'),
+        },
+        exerciseMap: new Map([['EX-1', { exerciseName: 'Push Up' }]]),
+        foodMap: new Map(),
+        personalization: { allergies: [], workout_days: ['THURSDAY', 'SUNDAY'] },
+        nutritionTargets: { calories: 2000 },
+      }),
+      'Workout di hari rest ditolak',
+      'bukan hari latihan'
+    );
+
+    expectValidationError(
+      () => planValidator.validate({
+        plan: {
+          coach_summary: 'x',
+          daily_calorie_target: 2000,
+          workout_schedule: restDays,
+          meal_schedule: baseMeal('F1'),
+        },
+        exerciseMap: new Map(),
+        foodMap: new Map(),
+        personalization: { allergies: [], workout_days: scheduledDays },
+        nutritionTargets: { calories: 2000 },
+      }),
+      'Hari latihan tanpa item ditolak',
+      'items tidak boleh kosong'
+    );
+
+    // AI sering memberi porsi terlalu kecil. Validator harus menyesuaikan
+    // porsi supaya total kalori masuk toleransi ±10%.
+    const scaled = planValidator.validate({
+      plan: {
+        coach_summary: 'x',
+        daily_calorie_target: 2000,
+        workout_schedule: restDays,
+        meal_schedule: DAYS.map((day) => ({
+          day,
+          target_calories: 2000,
+          target_protein_g: 150,
+          target_carbs_g: 250,
+          target_fats_g: 70,
+          items: [
+            {
+              meal_category: 'BREAKFAST',
+              food_id: 'F1',
+              portion_g: 100,
+              notes: '',
+            },
+          ],
+        })),
+      },
+      exerciseMap: new Map(),
+      foodMap: new Map([['F1', {
+        food_name: 'Nasi Putih',
+        calories_per_100g: 600,
+        protein_g_per_100g: 10,
+        carbs_g_per_100g: 80,
+        fat_g_per_100g: 5,
+      }]]),
+      personalization: { allergies: [] },
+      nutritionTargets: { calories: 2000, protein: 150, carbs: 250, fats: 70 },
+    });
+    const scaledDay = scaled.meals[0];
+    assert(
+      scaledDay.items[0].portionG > 100,
+      'Porsi kecil diperbesar otomatis',
+      String(scaledDay.items[0].portionG)
+    );
+    assert(
+      Math.abs(scaledDay.totalCalories - 2000) <= 200,
+      'Kalori setelah auto-scale dalam toleransi',
+      String(scaledDay.totalCalories)
+    );
+
     // ---------- Skor 60/40 & target langkah (unit) ----------
     assert(
       weeklyReportService.computeCompliance(80, 50, 10, 10) === 68,
@@ -432,6 +529,33 @@ async function run() {
     assert(gen1.json?.data?.autoPublished === true, 'Week 1 auto-publish');
     assert(plan1?.review_state === 'AUTO_WEEK1', 'Review state AUTO_WEEK1');
     assert(Boolean(plan1?.published_at), 'Week 1 punya published_at');
+
+    const nutritionMeta = plan1?.ai_meta?.nutritionTargets;
+    assert(
+      nutritionMeta?.policyVersion === 'v2-bmi',
+      'ai_meta menyimpan policyVersion v2-bmi',
+      JSON.stringify(plan1?.ai_meta)
+    );
+    assert(
+      nutritionMeta?.bmiCategory === 'OVERWEIGHT',
+      `ai_meta menyimpan BMI category (${nutritionMeta?.bmiCategory})`
+    );
+    assert(
+      nutritionMeta?.safetyOverride === false,
+      'ai_meta safetyOverride false untuk BMI overweight'
+    );
+    assert(
+      Number(nutritionMeta?.finalDelta) < 0,
+      `BMI policy memberi defisit (${nutritionMeta?.finalDelta})`
+    );
+    const mealTargets = (plan1?.mealPlans || []).map((plan) =>
+      Number(plan.target_calories)
+    );
+    assert(
+      mealTargets.length > 0 &&
+        mealTargets.every((value) => value === Number(nutritionMeta?.calories)),
+      'Target kalori meal plan mengikuti policy server'
+    );
 
     const clientPlans1 = await api('/weekly-plans', { token: clientToken });
     const planIds1 = (clientPlans1.json?.data?.weeklyPlans || []).map((p) => p.id);
@@ -580,6 +704,56 @@ async function run() {
     );
     assert(Number(logRows[0].n) > 0, 'Riwayat log user tetap ada setelah edit', String(logRows[0].n));
 
+    const restWorkout = workoutPlans.find(
+      (wp) => wp.day === 'THURSDAY' && (wp.items || []).length === 0
+    );
+    if (restWorkout) {
+      const restEdit = await api(`/workout-plans/${restWorkout.id}/items`, {
+        method: 'PUT',
+        token: trainerToken,
+        body: {
+          items: [
+            {
+              exerciseName: 'Tidak boleh masuk rest day',
+              sets: 3,
+              reps: 10,
+              restSeconds: 60,
+            },
+          ],
+        },
+      });
+      assert(
+        restEdit.status === 409,
+        'Trainer tidak bisa menambah workout di rest day',
+        String(restEdit.status)
+      );
+    }
+
+    const restMeal = mealPlans.find((mp) => mp.day === 'THURSDAY');
+    if (restMeal) {
+      const mealEdit = await api(`/meal-plans/${restMeal.id}/items`, {
+        method: 'PUT',
+        token: trainerToken,
+        body: {
+          items: [
+            {
+              mealCategory: 'SNACK',
+              foodName: 'Apel',
+              calories: 95,
+              protein: 0,
+              carbs: 25,
+              fats: 0,
+            },
+          ],
+        },
+      });
+      assert(
+        mealEdit.status === 200,
+        'Meal di rest day tetap boleh diedit',
+        String(mealEdit.status)
+      );
+    }
+
     // ---------- Lock ----------
     const lockRes = await api(`/weekly-plans/${plan1.id}/lock`, {
       method: 'POST',
@@ -603,6 +777,82 @@ async function run() {
     const clientPlans3 = await api('/weekly-plans', { token: clientToken });
     const planIds3 = (clientPlans3.json?.data?.weeklyPlans || []).map((p) => p.id);
     assert(planIds3.includes(plan2.id), 'Plan yang sudah publish terlihat klien');
+
+    // ---------- Onboarding week 1 tanpa trainer ----------
+    const onboardingEmail = `${TEST_PREFIX}onboard-${Date.now()}@flowfits.test`;
+    const regOnboard = await api('/auth/register', {
+      method: 'POST',
+      body: {
+        email: onboardingEmail,
+        password,
+        fullName: 'AI Onboard Client',
+        role: 'CLIENT',
+      },
+    });
+    assert(regOnboard.status === 201, 'Register klien onboarding');
+    const onboardId = regOnboard.json?.data?.user?.id;
+    const onboardToken = regOnboard.json?.data?.token;
+    assert(Boolean(onboardId && onboardToken), 'Token klien onboarding tersedia');
+
+    const hpOnboard = await api('/health-profile', {
+      method: 'POST',
+      token: onboardToken,
+      body: {
+        userId: onboardId,
+        currentWeight: 70,
+        height: 170,
+        age: 25,
+        gender: 'MALE',
+        goal: 'WEIGHT_LOSS',
+        activityLevel: 'MODERATE',
+        experienceLevel: 'BEGINNER',
+        injuries: [],
+        allergies: [],
+      },
+    });
+    assert(hpOnboard.status === 201, 'Health profile onboarding');
+
+    const prefsOnboard = await api('/client-preferences', {
+      method: 'PUT',
+      token: onboardToken,
+      body: {
+        userId: onboardId,
+        dietaryPattern: 'Omnivore',
+        halalRequired: true,
+        workoutFrequency: '5 Hari / Minggu',
+        workoutDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
+      },
+    });
+    assert(prefsOnboard.status === 200, 'Preferensi onboarding');
+
+    mockPlan = await buildMockPlan(onboardId);
+    const onboardGen = await api('/ai/onboarding/first-plan', {
+      method: 'POST',
+      token: onboardToken,
+    });
+    assert(
+      onboardGen.status === 201,
+      'Onboarding first-plan 201',
+      JSON.stringify(onboardGen.json)
+    );
+    const onboardPlan = onboardGen.json?.data?.plan;
+    assert(Boolean(onboardPlan?.published_at), 'Onboarding plan langsung publish');
+    assert(onboardPlan?.review_state === 'AUTO_WEEK1', 'Onboarding plan AUTO_WEEK1');
+    assert(onboardPlan?.trainer_id == null, 'Onboarding plan tanpa trainer');
+
+    const onboardAgain = await api('/ai/onboarding/first-plan', {
+      method: 'POST',
+      token: onboardToken,
+    });
+    assert(
+      onboardAgain.status === 200 && onboardAgain.json?.data?.existing === true,
+      'Onboarding first-plan idempoten',
+      JSON.stringify(onboardAgain.json)
+    );
+    assert(
+      onboardAgain.json?.data?.plan?.id === onboardPlan.id,
+      'Plan onboarding sama saat dipanggil ulang'
+    );
 
     // ---------- Scheduler tick (publish & lock idempotent) ----------
     const { runSchedulerOnce } = require('../src/jobs/weeklyPlanScheduler');

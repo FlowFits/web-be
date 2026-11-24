@@ -1225,3 +1225,143 @@ dalam rentang 4.000–15.000. Tanggal lampau bersifat immutable.
 - `DELETE /weekly-plans/:id`, `DELETE /workout-plans/:id`, dan
   `DELETE /meal-plans/:id` menolak plan yang sudah publish (`409`); gunakan
   revisi, bukan hapus.
+
+### 7.8 Katalog Makanan & Latihan
+
+Dua endpoint baca-saja untuk kebutuhan web dan mobile. Keduanya memakai data
+hasil normalisasi (`foods` dan `exercises`) dan tidak mengubah data.
+
+#### `GET /api/v1/foods`
+
+- **Query:** `q`, `menuType` (`INDONESIA`/`INTERNATIONAL`), `limit`, `offset`, `grams`
+- **Response:** `{ foods: [...], pagination }` — setiap item berisi `per100g`,
+  `defaultPortion`, dan `portionPresets` (URT).
+
+#### `GET /api/v1/exercises`
+
+- **Auth:** Bearer Token
+- **Query:** `q`, `bodyPart`, `equipment`, `level`
+  (`Beginner`/`Intermediate`/`Expert`), `exerciseType`, `limit`, `offset`
+- **Response 200 OK:**
+  ```json
+  {
+    "status": "success",
+    "message": "Daftar exercise berhasil diambil",
+    "data": {
+      "exercises": [
+        {
+          "exerciseId": "EX-0001",
+          "exerciseName": "1.5-rep push-up",
+          "bodyPart": "Chest",
+          "equipment": "Bodyweight",
+          "level": "Intermediate",
+          "exerciseType": "Strength",
+          "description": "..."
+        }
+      ],
+      "filters": {
+        "bodyParts": ["Abdominals", "Chest"],
+        "equipment": ["Barbell", "Bodyweight"],
+        "levels": ["Beginner", "Intermediate", "Expert"],
+        "exerciseTypes": ["Cardio", "Strength"]
+      },
+      "pagination": { "total": 2874, "limit": 30, "offset": 0 }
+    }
+  }
+  ```
+
+#### `GET /api/v1/exercises/:exerciseId`
+
+Mengembalikan satu item pada field `exercise`. `404` jika ID tidak ada.
+
+
+### 7.8 Jadwal Hari Latihan
+
+`PUT /api/v1/client-preferences` menerima:
+
+```json
+{
+  "workoutFrequency": "3 Hari / Minggu",
+  "workoutDays": ["MONDAY", "WEDNESDAY", "FRIDAY"]
+}
+```
+
+Aturan validasi:
+
+- `workoutDays`: 2–6 hari, unik, valid `MONDAY`–`SUNDAY`.
+- Angka pada `workoutFrequency` harus sama dengan panjang `workoutDays`.
+- Client hanya boleh mengubah jadwal 1x per 7 hari (`429`).
+- Trainer tidak boleh mengubah `workoutDays` (`403`).
+- Menyimpan jadwal yang sama tidak dianggap perubahan.
+
+`GET /api/v1/client-preferences` mengembalikan tambahan:
+
+```json
+{
+  "workoutDays": ["MONDAY", "THURSDAY"],
+  "scheduleUpdatedAt": "2026-11-23 10:00:00",
+  "scheduleNextEditAt": "2026-11-30 10:00:00",
+  "scheduleEditAllowed": false,
+  "appliesToWeekStart": "2026-11-30"
+}
+```
+
+`workoutDays` dipakai AI sebagai batas hari workout. Hari di luar daftar wajib
+`title: "Rest"` dan `items: []`. `PlanValidator` menolak plan yang melanggar.
+
+Trainer tidak bisa menambah/mengubah workout item di hari rest (`409`), tetapi
+meal item tetap boleh diedit di hari rest.
+
+### 7.9 Policy Kalori Meal Plan (BMR + TDEE + BMI)
+
+Target kalori harian **bukan** output AI. Angka dihitung server dari health
+profile:
+
+```text
+BMR = 10 × berat(kg) + 6.25 × tinggi(cm) − 5 × umur + offset gender
+TDEE = BMR × multiplier aktivitas
+target = TDEE + delta policy
+```
+
+Delta policy:
+
+| BMI | Kategori | Policy |
+|---|---|---|
+| < 17.0 | UNDERWEIGHT_SEVERE | surplus 25% TDEE (cap +500) |
+| 17.0–18.4 | UNDERWEIGHT | surplus 20% TDEE (cap +500) |
+| 18.5–24.9 | NORMAL | delta goal lama (−500 / −200 / 0 / +300 / +200) |
+| 25.0–29.9 | OVERWEIGHT | WL −15%, recomp −10%, maintenance −5%, muscle/endurance 0% |
+| 30.0–34.9 | OBESE_I | WL −20%, recomp −15%, maintenance −15%, muscle/endurance −10% |
+| ≥ 35.0 | OBESE_II | WL −25%, recomp −20%, maintenance −20%, muscle/endurance −15% |
+
+Pengaman:
+
+- Total delta dibatasi `[-900, +500]` kkal.
+- Floor: 1200 kkal (female), 1400 kkal (male/other).
+- Underweight + goal `WEIGHT_LOSS`/`RECOMPOSITION` di-override menjadi surplus
+  (`safetyOverride = true`).
+- BMI tidak tersedia → fallback ke delta goal.
+- BMI dihitung ulang dari berat/tinggi terbaru.
+
+`ai_meta.nutritionTargets` menyimpan audit:
+
+```json
+{
+  "bmi": 32.1,
+  "bmiCategory": "OBESE",
+  "bmiTier": "OBESE_I",
+  "goal": "MUSCLE_GAIN",
+  "goalDelta": 300,
+  "bmiPolicyDelta": -224,
+  "finalDelta": -224,
+  "safetyOverride": false,
+  "calories": 2020,
+  "reason": "BMI 32.9 (OBESE_I), goal MUSCLE_GAIN -> defisit 10% TDEE",
+  "policyVersion": "v2-bmi",
+  "tdeeSource": "BMR_ACTIVITY"
+}
+```
+
+AI hanya menentukan makanan dan `portion_g`. `PlanValidator` memakai target
+server, menolak total kalori di luar ±10%, dan melakukan auto-scale porsi bila
+total terlalu kecil/besar.

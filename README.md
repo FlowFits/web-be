@@ -150,6 +150,13 @@ menjalankan alur publish otomatis:
    ditampilkan sebagai total aktual/target dan **tidak masuk skor**.
 5. Edit setelah publish menyimpan versi baru dan meng-soft-archive item lama,
    jadi riwayat penyelesaian user tidak hilang.
+6. **Jadwal hari latihan** dipilih user di Step 2 (2–6 hari). AI hanya membuat
+   workout di hari terpilih; hari lain menjadi rest day. Client bisa mengubah
+   jadwal maksimal 1x per 7 hari dan perubahan berlaku untuk plan minggu depan.
+7. **Target kalori meal plan** dihitung deterministik dari health profile
+   (BMR → TDEE → policy goal + BMI), bukan dari AI. BMI abnormal menjadi
+   safety/policy layer: underweight mendapat surplus, overweight/obese
+   mendapat deficit berbasis persentase TDEE.
 
 Isi dulu variabel berikut di `.env`:
 

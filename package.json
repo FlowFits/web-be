@@ -10,6 +10,7 @@
     "smoke": "node scripts/smoke.js",
     "test": "node scripts/smoke.js",
     "test:ai": "node scripts/test-ai-weekly-plan.js",
+    "test:nutrition": "node scripts/test-nutrition-targets.js",
     "check:contracts": "node scripts/check-contracts.js"
   },
   "repository": {

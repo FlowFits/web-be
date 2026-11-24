@@ -52,6 +52,9 @@ jobs:
       - name: Seed database
         run: npm run seed
 
+      - name: Import exercise catalog
+        run: node scripts/import-exercises.js
+
       - name: Run smoke test
         run: npm test
 

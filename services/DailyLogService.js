@@ -8,9 +8,10 @@ const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
 const workoutPlanRepository = require('../repositories/WorkoutPlanRepository');
 const mealPlanRepository = require('../repositories/MealPlanRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
+const trainerClientRepository = require('../repositories/TrainerClientRepository');
 const dailyStepTargetService = require('./DailyStepTargetService');
 const { ApiError } = require('../middleware/errorHandler');
-const { isPast } = require('../src/utils/time');
+const { isPast, dateOnly } = require('../src/utils/time');
 
 const isPlanPublished = (plan) => Boolean(
   plan
@@ -109,6 +110,15 @@ class DailyLogService {
     const user = await userRepository.findById(clientId);
     if (!user) throw new ApiError(404, 'User tidak ditemukan');
 
+    const trainerLinks = await trainerClientRepository.findByClientId(clientId);
+    const trainer = trainerLinks[0]
+      ? {
+          id: trainerLinks[0].trainer_id,
+          name: trainerLinks[0].trainer_name,
+          email: trainerLinks[0].trainer_email,
+        }
+      : null;
+
     // 1. Ensure daily log exists for this date
     let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, date);
     if (!dailyLog) {
@@ -147,6 +157,8 @@ class DailyLogService {
       weeklySummary = {
         id: weeklyPlan.id,
         weekNumber: weeklyPlan.week_number,
+        startDate: dateOnly(weeklyPlan.start_date),
+        endDate: dateOnly(weeklyPlan.end_date),
         status: weeklyPlan.status,
         reviewState: weeklyPlan.review_state || null,
         publishedAt: weeklyPlan.published_at || null,
@@ -347,6 +359,7 @@ class DailyLogService {
       workout: workoutData,
       meal: mealData,
       weeklySummary,
+      trainer,
     };
   }
 

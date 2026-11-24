@@ -1,17 +1,112 @@
 const clientPreferenceRepository = require('../repositories/ClientPreferenceRepository');
+const weeklyPlanRepository = require('../repositories/WeeklyPlanRepository');
 const { ApiError } = require('../middleware/errorHandler');
+const {
+  normalizeWorkoutDays,
+  validateWorkoutDays,
+  parseFrequency,
+} = require('../src/utils/workoutSchedule');
+const {
+  dateString,
+  dateTimeString,
+  addDays,
+  startOfWeekMonday,
+} = require('../src/utils/time');
+
+const SCHEDULE_COOLDOWN_DAYS = 7;
 
 class ClientPreferenceService {
   async getByUserId(userId) {
     const prefs = await clientPreferenceRepository.findByUserId(userId);
     if (!prefs) throw new ApiError(404, 'Preferensi klien tidak ditemukan');
-    return clientPreferenceRepository.format(prefs);
+    return this.formatPreference(prefs);
   }
 
-  async upsert(userId, data) {
+  async upsert(userId, data, { role = 'CLIENT' } = {}) {
     const normalized = this.validate(data);
+
+    const existing = await clientPreferenceRepository.findByUserId(userId);
+    const incomingDays = normalized.workoutDays;
+
+    // Jangan biarkan label frekuensi berubah tanpa mengirim daftar hari,
+    // karena itu membuat jadwal dan label tidak konsisten.
+    if (
+      data.workoutDays === undefined &&
+      data.workoutFrequency !== undefined &&
+      existing
+    ) {
+      const existingDays = normalizeWorkoutDays(existing.workout_days);
+      if (existingDays.length > 0) {
+        const frequency = parseFrequency(data.workoutFrequency);
+        if (frequency != null && frequency !== existingDays.length) {
+          throw new ApiError(
+            400,
+            `workoutFrequency harus ${existingDays.length} Hari / Minggu`
+          );
+        }
+      }
+    }
+
+    if (incomingDays !== undefined && existing) {
+      const existingDays = normalizeWorkoutDays(existing.workout_days);
+      const daysChanged = JSON.stringify(existingDays) !== JSON.stringify(incomingDays);
+
+      if (daysChanged) {
+        if (role === 'TRAINER') {
+          throw new ApiError(403, 'Jadwal latihan hanya bisa diubah oleh klien');
+        }
+
+        const nextAllowedAt = this.nextEditAt(existing.schedule_updated_at);
+        if (nextAllowedAt && nextAllowedAt.getTime() > Date.now()) {
+          throw new ApiError(
+            429,
+            `Jadwal latihan hanya bisa diubah 1x per 7 hari. Coba lagi setelah ${dateTimeString(nextAllowedAt)}`
+          );
+        }
+
+        normalized.scheduleUpdatedAt = new Date();
+      }
+    }
+
     const saved = await clientPreferenceRepository.upsert(userId, normalized);
-    return clientPreferenceRepository.format(saved);
+    return this.formatPreference(saved);
+  }
+
+  async formatPreference(row) {
+    if (!row) return null;
+    const formatted = clientPreferenceRepository.format(row);
+    const days = normalizeWorkoutDays(formatted.workout_days);
+    const nextEditAt = this.nextEditAt(formatted.schedule_updated_at);
+
+    return {
+      ...formatted,
+      workoutDays: days.length > 0 ? days : null,
+      scheduleUpdatedAt: formatted.schedule_updated_at || null,
+      scheduleNextEditAt: nextEditAt ? dateTimeString(nextEditAt) : null,
+      scheduleEditAllowed: !nextEditAt || nextEditAt.getTime() <= Date.now(),
+      appliesToWeekStart: await this.computeAppliesToWeekStart(formatted.user_id),
+    };
+  }
+
+  nextEditAt(value) {
+    if (!value) return null;
+    const parsed = value instanceof Date
+      ? new Date(value.getTime())
+      : new Date(String(value).replace(' ', 'T'));
+    if (Number.isNaN(parsed.getTime())) return null;
+    parsed.setDate(parsed.getDate() + SCHEDULE_COOLDOWN_DAYS);
+    return parsed;
+  }
+
+  /**
+   * Perubahan jadwal dipakai untuk plan minggu depan yang belum digenerate.
+   * Kalau plan Senin depan sudah ada, pakai minggu setelahnya.
+   */
+  async computeAppliesToWeekStart(userId) {
+    const today = dateString();
+    const nextMonday = addDays(startOfWeekMonday(today), 7);
+    const existing = await weeklyPlanRepository.findByClientAndWeekStart(userId, nextMonday);
+    return existing ? addDays(nextMonday, 7) : nextMonday;
   }
 
   // Buang field yang tidak dikenal dan normalisasi nilai label -> enum.
@@ -88,6 +183,27 @@ class ClientPreferenceService {
         }
         out[key] = data[key].map((item) => String(item).trim()).filter(Boolean);
       }
+    }
+
+    // Jadwal hari latihan eksplisit. Kalau ada, jumlahnya harus 2-6 dan
+    // konsisten dengan label workoutFrequency.
+    if (data.workoutDays !== undefined && data.workoutDays !== null) {
+      const check = validateWorkoutDays(data.workoutDays);
+      if (!check.valid) {
+        throw new ApiError(400, check.error);
+      }
+
+      const frequency = parseFrequency(data.workoutFrequency);
+      if (
+        data.workoutFrequency !== undefined &&
+        data.workoutFrequency !== null &&
+        frequency !== check.days.length
+      ) {
+        throw new ApiError(400, `workoutFrequency harus ${check.days.length} Hari / Minggu`);
+      }
+
+      out.workoutDays = check.days;
+      out.workoutFrequency = `${check.days.length} Hari / Minggu`;
     }
 
     if (data.weeklyAvailability !== undefined && data.weeklyAvailability !== null) {

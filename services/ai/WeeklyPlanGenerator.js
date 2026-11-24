@@ -15,55 +15,33 @@ const {
   startOfWeekMonday,
   isPast,
 } = require('../../src/utils/time');
-
-const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+const {
+  DAYS,
+  normalizeWorkoutDays,
+  fallbackWorkoutDays,
+  buildDayTypeMap,
+} = require('../../src/utils/workoutSchedule');
 
 const SYNTHETIC_TITLES = {
   STRENGTH_UPPER: 'Upper Body Strength',
   STRENGTH_LOWER: 'Lower Body Strength',
+  FULL_BODY: 'Full Body Strength',
   CARDIO: 'Cardio Conditioning',
   MOBILITY: 'Mobility',
   REST: null,
 };
 
-const SPLITS_BY_FREQUENCY = {
-  1: { MONDAY: 'STRENGTH_UPPER' },
-  2: { MONDAY: 'STRENGTH_UPPER', THURSDAY: 'STRENGTH_LOWER' },
-  3: { MONDAY: 'STRENGTH_UPPER', WEDNESDAY: 'STRENGTH_LOWER', FRIDAY: 'CARDIO' },
-  4: {
-    MONDAY: 'STRENGTH_UPPER',
-    TUESDAY: 'STRENGTH_LOWER',
-    THURSDAY: 'STRENGTH_UPPER',
-    SATURDAY: 'CARDIO',
-  },
-  5: {
-    MONDAY: 'STRENGTH_UPPER',
-    TUESDAY: 'STRENGTH_LOWER',
-    WEDNESDAY: 'CARDIO',
-    FRIDAY: 'STRENGTH_UPPER',
-    SATURDAY: 'STRENGTH_LOWER',
-  },
-  6: {
-    MONDAY: 'STRENGTH_UPPER',
-    TUESDAY: 'STRENGTH_LOWER',
-    WEDNESDAY: 'CARDIO',
-    THURSDAY: 'STRENGTH_UPPER',
-    FRIDAY: 'STRENGTH_LOWER',
-    SATURDAY: 'MOBILITY',
-  },
-  7: {
-    MONDAY: 'STRENGTH_UPPER',
-    TUESDAY: 'STRENGTH_LOWER',
-    WEDNESDAY: 'CARDIO',
-    THURSDAY: 'STRENGTH_UPPER',
-    FRIDAY: 'STRENGTH_LOWER',
-    SATURDAY: 'CARDIO',
-    SUNDAY: 'MOBILITY',
-  },
-};
-
 class WeeklyPlanGenerator {
-  async resolveWeekStart(clientId, requestedWeekStart = null) {
+  async resolveWeekStart(
+    clientId,
+    requestedWeekStart = null,
+    startToday = false
+  ) {
+    // Onboarding week 1: mulai dari hari ini, bukan Senin berikutnya.
+    if (startToday) {
+      return requestedWeekStart || dateString();
+    }
+
     if (requestedWeekStart) {
       return startOfWeekMonday(requestedWeekStart);
     }
@@ -83,16 +61,16 @@ class WeeklyPlanGenerator {
     return addDays(currentMonday, 7);
   }
 
-  buildStepTargetPlan(profile, weekStart, workoutFrequency) {
-    const parsedFrequency = Number.parseInt(String(workoutFrequency ?? ''), 10);
-    const frequency = Number.isFinite(parsedFrequency)
-      ? Math.min(7, Math.max(1, parsedFrequency))
-      : 3;
-    const split = SPLITS_BY_FREQUENCY[frequency] || SPLITS_BY_FREQUENCY[3];
+  buildStepTargetPlan(profile, weekStart, workoutDays, workoutFrequency) {
+    const explicitDays = normalizeWorkoutDays(workoutDays);
+    const days = explicitDays.length > 0
+      ? explicitDays
+      : fallbackWorkoutDays(workoutFrequency);
+    const dayTypeMap = buildDayTypeMap(days);
 
     return DAYS.map((day, index) => {
       const targetDate = addDays(weekStart, index);
-      const dayType = split[day] || 'REST';
+      const dayType = dayTypeMap[day] || 'REST';
       const computed = healthMetricService.computeDailyStepTarget({
         profile,
         workoutTitle: SYNTHETIC_TITLES[dayType],
@@ -120,16 +98,20 @@ class WeeklyPlanGenerator {
     notes = null,
     requestedBy = null,
     publishMode = 'auto',
+    startToday = false,
   }) {
     if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
-    if (!trainerId) throw new ApiError(400, 'trainerId wajib diisi');
 
     const personalization = await catalogRepository.getPersonalization(clientId);
     if (!personalization) {
       throw new ApiError(404, 'Profil klien belum lengkap untuk generate plan');
     }
 
-    const weekStart = await this.resolveWeekStart(clientId, requestedWeekStart);
+    const weekStart = await this.resolveWeekStart(
+      clientId,
+      requestedWeekStart,
+      startToday
+    );
     const existingPlan = await weeklyPlanRepository.findByClientAndWeekStart(clientId, weekStart);
     if (existingPlan) {
       throw new ApiError(
@@ -139,6 +121,17 @@ class WeeklyPlanGenerator {
     }
 
     const planCount = await weeklyPlanRepository.countByClientId(clientId);
+    const isFirstWeek = planCount === 0;
+
+    // Week 1 boleh dibuat tanpa trainer (onboarding mandiri). Week 2+
+    // membutuhkan trainer yang sudah terhubung dengan klien.
+    if (!trainerId && !isFirstWeek) {
+      throw new ApiError(
+        400,
+        'trainerId wajib diisi untuk plan minggu ke-2 dan seterusnya'
+      );
+    }
+
     const weekNumber = requestedWeekNumber
       ? Number(requestedWeekNumber)
       : (await weeklyPlanRepository.findMaxWeekNumber(clientId)) + 1;
@@ -146,7 +139,7 @@ class WeeklyPlanGenerator {
 
     const job = await aiGenerationJobRepository.create({
       clientId,
-      requestedBy: requestedBy || trainerId,
+      requestedBy: requestedBy || trainerId || clientId,
       weekNumber,
       weekStart,
       status: 'QUEUED',
@@ -156,9 +149,15 @@ class WeeklyPlanGenerator {
       await aiGenerationJobRepository.markGenerating(job.id);
 
       const nutritionTargets = healthMetricService.computeNutritionTargets(personalization);
+      const explicitWorkoutDays = normalizeWorkoutDays(personalization.workout_days);
+      const plannedWorkoutDays = explicitWorkoutDays.length > 0
+        ? explicitWorkoutDays
+        : fallbackWorkoutDays(personalization.workout_frequency);
+
       const stepTargetPlan = this.buildStepTargetPlan(
         personalization,
         weekStart,
+        explicitWorkoutDays,
         personalization.workout_frequency
       );
 
@@ -230,7 +229,6 @@ class WeeklyPlanGenerator {
       });
 
       const publishAt = this.computePublishAt(weekStart);
-      const isFirstWeek = planCount === 0;
       // Week 1 selalu auto-publish setelah validasi, termasuk saat dipanggil
       // scheduler dengan mode "schedule". Week 2+ mengikuti jadwal Senin 06:00.
       const shouldPublishNow = isFirstWeek || (
@@ -248,6 +246,8 @@ class WeeklyPlanGenerator {
         weekNumber,
         stepPolicyVersion: 'v1',
         nutritionTargets,
+        workoutDays: plannedWorkoutDays,
+        workoutDaysSource: explicitWorkoutDays.length > 0 ? 'USER' : 'FREQUENCY_FALLBACK',
         candidateCounts: { exercises: exercises.length, foods: foods.length },
         generatedAt: new Date().toISOString(),
       };

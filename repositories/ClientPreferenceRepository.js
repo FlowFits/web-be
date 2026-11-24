@@ -8,6 +8,7 @@ const JSON_FIELDS = new Set([
   'workout_styles',
   'supplements',
   'weekly_availability',
+  'workout_days',
 ]);
 
 const FIELD_MAP = {
@@ -27,6 +28,8 @@ const FIELD_MAP = {
   sleepTime: 'sleep_time',
   wakeTime: 'wake_time',
   weeklyAvailability: 'weekly_availability',
+  workoutDays: 'workout_days',
+  scheduleUpdatedAt: 'schedule_updated_at',
 };
 
 class ClientPreferenceRepository {
