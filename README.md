@@ -274,3 +274,17 @@ Header autentikasi wajib untuk endpoint ber-token:
 
 > 📖 **Dokumentasi Lengkap:**  
 > Untuk contoh payload JSON, skema respon rinci, error codes, dan integrasi Flutter/Next.js, silakan buka dokumen **[API_CONTRACT.md](API_CONTRACT.md)**.
+
+
+---
+
+## 👥 Pembagian Tugas & Fitur per Branch (`web-be`)
+
+*Berdasarkan riwayat Git non-merge per 25 November 2026:*
+
+| Anggota | Branch | Jumlah Commit | Fitur & Tanggung Jawab di `web-be` |
+|---|---|---:|---|
+| **Naufal Rakha Putra** | `dev-naufal` | 29 | Setup arsitektur Route–Service–Repository, JWT auth & RBAC/ownership access control, CORS & rate limiting, transaksi atomik, master dataset & API **`foods`** + **3-stage AI Food Estimator** (`/foods/estimate`), API **`exercises`**, Gmail SMTP OTP berdesain FlowFits, onboarding week-1 tanpa trainer, auto-migration, seed script, API contract checker & CI pipeline |
+| **Andra (`ShiKuro01`)** | `dev-andra` | 10 | Skema database `database.sql`, `ClientPreferenceService` & jadwal latihan dengan cooldown, **AI Weekly Plan Generator** (`AIWeeklyPlanService`) dengan auto-scaling porsi & retry, kebijakan kalori berbasis BMI + unit test, fitur OTP & reset password, serta `smoke.js` & `test-today.js` |
+| **Nada (`Nadaarina`)** | `dev-nada` | 4 | Inisialisasi server Express.js awal, sinkronisasi struktur backend, dan implementasi endpoint awal **Trainer Clients** & **Weekly Plans** |
+| **Rayya (`tzrayya`)** | `dev-rayya` | 2 | Penambahan dependensi `bcrypt` & `mysql2`, serta implementasi awal API **Auth** dan **Health Profile** |
