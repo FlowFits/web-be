@@ -46,6 +46,10 @@ class TrainerClientRepository {
     return this.findById(id);
   }
 
+  async activate(id) {
+    await pool.execute('UPDATE trainer_clients SET is_active = true WHERE id = ?', [id]);
+  }
+
   async deactivate(id) {
     await pool.execute('UPDATE trainer_clients SET is_active = false WHERE id = ?', [id]);
   }

@@ -74,7 +74,7 @@ router.post('/users', trainerOnly, asyncHandler(async (req, res) => {
 }));
 
 router.put('/users/:id', asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
+  await assertClientAccess(req, req.params.id);
   const { fullName, avatarUrl, fcmToken } = req.body;
   if (!fullName && !avatarUrl && !fcmToken) {
     throw new ApiError(400, 'Minimal satu field (fullName, avatarUrl, fcmToken) harus diisi');
@@ -87,6 +87,7 @@ router.delete('/users/:id', trainerOnly, asyncHandler(async (req, res) => {
   if (req.params.id === req.user.id) {
     throw new ApiError(400, 'Tidak dapat menghapus akun sendiri');
   }
+  await assertClientAccess(req, req.params.id);
   await userService.delete(req.params.id);
   success(res, 'User berhasil dihapus');
 }));
@@ -665,7 +666,7 @@ router.get('/today', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!date) {
-    date = new Date().toISOString().slice(0, 10);
+    date = dateString();
   } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new ApiError(400, 'Format date harus YYYY-MM-DD');
   }
@@ -763,7 +764,7 @@ router.get('/custom-meals', asyncHandler(async (req, res) => {
   }
 
   await assertClientAccess(req, clientId);
-  const targetDate = date || new Date().toISOString().slice(0, 10);
+  const targetDate = date || dateString();
   const meals = await customMealRepository.findByClientAndDate(clientId, targetDate);
   success(res, 'Daftar custom meals berhasil diambil', { customMeals: meals });
 }));
@@ -822,14 +823,17 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!dailyLogId) {
-    const targetDate = date || new Date().toISOString().slice(0, 10);
+    const targetDate = date || dateString();
     let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, targetDate);
     if (!dailyLog) {
       dailyLog = await dailyLogRepository.create({ clientId, logDate: targetDate, stepCount: 0 });
     }
     dailyLogId = dailyLog.id;
   } else {
-    await assertDailyLogIdAccess(req, dailyLogId);
+    const dailyLog = await assertDailyLogIdAccess(req, dailyLogId);
+    if (dailyLog.client_id !== clientId) {
+      throw new ApiError(400, 'dailyLogId tidak sesuai dengan clientId');
+    }
   }
 
   const customMeal = await customMealRepository.create({

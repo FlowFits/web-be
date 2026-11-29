@@ -66,6 +66,16 @@ class TrainerInviteService {
 
     const client = await userRepository.findById(clientId);
     if (!client) throw new ApiError(404, 'User klien tidak ditemukan');
+    if (client.role !== 'CLIENT') {
+      throw new ApiError(403, 'Hanya akun klien yang dapat menerima undangan trainer');
+    }
+    if (
+      invite.client_email
+      && client.email
+      && client.email.trim().toLowerCase() !== invite.client_email.trim().toLowerCase()
+    ) {
+      throw new ApiError(403, 'Undangan ini ditujukan untuk alamat email lain');
+    }
 
     const relation = await trainerClientService.addClient(invite.trainer_id, clientId);
     await trainerInviteRepository.updateStatus(invite.id, 'ACCEPTED');

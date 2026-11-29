@@ -317,12 +317,12 @@ CREATE TABLE IF NOT EXISTS client_preferences (
     food_dislikes TEXT DEFAULT NULL COMMENT 'JSON array, mis. ["brokoli","jeroan"]',
     food_intolerances TEXT DEFAULT NULL COMMENT 'JSON array, mis. ["laktosa"]',
     budget_level ENUM('LOW', 'MEDIUM', 'HIGH') DEFAULT NULL,
-    meal_frequency VARCHAR(32) DEFAULT NULL COMMENT 'mis. 3x Makan + 1 Snack',
+    meal_frequency VARCHAR(64) DEFAULT NULL COMMENT 'mis. 3x Makan + 1 Snack',
     supplements JSON DEFAULT NULL COMMENT 'JSON array suplemen',
     max_cooking_minutes INT DEFAULT NULL COMMENT 'batas waktu masak per sesi',
     equipment_access ENUM('NONE', 'HOME_BASIC', 'HOME_DUMBBELLS', 'FULL_GYM') DEFAULT NULL,
-    workout_frequency VARCHAR(32) DEFAULT NULL COMMENT 'mis. 3 Hari / Minggu',
-    session_duration VARCHAR(32) DEFAULT NULL COMMENT 'mis. 45 Menit',
+    workout_frequency VARCHAR(64) DEFAULT NULL COMMENT 'mis. 3 Hari / Minggu',
+    session_duration VARCHAR(64) DEFAULT NULL COMMENT 'mis. 45 Menit',
     workout_styles JSON DEFAULT NULL COMMENT 'JSON array gaya latihan',
     preferred_workout_time ENUM('MORNING', 'AFTERNOON', 'EVENING', 'NIGHT') DEFAULT NULL,
     sleep_time TIME DEFAULT NULL,
@@ -427,4 +427,27 @@ CREATE TABLE IF NOT EXISTS exercises (
     KEY idx_exercises_equipment (equipment),
     KEY idx_exercises_level (level),
     KEY idx_exercises_type (exercise_type)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- cache estimasi makanan custom AI (dibagikan antar user)
+CREATE TABLE IF NOT EXISTS food_estimates_cache (
+    id CHAR(36) NOT NULL,
+    normalized_key VARCHAR(255) NOT NULL,
+    food_name VARCHAR(255) NOT NULL,
+    default_portion_label VARCHAR(120) NOT NULL DEFAULT '1 porsi sedang',
+    estimated_grams INT NOT NULL DEFAULT 150,
+    calories INT NOT NULL DEFAULT 0,
+    protein DECIMAL(6,1) NOT NULL DEFAULT 0,
+    carbs DECIMAL(6,1) NOT NULL DEFAULT 0,
+    fats DECIMAL(6,1) NOT NULL DEFAULT 0,
+    confidence ENUM('high', 'medium', 'low') NOT NULL DEFAULT 'medium',
+    source ENUM('ai', 'heuristic') NOT NULL DEFAULT 'ai',
+    notes VARCHAR(255) NULL,
+    usage_count INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_food_estimates_key (normalized_key),
+    KEY idx_food_estimates_name (food_name),
+    KEY idx_food_estimates_usage (usage_count)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
