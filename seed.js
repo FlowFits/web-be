@@ -7,11 +7,14 @@ require('dotenv').config();
 const PASSWORD = 'password123';
 
 async function createSchema(conn) {
-  await conn.query(`CREATE DATABASE IF NOT EXISTS fitness_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-  await conn.query(`USE fitness_app`);
+  const rawDbName = process.env.DB_NAME || 'fitness_app';
+  const dbName = rawDbName.replace(/[^a-zA-Z0-9_]/g, '');
+  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  await conn.query(`USE \`${dbName}\``);
 
   const tables = [
     `DROP VIEW IF EXISTS v_client_personalization`,
+    `DROP TABLE IF EXISTS food_estimates_cache`,
     `DROP TABLE IF EXISTS ai_generation_jobs`,
     `DROP TABLE IF EXISTS weekly_plan_versions`,
     `DROP TABLE IF EXISTS weekly_reports`,
@@ -448,12 +451,12 @@ async function createSchema(conn) {
       food_dislikes TEXT DEFAULT NULL,
       food_intolerances TEXT DEFAULT NULL,
       budget_level ENUM('LOW','MEDIUM','HIGH') DEFAULT NULL,
-      meal_frequency VARCHAR(32) DEFAULT NULL,
+      meal_frequency VARCHAR(64) DEFAULT NULL,
       supplements JSON DEFAULT NULL,
       max_cooking_minutes INT DEFAULT NULL,
       equipment_access ENUM('NONE','HOME_BASIC','HOME_DUMBBELLS','FULL_GYM') DEFAULT NULL,
-      workout_frequency VARCHAR(32) DEFAULT NULL,
-      session_duration VARCHAR(32) DEFAULT NULL,
+      workout_frequency VARCHAR(64) DEFAULT NULL,
+      session_duration VARCHAR(64) DEFAULT NULL,
       workout_styles JSON DEFAULT NULL,
       preferred_workout_time ENUM('MORNING','AFTERNOON','EVENING','NIGHT') DEFAULT NULL,
       sleep_time TIME DEFAULT NULL,
@@ -558,6 +561,30 @@ async function createSchema(conn) {
        WHERE bm2.user_id = u.id
      )
     WHERE u.role = 'CLIENT'
+  `);
+
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS food_estimates_cache (
+      id CHAR(36) NOT NULL,
+      normalized_key VARCHAR(255) NOT NULL,
+      food_name VARCHAR(255) NOT NULL,
+      default_portion_label VARCHAR(120) NOT NULL DEFAULT '1 porsi sedang',
+      estimated_grams INT NOT NULL DEFAULT 150,
+      calories INT NOT NULL DEFAULT 0,
+      protein DECIMAL(6,1) NOT NULL DEFAULT 0,
+      carbs DECIMAL(6,1) NOT NULL DEFAULT 0,
+      fats DECIMAL(6,1) NOT NULL DEFAULT 0,
+      confidence ENUM('high', 'medium', 'low') NOT NULL DEFAULT 'medium',
+      source ENUM('ai', 'heuristic') NOT NULL DEFAULT 'ai',
+      notes VARCHAR(255) NULL,
+      usage_count INT NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_food_estimates_key (normalized_key),
+      KEY idx_food_estimates_name (food_name),
+      KEY idx_food_estimates_usage (usage_count)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 }
 

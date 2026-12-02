@@ -150,6 +150,21 @@ class DailyLogService {
       };
     }
 
+    const customMeals = await customMealRepository.findByDailyLogId(dailyLog.id);
+    const formattedCustomMeals = customMeals.map((cm) => ({
+      id: cm.id,
+      clientId: cm.client_id,
+      dailyLogId: cm.daily_log_id,
+      mealCategory: cm.meal_category,
+      foodName: cm.food_name,
+      portionDescription: cm.portion_description || null,
+      calories: Number(cm.calories) || 0,
+      protein: Number(cm.protein) || 0,
+      carbs: Number(cm.carbs) || 0,
+      fats: Number(cm.fats) || 0,
+      loggedAt: cm.logged_at,
+    }));
+
     let workoutData = null;
     let mealData = null;
     let weeklySummary = null;
@@ -219,20 +234,6 @@ class DailyLogService {
 
       // 5. Meal Plan & Items for this day
       const mealPlan = await mealPlanRepository.findByWeeklyPlanIdAndDay(weeklyPlan.id, dayOfWeek);
-      const customMeals = await customMealRepository.findByDailyLogId(dailyLog.id);
-      const formattedCustomMeals = customMeals.map((cm) => ({
-        id: cm.id,
-        clientId: cm.client_id,
-        dailyLogId: cm.daily_log_id,
-        mealCategory: cm.meal_category,
-        foodName: cm.food_name,
-        portionDescription: cm.portion_description || null,
-        calories: Number(cm.calories) || 0,
-        protein: Number(cm.protein) || 0,
-        carbs: Number(cm.carbs) || 0,
-        fats: Number(cm.fats) || 0,
-        loggedAt: cm.logged_at,
-      }));
 
       if (mealPlan) {
         const mealItems = await mealItemRepository.findByMealPlanId(mealPlan.id);
@@ -315,32 +316,34 @@ class DailyLogService {
             percentages: macroPercentages,
           },
         };
-      } else if (formattedCustomMeals.length > 0) {
-        // Tidak ada meal plan terjadwal tapi ada custom meals yang dicatat
-        const consumedCalories = formattedCustomMeals.reduce((sum, i) => sum + i.calories, 0);
-        const consumedProtein = formattedCustomMeals.reduce((sum, i) => sum + i.protein, 0);
-        const consumedCarbs = formattedCustomMeals.reduce((sum, i) => sum + i.carbs, 0);
-        const consumedFats = formattedCustomMeals.reduce((sum, i) => sum + i.fats, 0);
-
-        mealData = {
-          planId: null,
-          day: dayOfWeek,
-          targetCalories: 0,
-          targetProtein: 0,
-          targetCarbs: 0,
-          targetFats: 0,
-          total: formattedCustomMeals.length,
-          completed: formattedCustomMeals.length,
-          percentage: 100,
-          items: [],
-          customMeals: formattedCustomMeals,
-          macroSummary: {
-            targets: { calories: 0, protein: 0, carbs: 0, fats: 0 },
-            consumed: { calories: consumedCalories, protein: consumedProtein, carbs: consumedCarbs, fats: consumedFats },
-            percentages: { calories: 0, protein: 0, carbs: 0, fats: 0 },
-          },
-        };
       }
+    }
+
+    if (!mealData && formattedCustomMeals.length > 0) {
+      // Tidak ada meal plan terjadwal (atau belum ada weekly plan published) tapi ada custom meals yang dicatat
+      const consumedCalories = formattedCustomMeals.reduce((sum, i) => sum + i.calories, 0);
+      const consumedProtein = formattedCustomMeals.reduce((sum, i) => sum + i.protein, 0);
+      const consumedCarbs = formattedCustomMeals.reduce((sum, i) => sum + i.carbs, 0);
+      const consumedFats = formattedCustomMeals.reduce((sum, i) => sum + i.fats, 0);
+
+      mealData = {
+        planId: null,
+        day: dayOfWeek,
+        targetCalories: 0,
+        targetProtein: 0,
+        targetCarbs: 0,
+        targetFats: 0,
+        total: formattedCustomMeals.length,
+        completed: formattedCustomMeals.length,
+        percentage: 100,
+        items: [],
+        customMeals: formattedCustomMeals,
+        macroSummary: {
+          targets: { calories: 0, protein: 0, carbs: 0, fats: 0 },
+          consumed: { calories: consumedCalories, protein: consumedProtein, carbs: consumedCarbs, fats: consumedFats },
+          percentages: { calories: 0, protein: 0, carbs: 0, fats: 0 },
+        },
+      };
     }
 
     const stepCount = Number(dailyLog.step_count) || 0;

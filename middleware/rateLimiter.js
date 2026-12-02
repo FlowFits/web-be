@@ -44,4 +44,12 @@ const aiGenerateLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter };
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: Number(process.env.OTP_RATE_LIMIT_MAX) || 15,
+  message: { status: 'fail', message: 'Terlalu banyak permintaan OTP, coba lagi dalam 15 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter, otpLimiter };
