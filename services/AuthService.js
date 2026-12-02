@@ -7,7 +7,7 @@ const { ApiError } = require('../middleware/errorHandler');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) throw new Error('JWT_SECRET wajib diisi di file .env (lihat .env.example)');
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
 
 class AuthService {
   // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)

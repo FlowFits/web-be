@@ -22,6 +22,91 @@ class WeeklyReportService {
     );
   }
 
+  formatPercent(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '0%';
+    const rounded = Math.round(number * 10) / 10;
+    return Number.isInteger(rounded)
+      ? `${rounded}%`
+      : `${rounded.toFixed(1).replace('.', ',')}%`;
+  }
+
+  formatNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '0';
+    return new Intl.NumberFormat('id-ID').format(Math.round(number));
+  }
+
+  buildSummaryText(report) {
+    if (!report) return 'Belum ada data evaluasi minggu ini.';
+
+    const parts = [];
+    if (report.isProvisional) parts.push('Laporan sementara.');
+
+    const hasWorkout = Number(report.workoutTotal) > 0;
+    const hasMeal = Number(report.mealTotal) > 0;
+    const workoutPct = Number(report.workoutPercentage) || 0;
+    const mealPct = Number(report.mealPercentage) || 0;
+
+    if (hasWorkout && hasMeal) {
+      parts.push(
+        `Minggu ini kamu menyelesaikan ${this.formatPercent(workoutPct)} latihan dan ${this.formatPercent(mealPct)} meal plan.`
+      );
+
+      if (report.isFullyCompliant) {
+        parts.push('Semua target tercapai. Luar biasa, pertahankan!');
+      } else if (workoutPct >= mealPct + 10) {
+        parts.push('Latihanmu lebih konsisten; meal plan masih bisa ditingkatkan.');
+      } else if (mealPct >= workoutPct + 10) {
+        parts.push('Meal plan-mu lebih konsisten; latihan masih bisa ditingkatkan.');
+      } else {
+        parts.push('Latihan dan meal plan-mu sudah cukup seimbang.');
+      }
+
+      const lower = workoutPct <= mealPct ? 'latihan' : 'meal plan';
+      const lowest = Math.min(workoutPct, mealPct);
+      if (lowest < 50) {
+        parts.push(`Fokus minggu depan: tingkatkan ${lower} sedikit demi sedikit.`);
+      } else if (lowest < 80) {
+        parts.push(`Fokus minggu depan: jaga konsistensi ${lower}.`);
+      } else {
+        parts.push('Pertahankan konsistensi dan jangan lupa recovery.');
+      }
+    } else if (hasWorkout) {
+      parts.push(
+        `Minggu ini kamu menyelesaikan ${this.formatPercent(workoutPct)} latihan.`
+      );
+      parts.push('Belum ada data meal plan yang cukup untuk dinilai.');
+    } else if (hasMeal) {
+      parts.push(
+        `Minggu ini kamu menyelesaikan ${this.formatPercent(mealPct)} meal plan.`
+      );
+      parts.push('Belum ada data latihan yang cukup untuk dinilai.');
+    } else {
+      parts.push('Belum cukup data latihan dan meal plan untuk dinilai minggu ini.');
+    }
+
+    if (Number(report.stepTargetTotal) > 0) {
+      parts.push(
+        `Langkah: ${this.formatNumber(report.stepTotal)} dari ${this.formatNumber(report.stepTargetTotal)} (${this.formatPercent(report.stepPercentage)}).`
+      );
+    }
+
+    if (report.weightDelta != null && Number.isFinite(Number(report.weightDelta))) {
+      const delta = Number(report.weightDelta);
+      const formatted = Math.abs(delta).toFixed(1).replace('.', ',');
+      if (delta < 0) {
+        parts.push(`Berat badan turun ${formatted} kg.`);
+      } else if (delta > 0) {
+        parts.push(`Berat badan naik ${formatted} kg.`);
+      } else {
+        parts.push('Berat badan stabil.');
+      }
+    }
+
+    return parts.join(' ').slice(0, 900);
+  }
+
   format(row) {
     if (!row) return null;
     let scoreWeights = row.score_weights;
@@ -33,7 +118,7 @@ class WeeklyReportService {
       try { reportJson = JSON.parse(reportJson); } catch { reportJson = null; }
     }
 
-    return {
+    const formatted = {
       id: row.id,
       weeklyPlanId: row.weekly_plan_id,
       clientId: row.client_id,
@@ -59,8 +144,17 @@ class WeeklyReportService {
       isFullyCompliant: Boolean(row.is_fully_compliant),
       isProvisional: Boolean(row.is_provisional),
       reportJson,
+      aiEvaluation: reportJson?.aiEvaluation || null,
+      aiEvaluationGeneratedAt: reportJson?.aiEvaluationGeneratedAt || null,
+      aiEvaluationStatus: reportJson?.aiEvaluationStatus || null,
+      aiEvaluationMeta: reportJson?.aiEvaluationMeta || null,
       generatedAt: row.generated_at,
       updatedAt: row.updated_at,
+    };
+
+    return {
+      ...formatted,
+      summaryText: this.buildSummaryText(formatted),
     };
   }
 
@@ -131,7 +225,19 @@ class WeeklyReportService {
       scoreVersion: SCORE_VERSION,
     };
 
+    let existingReportJson = {};
+    if (existing?.report_json) {
+      try {
+        existingReportJson = typeof existing.report_json === 'string'
+          ? JSON.parse(existing.report_json)
+          : existing.report_json;
+      } catch {
+        existingReportJson = {};
+      }
+    }
+
     const reportJson = {
+      ...existingReportJson,
       dailySteps: stepDaily.map((row) => ({
         date: row.log_date,
         steps: Number(row.step_count || 0),

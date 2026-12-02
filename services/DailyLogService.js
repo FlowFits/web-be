@@ -10,6 +10,7 @@ const mealPlanRepository = require('../repositories/MealPlanRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
 const trainerClientRepository = require('../repositories/TrainerClientRepository');
 const dailyStepTargetService = require('./DailyStepTargetService');
+const weeklyReportService = require('./WeeklyReportService');
 const { ApiError } = require('../middleware/errorHandler');
 const { isPast, dateOnly } = require('../src/utils/time');
 
@@ -154,6 +155,14 @@ class DailyLogService {
     let weeklySummary = null;
 
     if (weeklyPlan) {
+      let latestReport = null;
+      try {
+        const reports = await weeklyReportService.getByPlanId(weeklyPlan.id);
+        latestReport = reports[0] || null;
+      } catch {
+        latestReport = null;
+      }
+
       weeklySummary = {
         id: weeklyPlan.id,
         weekNumber: weeklyPlan.week_number,
@@ -165,6 +174,7 @@ class DailyLogService {
         editLockedAt: weeklyPlan.edit_locked_at || null,
         version: Number(weeklyPlan.published_version || 0),
         evalMessage: weeklyPlan.eval_message || null,
+        report: latestReport,
       };
 
       // 4. Workout Plan & Items for this day

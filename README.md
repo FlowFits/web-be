@@ -157,6 +157,15 @@ menjalankan alur publish otomatis:
    (BMR → TDEE → policy goal + BMI), bukan dari AI. BMI abnormal menjadi
    safety/policy layer: underweight mendapat surplus, overweight/obese
    mendapat deficit berbasis persentase TDEE.
+8. **Onboarding AI-first**: client tanpa trainer otomatis dibuatkan plan
+   pertama saat membuka tab Workout/Meal, dengan loading state, cooldown retry,
+   dan lock backend agar tidak terjadi plan ganda.
+9. **Evaluasi mingguan human**: ringkasan deterministik dari weekly report
+   (workout %, meal %, langkah, berat) + evaluasi AI yang dibuat setelah
+   laporan final. Report provisional ditampilkan dengan badge Sementara.
+10. **Meal plan per waktu makan**: makanan dikelompokkan per Sarapan, Makan
+    Siang, Snack, dan Makan Malam dengan satu tombol selesai per grup; custom
+    meal masuk grup Tambahan dan langsung dianggap dikonsumsi.
 
 Isi dulu variabel berikut di `.env`:
 

@@ -36,6 +36,17 @@ class WeeklyReportRepository {
     return rows;
   }
 
+  async findFinalized(limit = 100) {
+    const [rows] = await pool.execute(
+      `SELECT * FROM weekly_reports
+        WHERE is_provisional = FALSE
+        ORDER BY generated_at DESC
+        LIMIT ?`,
+      [Number(limit)]
+    );
+    return rows;
+  }
+
   async getWorkoutAggregate(weeklyPlanId, periodStart, periodEnd) {
     const [rows] = await pool.execute(
       `SELECT

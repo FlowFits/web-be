@@ -246,16 +246,34 @@ async function run() {
 
     // ---------- Mock OpenAI ----------
     let mockPlan = null;
+    let mockDelayMs = 0;
     openAiClient.provider = 'openai';
-    openAiClient.generateWeeklyPlan = async () => ({
-      data: mockPlan,
+    openAiClient.generateWeeklyPlan = async () => {
+      if (mockDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, mockDelayMs));
+      }
+      return {
+        data: mockPlan,
+        meta: {
+          provider: 'openai',
+          model: 'mock-model',
+          requestId: 'mock-request',
+          tokens: { input: 100, output: 200, total: 300 },
+          latencyMs: 1,
+          promptVersion: 'weekly-plan.v1',
+        },
+      };
+    };
+
+    openAiClient.generateStructuredJson = async () => ({
+      data: { evaluation: 'Evaluasi mock mingguan.' },
       meta: {
         provider: 'openai',
         model: 'mock-model',
-        requestId: 'mock-request',
-        tokens: { input: 100, output: 200, total: 300 },
+        requestId: 'mock-evaluation-request',
+        tokens: { input: 50, output: 20, total: 70 },
         latencyMs: 1,
-        promptVersion: 'weekly-plan.v1',
+        promptVersion: 'weekly-evaluation.v1',
       },
     });
 
@@ -826,19 +844,55 @@ async function run() {
     assert(prefsOnboard.status === 200, 'Preferensi onboarding');
 
     mockPlan = await buildMockPlan(onboardId);
-    const onboardGen = await api('/ai/onboarding/first-plan', {
-      method: 'POST',
-      token: onboardToken,
-    });
-    assert(
-      onboardGen.status === 201,
-      'Onboarding first-plan 201',
-      JSON.stringify(onboardGen.json)
+    mockDelayMs = 300;
+
+    const [onboardGenA, onboardGenB] = await Promise.all([
+      api('/ai/onboarding/first-plan', {
+        method: 'POST',
+        token: onboardToken,
+      }),
+      api('/ai/onboarding/first-plan', {
+        method: 'POST',
+        token: onboardToken,
+      }),
+    ]);
+    mockDelayMs = 0;
+
+    const onboardStatuses = [onboardGenA.status, onboardGenB.status].sort(
+      (a, b) => a - b
     );
-    const onboardPlan = onboardGen.json?.data?.plan;
+    assert(
+      onboardStatuses[0] === 200 && onboardStatuses[1] === 201,
+      'Dua request onboarding bersamaan sukses (200 + 201)',
+      JSON.stringify(onboardStatuses)
+    );
+
+    const onboardPlanA = onboardGenA.json?.data?.plan;
+    const onboardPlanB = onboardGenB.json?.data?.plan;
+    assert(
+      Boolean(
+        onboardPlanA?.id &&
+          onboardPlanB?.id &&
+          onboardPlanA.id === onboardPlanB.id
+      ),
+      'Kedua request mendapat plan yang sama',
+      `${onboardPlanA?.id} vs ${onboardPlanB?.id}`
+    );
+
+    const onboardPlan = onboardPlanA || onboardPlanB;
     assert(Boolean(onboardPlan?.published_at), 'Onboarding plan langsung publish');
     assert(onboardPlan?.review_state === 'AUTO_WEEK1', 'Onboarding plan AUTO_WEEK1');
     assert(onboardPlan?.trainer_id == null, 'Onboarding plan tanpa trainer');
+
+    const [jobCount] = await pool.query(
+      'SELECT COUNT(*) AS n FROM ai_generation_jobs WHERE client_id = ?',
+      [onboardId]
+    );
+    assert(
+      Number(jobCount[0].n) === 1,
+      'Hanya satu AI job untuk request bersamaan',
+      String(jobCount[0].n)
+    );
 
     const onboardAgain = await api('/ai/onboarding/first-plan', {
       method: 'POST',
