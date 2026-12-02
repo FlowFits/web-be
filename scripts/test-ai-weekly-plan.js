@@ -11,7 +11,7 @@ const catalogRepository = require('../services/ai/CatalogRepository');
 const healthMetricService = require('../services/HealthMetricService');
 const openAiClient = require('../services/ai/OpenAiClient');
 const weeklyReportService = require('../services/WeeklyReportService');
-const { addDays } = require('../src/utils/time');
+const { addDays, dateString } = require('../src/utils/time');
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const MEAL_CATEGORIES = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
@@ -596,7 +596,8 @@ async function run() {
       token: trainerToken,
       body: {
         clientId,
-        targetDate: addDays(weekStart, -2),
+        // Pasti tanggal lampau, apa pun hari plan dimulai (week 1 bisa minggu depan).
+        targetDate: addDays(dateString(), -2),
         targetSteps: 9000,
         reason: 'test',
       },
