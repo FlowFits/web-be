@@ -1,0 +1,23 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: flowfits-web-be-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production server
+    runs-on: self-hosted
+    timeout-minutes: 15
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy via local service directory
+        run: |
+          set -euo pipefail
+          cd /home/flowfits/web-be
+          bash scripts/deploy.sh
