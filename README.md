@@ -171,6 +171,13 @@ SCHEDULER_ENABLED=true
 SCHEDULER_INTERVAL_MS=60000
 AI_AUTO_GENERATE_WEEKLY=false
 AI_AUTO_GENERATE_LIMIT=10
+
+# Upload avatar (Cloudinary)
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+CLOUDINARY_AVATAR_FOLDER=flowfits/avatars
+AVATAR_MAX_BYTES=2097152
 ```
 
 `OPENAI_MODEL` wajib diisi dan **tidak di-hardcode**. Kalau kosong, endpoint
@@ -234,6 +241,8 @@ Header autentikasi wajib untuk endpoint ber-token:
 | | `GET` | `/api/v1/users/:id` | Self/Trainer | Detail profil user |
 | | `POST` | `/api/v1/users` | Trainer | Pembuatan user baru oleh trainer |
 | | `PUT` | `/api/v1/users/:id` | Self/Trainer | Perbarui data user (`fullName`, `avatarUrl`, `fcmToken`) |
+| | `POST` | `/api/v1/users/:id/avatar` | Self/Trainer | Upload avatar (`multipart/form-data`, field `avatar`) ke Cloudinary |
+| | `DELETE` | `/api/v1/users/:id/avatar` | Self/Trainer | Hapus avatar user |
 | | `DELETE` | `/api/v1/users/:id` | Trainer | Hapus user |
 | **Health Profile**| `GET` | `/api/v1/health-profile?userId=` | Self/Trainer | Ambil profil kesehatan klien |
 | | `POST` | `/api/v1/health-profile` | Self/Trainer | Buat profil kesehatan |

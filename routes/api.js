@@ -14,6 +14,8 @@ const {
 } = require('../middleware/accessControl');
 
 const userService = require('../services/UserService');
+const avatarService = require('../services/AvatarService');
+const { singleAvatar } = require('../middleware/upload');
 const authService = require('../services/AuthService');
 const healthProfileService = require('../services/HealthProfileService');
 const clientPreferenceService = require('../services/ClientPreferenceService');
@@ -89,6 +91,19 @@ router.delete('/users/:id', trainerOnly, asyncHandler(async (req, res) => {
   }
   await userService.delete(req.params.id);
   success(res, 'User berhasil dihapus');
+}));
+
+// Upload avatar (multipart/form-data, field "avatar"). Disimpan ke Cloudinary.
+router.post('/users/:id/avatar', singleAvatar, asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
+  const user = await avatarService.updateAvatar(req.params.id, req.file);
+  success(res, 'Avatar berhasil diperbarui', { user });
+}));
+
+router.delete('/users/:id/avatar', asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
+  const user = await avatarService.removeAvatar(req.params.id);
+  success(res, 'Avatar berhasil dihapus', { user });
 }));
 
 // ============================================================
