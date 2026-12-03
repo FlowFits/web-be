@@ -300,6 +300,8 @@ async function run() {
         clientId,
         date: todayDate,
         mealCategory: 'SNACK',
+        source: 'ai',
+        portionG: 30,
         foodName: 'Whey Protein Shake',
         portionDescription: '1 Scoop 30g',
         calories: 140,
@@ -312,6 +314,35 @@ async function run() {
     assert(customMealRes.status === 201, 'POST /custom-meals berhasil (201 Created)');
     const createdCustomMealId = customMealData.data?.customMeal?.id;
     assert(Boolean(createdCustomMealId), 'Custom meal ID valid dihasilkan');
+    assert(
+      customMealData.data?.customMeal?.source === 'ai',
+      'Sumber gizi custom meal tersimpan'
+    );
+    assert(
+      Number(customMealData.data?.customMeal?.portion_g) === 30,
+      'Gram porsi custom meal tersimpan'
+    );
+
+    const badSourceRes = await fetch(`${baseUrl}/api/v1/custom-meals`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${clientToken}`,
+      },
+      body: JSON.stringify({
+        clientId,
+        date: todayDate,
+        mealCategory: 'SNACK',
+        source: 'ngawur',
+        foodName: 'Uji Sumber',
+      }),
+    });
+    const badSourceData = await badSourceRes.json();
+    const badSourceMealId = badSourceData.data?.customMeal?.id;
+    assert(
+      badSourceData.data?.customMeal?.source === 'manual',
+      'Sumber asing jatuh ke manual'
+    );
 
     // 5.4 Macro tracking in /today
     const todayMacroRes = await fetch(`${baseUrl}/api/v1/today?clientId=${clientId}&date=${todayDate}`, {
@@ -324,8 +355,9 @@ async function run() {
     assert(Array.isArray(todayMacroData.data?.meal?.customMeals), 'Custom meals disertakan dalam /today');
 
     // Clean up custom meal
-    if (createdCustomMealId) {
-      const delCustomRes = await fetch(`${baseUrl}/api/v1/custom-meals/${createdCustomMealId}`, {
+    for (const mealId of [createdCustomMealId, badSourceMealId]) {
+      if (!mealId) continue;
+      const delCustomRes = await fetch(`${baseUrl}/api/v1/custom-meals/${mealId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${clientToken}` },
       });

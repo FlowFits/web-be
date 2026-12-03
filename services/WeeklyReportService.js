@@ -22,6 +22,28 @@ class WeeklyReportService {
     );
   }
 
+  summarizeMealIntake(daily) {
+    const days = (Array.isArray(daily) ? daily : [])
+      .filter((row) => Number(row.targetCalories) > 0)
+      .map((row) => {
+        const consumedCalories = Math.round(Number(row.consumedCalories) || 0);
+        const targetCalories = Math.round(Number(row.targetCalories) || 0);
+        return {
+          date: row.date,
+          consumedCalories,
+          targetCalories,
+          excessCalories: consumedCalories - targetCalories,
+        };
+      })
+      .filter((row) => row.excessCalories > 0);
+
+    return {
+      daysOverTarget: days.length,
+      totalExcessCalories: days.reduce((sum, row) => sum + row.excessCalories, 0),
+      days,
+    };
+  }
+
   formatPercent(value) {
     const number = Number(value);
     if (!Number.isFinite(number)) return '0%';
@@ -86,6 +108,13 @@ class WeeklyReportService {
       parts.push('Belum cukup data latihan dan meal plan untuk dinilai minggu ini.');
     }
 
+    const intake = report.mealIntake;
+    if (intake && Number(intake.daysOverTarget) > 0) {
+      parts.push(
+        `Asupan kalori melebihi target harian pada ${intake.daysOverTarget} hari, total kelebihan ${this.formatNumber(intake.totalExcessCalories)} kkal.`
+      );
+    }
+
     if (Number(report.stepTargetTotal) > 0) {
       parts.push(
         `Langkah: ${this.formatNumber(report.stepTotal)} dari ${this.formatNumber(report.stepTargetTotal)} (${this.formatPercent(report.stepPercentage)}).`
@@ -138,6 +167,7 @@ class WeeklyReportService {
       stepTargetTotal: Number(row.step_target_total),
       stepPercentage: Number(row.step_percentage),
       stepIsScored: Boolean(row.step_is_scored),
+      mealIntake: reportJson?.mealIntake || null,
       complianceScore: row.compliance_score != null ? Number(row.compliance_score) : null,
       scoreWeights,
       scoreVersion: row.score_version,
@@ -201,6 +231,13 @@ class WeeklyReportService {
       periodStart,
       periodEnd
     );
+    const intakeDaily = await weeklyReportRepository.getMealIntakeDaily(
+      weeklyPlan.id,
+      weeklyPlan.client_id,
+      periodStart,
+      periodEnd
+    );
+    const mealIntake = this.summarizeMealIntake(intakeDaily);
 
     const workoutPercentage = workout.total > 0
       ? Math.round((workout.completed / workout.total) * 10000) / 100
@@ -243,6 +280,7 @@ class WeeklyReportService {
         steps: Number(row.step_count || 0),
         target: row.target_steps != null ? Number(row.target_steps) : null,
       })),
+      mealIntake,
       scoreNote:
         'Langkah harian ditampilkan sebagai total aktual/target dan tidak masuk compliance score.',
     };

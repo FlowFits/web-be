@@ -61,8 +61,13 @@ async function runMigrations() {
         client_id CHAR(36) NOT NULL,
         daily_log_id CHAR(36) NOT NULL,
         meal_category ENUM('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK') NOT NULL,
+        source ENUM('manual', 'catalog', 'shared_cache', 'ai', 'heuristic', 'user_history') NOT NULL DEFAULT 'manual',
+        food_id VARCHAR(16) NULL,
+        estimate_cache_id CHAR(36) NULL,
+        is_substitute BOOLEAN NOT NULL DEFAULT FALSE,
         food_name VARCHAR(255) NOT NULL,
         portion_description VARCHAR(255) DEFAULT NULL,
+        portion_g NUMERIC(7,2) NULL,
         calories INT NOT NULL DEFAULT 0,
         protein INT NOT NULL DEFAULT 0,
         carbs INT NOT NULL DEFAULT 0,
@@ -72,6 +77,17 @@ async function runMigrations() {
         FOREIGN KEY (daily_log_id) REFERENCES daily_logs(id) ON DELETE CASCADE
       ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     `);
+
+    await addColumn('custom_meals', 'source',
+      `ALTER TABLE custom_meals ADD COLUMN source ENUM('manual','catalog','shared_cache','ai','heuristic','user_history') NOT NULL DEFAULT 'manual' AFTER meal_category`);
+    await addColumn('custom_meals', 'food_id',
+      `ALTER TABLE custom_meals ADD COLUMN food_id VARCHAR(16) NULL AFTER source`);
+    await addColumn('custom_meals', 'estimate_cache_id',
+      `ALTER TABLE custom_meals ADD COLUMN estimate_cache_id CHAR(36) NULL AFTER food_id`);
+    await addColumn('custom_meals', 'is_substitute',
+      `ALTER TABLE custom_meals ADD COLUMN is_substitute BOOLEAN NOT NULL DEFAULT FALSE AFTER estimate_cache_id`);
+    await addColumn('custom_meals', 'portion_g',
+      `ALTER TABLE custom_meals ADD COLUMN portion_g NUMERIC(7,2) NULL AFTER portion_description`);
 
     // 3. Table trainer_invites
     await pool.query(`

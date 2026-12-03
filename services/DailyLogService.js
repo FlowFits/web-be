@@ -156,14 +156,27 @@ class DailyLogService {
       clientId: cm.client_id,
       dailyLogId: cm.daily_log_id,
       mealCategory: cm.meal_category,
+      source: cm.source || 'manual',
+      foodId: cm.food_id || null,
+      estimateCacheId: cm.estimate_cache_id || null,
+      isSubstitute: Boolean(cm.is_substitute),
       foodName: cm.food_name,
       portionDescription: cm.portion_description || null,
+      portionG: cm.portion_g != null ? Number(cm.portion_g) : null,
       calories: Number(cm.calories) || 0,
       protein: Number(cm.protein) || 0,
       carbs: Number(cm.carbs) || 0,
       fats: Number(cm.fats) || 0,
       loggedAt: cm.logged_at,
     }));
+
+    const substitutedCategories = [
+      ...new Set(
+        formattedCustomMeals
+          .filter((cm) => cm.isSubstitute)
+          .map((cm) => cm.mealCategory)
+      ),
+    ];
 
     let workoutData = null;
     let mealData = null;
@@ -310,6 +323,7 @@ class DailyLogService {
           percentage,
           items,
           customMeals: formattedCustomMeals,
+          substitutedCategories,
           macroSummary: {
             targets,
             consumed,
@@ -338,6 +352,7 @@ class DailyLogService {
         percentage: 100,
         items: [],
         customMeals: formattedCustomMeals,
+        substitutedCategories,
         macroSummary: {
           targets: { calories: 0, protein: 0, carbs: 0, fats: 0 },
           consumed: { calories: consumedCalories, protein: consumedProtein, carbs: consumedCarbs, fats: consumedFats },

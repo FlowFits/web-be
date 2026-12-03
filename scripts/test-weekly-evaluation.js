@@ -5,6 +5,7 @@ const db = require('../src/config/database');
 const openAiClient = require('../services/ai/OpenAiClient');
 const weeklyEvaluationService = require('../services/WeeklyEvaluationService');
 const weeklyReportRepository = require('../repositories/WeeklyReportRepository');
+const weeklyReportService = require('../services/WeeklyReportService');
 const { ApiError } = require('../middleware/errorHandler');
 
 let passed = 0;
@@ -29,7 +30,7 @@ async function getClientId() {
   return rows[0].id;
 }
 
-async function insertReport(clientId, { provisional = false, weekNumber = 99, periodStart = '2026-01-05' }) {
+async function insertReport(clientId, { provisional = false, weekNumber = 99, periodStart = '2026-01-05', reportJson = { dailySteps: [] } }) {
   const id = uuidv4();
   insertedIds.push(id);
   await db.execute(
@@ -56,7 +57,7 @@ async function insertReport(clientId, { provisional = false, weekNumber = 99, pe
       periodStart,
       JSON.stringify({ workoutWeight: 0.6, mealWeight: 0.4 }),
       provisional,
-      JSON.stringify({ dailySteps: [] }),
+      JSON.stringify(reportJson),
     ]
   );
   return id;
@@ -72,11 +73,37 @@ async function run() {
     console.log('=== Deterministic summary ===');
     const reportId = await insertReport(clientId, { weekNumber: 91, periodStart: '2026-01-05' });
     const report = await weeklyReportRepository.findById(reportId);
-    const formatted = require('../services/WeeklyReportService').format(report);
+    const formatted = weeklyReportService.format(report);
     assert(formatted.summaryText.includes('80%'), `summary workout 80% (${formatted.summaryText})`);
     assert(formatted.summaryText.includes('70%'), 'summary meal 70%');
     assert(formatted.summaryText.includes('Langkah'), 'summary menyertakan langkah');
     assert(formatted.summaryText.includes('turun 0,4 kg'), 'summary menyertakan berat');
+
+    console.log('\n=== Caution asupan melebihi target harian ===');
+    const intakeSummary = weeklyReportService.summarizeMealIntake([
+      { date: '2026-01-05', targetCalories: 2000, consumedCalories: 1800 },
+      { date: '2026-01-06', targetCalories: 2000, consumedCalories: 2300 },
+      { date: '2026-01-07', targetCalories: 0, consumedCalories: 900 },
+    ]);
+    assert(intakeSummary.daysOverTarget === 1, 'Hanya hari yang melebihi target dihitung');
+    assert(intakeSummary.totalExcessCalories === 300, 'Total kelebihan kalori dihitung');
+    assert(intakeSummary.days[0]?.date === '2026-01-06', 'Tanggal hari berlebih tersimpan');
+
+    const intakeReportId = await insertReport(clientId, {
+      weekNumber: 90,
+      periodStart: '2026-01-05',
+      reportJson: { dailySteps: [], mealIntake: intakeSummary },
+    });
+    const intakeReport = weeklyReportService.format(
+      await weeklyReportRepository.findById(intakeReportId)
+    );
+    assert(
+      intakeReport.summaryText.includes('melebihi target harian'),
+      `Summary memuat caution asupan (${intakeReport.summaryText})`
+    );
+    const intakePrompt = weeklyEvaluationService.buildUserPrompt(intakeReport);
+    assert(intakePrompt.includes('"daysOverTarget": 1'), 'Prompt AI memuat jumlah hari berlebih');
+    assert(intakePrompt.includes('"totalExcessCalories": 300'), 'Prompt AI memuat total kelebihan');
 
     console.log('\n=== AI evaluation untuk report final ===');
     openAiClient.generateStructuredJson = async () => {

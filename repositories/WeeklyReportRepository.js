@@ -1,5 +1,6 @@
 const pool = require('../src/config/database');
 const { v4: uuidv4 } = require('uuid');
+const { dateOnly, dayOfWeek } = require('../src/utils/time');
 
 class WeeklyReportRepository {
   async findById(id) {
@@ -81,7 +82,7 @@ class WeeklyReportRepository {
     };
   }
 
-  async getMealAggregate(weeklyPlanId, periodStart, periodEnd) {
+  async getMealAggregate(weeklyPlanId, clientId, periodStart, periodEnd) {
     const [rows] = await pool.execute(
       `SELECT
           SUM(CASE
@@ -102,12 +103,31 @@ class WeeklyReportRepository {
                    WHERE dml.meal_item_id = mi.id
                      AND dml.is_completed = TRUE
                      AND dl.log_date BETWEEN ? AND ?
-                ) THEN 1 ELSE 0
+                ) THEN 1
+                WHEN EXISTS (
+                  SELECT 1
+                    FROM custom_meals cm
+                    JOIN daily_logs dl2 ON cm.daily_log_id = dl2.id
+                   WHERE cm.client_id = ?
+                     AND dl2.log_date BETWEEN ? AND ?
+                     AND cm.meal_category = mi.meal_category
+                     AND cm.is_substitute = TRUE
+                ) THEN 1
+                ELSE 0
               END) AS completed
          FROM meal_items mi
          JOIN meal_plans mp ON mi.meal_plan_id = mp.id
         WHERE mp.weekly_plan_id = ?`,
-      [periodStart, periodEnd, periodStart, periodEnd, weeklyPlanId]
+      [
+        periodStart,
+        periodEnd,
+        periodStart,
+        periodEnd,
+        clientId,
+        periodStart,
+        periodEnd,
+        weeklyPlanId,
+      ]
     );
     return {
       total: Number(rows[0]?.total || 0),
@@ -115,8 +135,68 @@ class WeeklyReportRepository {
     };
   }
 
-  async getStepAggregate(clientId, periodStart, periodEnd) {
-    const [[stepRow]] = await pool.execute(
+  async getSubstitutionSummary(clientId, periodStart, periodEnd) {
+    const [rows] = await pool.execute(
+      `SELECT cm.meal_category, COUNT(*) AS total
+         FROM custom_meals cm
+         JOIN daily_logs dl ON cm.daily_log_id = dl.id
+        WHERE cm.client_id = ?
+          AND dl.log_date BETWEEN ? AND ?
+          AND cm.is_substitute = TRUE
+        GROUP BY cm.meal_category`,
+      [clientId, periodStart, periodEnd]
+    );
+
+    return {
+      count: rows.reduce((sum, row) => sum + Number(row.total || 0), 0),
+      categories: rows.map((row) => row.meal_category),
+    };
+  }
+
+  /**
+   * Asupan kalori aktual per hari dibanding target meal plan hari itu.
+   * Dipakai untuk menandai hari yang melebihi batas harian di laporan.
+   */
+  async getMealIntakeDaily(weeklyPlanId, clientId, periodStart, periodEnd) {
+    const [planRows] = await pool.execute(
+      `SELECT day, target_calories FROM meal_plans WHERE weekly_plan_id = ?`,
+      [weeklyPlanId]
+    );
+    const targetsByDay = new Map(
+      planRows.map((row) => [row.day, Number(row.target_calories) || 0])
+    );
+
+    const [rows] = await pool.execute(
+      `SELECT dl.log_date,
+              COALESCE((
+                SELECT SUM(mi.calories)
+                  FROM daily_meal_logs dml
+                  JOIN meal_items mi ON mi.id = dml.meal_item_id
+                 WHERE dml.daily_log_id = dl.id AND dml.is_completed = TRUE
+              ), 0) AS plan_calories,
+              COALESCE((
+                SELECT SUM(cm.calories)
+                  FROM custom_meals cm
+                 WHERE cm.daily_log_id = dl.id
+              ), 0) AS custom_calories
+         FROM daily_logs dl
+        WHERE dl.client_id = ? AND dl.log_date BETWEEN ? AND ?
+        ORDER BY dl.log_date ASC`,
+      [clientId, periodStart, periodEnd]
+    );
+
+    return rows.map((row) => {
+      const date = dateOnly(row.log_date);
+      return {
+        date,
+        targetCalories: targetsByDay.get(dayOfWeek(date)) || 0,
+        consumedCalories:
+          (Number(row.plan_calories) || 0) + (Number(row.custom_calories) || 0),
+      };
+    });
+  }
+
+  async getStepAggregate(clientId, periodStart, periodEnd) {    const [[stepRow]] = await pool.execute(
       `SELECT COALESCE(SUM(step_count), 0) AS total_steps
          FROM daily_logs
         WHERE client_id = ? AND log_date BETWEEN ? AND ?`,

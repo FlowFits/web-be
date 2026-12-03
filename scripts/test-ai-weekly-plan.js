@@ -655,6 +655,26 @@ async function run() {
       }
     }
 
+    // Picu caution: asupan hari pertama melebihi target kalori harian.
+    const overDate = addDays(weekStart, 0);
+    const overDay = await api(`/today?clientId=${clientId}&date=${overDate}`, { token: clientToken });
+    const overTarget = Number(overDay.json?.data?.meal?.targetCalories) || 0;
+    await api('/custom-meals', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        clientId,
+        date: overDate,
+        mealCategory: 'SNACK',
+        foodName: 'Uji Melebihi Target',
+        portionDescription: '1 porsi uji',
+        calories: overTarget + 300,
+        protein: 10,
+        carbs: 40,
+        fats: 10,
+      },
+    });
+
     const reportRes = await api('/weekly-reports/generate', {
       method: 'POST',
       token: trainerToken,
@@ -672,6 +692,15 @@ async function run() {
       report.complianceScore === expectedCompliance,
       'Compliance 60% workout + 40% meal',
       `expected ${expectedCompliance}, got ${report.complianceScore}`
+    );
+    assert(
+      Number(report.mealIntake?.daysOverTarget) >= 1,
+      'Report menandai hari yang melebihi target harian',
+      JSON.stringify(report.mealIntake)
+    );
+    assert(
+      report.summaryText.includes('melebihi target harian'),
+      'Summary laporan memuat caution asupan'
     );
 
     // ---------- Edit setelah publish: versi + soft archive ----------
