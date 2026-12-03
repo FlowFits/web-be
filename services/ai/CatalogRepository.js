@@ -71,24 +71,50 @@ function normalizeList(value) {
   return [];
 }
 
+// Hash deterministik sederhana untuk rotasi katalog antar-minggu & antar-klien.
+function hashSeed(input) {
+  const text = String(input ?? '');
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 // Ambil sampel merata dari awal sampai akhir list secara deterministik
-// (menjelajah A-Z tanpa bias awal tabel, sekaligus konsisten antar-pemanggilan).
-function spreadOrder(list) {
+// dengan offset rotasi berbasis seed (weekNumber + clientId) agar tiap minggu
+// mengeksplorasi bagian katalog yang berbeda.
+function spreadOrder(list, seed = 0) {
   if (list.length <= 2) return [...list];
   const result = [];
   const used = new Set();
-  // Ambil dengan langkah prima / stride agar tersebar merata dari indeks 0..n-1
   const n = list.length;
-  let step = Math.max(1, Math.floor(n / 17));
+  const start = Math.abs(Number(seed) || 0) % n;
+  let step = Math.max(1, Math.floor(n / 17) + (Math.abs(Number(seed) || 0) % 7));
   while (step > 1 && gcd(step, n) !== 1) step++;
   for (let i = 0; i < n; i++) {
-    const idx = (i * step) % n;
+    const idx = (start + i * step) % n;
     if (!used.has(idx)) {
       used.add(idx);
       result.push(list[idx]);
     }
   }
   return result;
+}
+
+// Prioritaskan item yang belum dipakai di minggu sebelumnya, lalu taruh item lama
+// di akhir sebagai fallback jika kandidat terbatas.
+function prioritizeFresh(list, nameGetter, avoidSet, seed = 0) {
+  if (!avoidSet || avoidSet.size === 0) return spreadOrder(list, seed);
+  const fresh = [];
+  const repeated = [];
+  for (const item of list) {
+    const key = String(nameGetter(item) || '').trim().toLowerCase();
+    if (avoidSet.has(key)) repeated.push(item);
+    else fresh.push(item);
+  }
+  return [...spreadOrder(fresh, seed), ...spreadOrder(repeated, seed + 1)];
 }
 
 function gcd(a, b) {
@@ -133,7 +159,52 @@ class CatalogRepository {
     return rows[0] || null;
   }
 
-  async getExercises({ equipmentAccess = null, experienceLevel = null, injuries = [], limit = 60 } = {}) {
+  async getRecentPlanItemNames(clientId) {
+    try {
+      const [plans] = await pool.execute(
+        `SELECT id FROM weekly_plans
+          WHERE client_id = ?
+          ORDER BY week_number DESC, created_at DESC
+          LIMIT 1`,
+        [clientId]
+      );
+      if (!plans.length) return { exercises: [], foods: [] };
+      const planId = plans[0].id;
+
+      const [[exRows], [mealRows]] = await Promise.all([
+        pool.execute(
+          `SELECT DISTINCT wi.exercise_name
+             FROM workout_items wi
+             JOIN workout_plans wp ON wp.id = wi.workout_plan_id
+            WHERE wp.weekly_plan_id = ?`,
+          [planId]
+        ),
+        pool.execute(
+          `SELECT DISTINCT mi.food_name
+             FROM meal_items mi
+             JOIN meal_plans mp ON mp.id = mi.meal_plan_id
+            WHERE mp.weekly_plan_id = ?`,
+          [planId]
+        ),
+      ]);
+
+      return {
+        exercises: exRows.map((r) => r.exercise_name).filter(Boolean),
+        foods: mealRows.map((r) => r.food_name).filter(Boolean),
+      };
+    } catch {
+      return { exercises: [], foods: [] };
+    }
+  }
+
+  async getExercises({
+    equipmentAccess = null,
+    experienceLevel = null,
+    injuries = [],
+    limit = 60,
+    rotationSeed = 0,
+    avoidNames = [],
+  } = {}) {
     const where = [];
     const params = [];
 
@@ -187,7 +258,13 @@ class CatalogRepository {
       ...[...groups.keys()].filter((bp) => !PRIORITY_BODY_PARTS.includes(bp)),
     ];
 
-    const buckets = orderedKeys.map((k) => spreadOrder(groups.get(k)));
+    const avoidSet = new Set(
+      (avoidNames || []).map((n) => String(n || '').trim().toLowerCase()).filter(Boolean)
+    );
+    const seedNum = typeof rotationSeed === 'number' ? rotationSeed : hashSeed(rotationSeed);
+    const buckets = orderedKeys.map((k, idx) =>
+      prioritizeFresh(groups.get(k), (r) => r.exercise_name, avoidSet, seedNum + idx * 13)
+    );
     const targetLimit = Math.max(1, Number(limit) || 60);
     const picked = [];
     let added = true;
@@ -219,6 +296,8 @@ class CatalogRepository {
     intolerances = [],
     dislikes = [],
     limit = 80,
+    rotationSeed = 0,
+    avoidNames = [],
   } = {}) {
     const where = [];
     const params = [];
@@ -259,10 +338,16 @@ class CatalogRepository {
     const targetLimit = Math.max(1, Number(limit) || 80);
 
     // Stratified sampling deterministik lintas karbo, protein, sayur, buah/susu, & umum
-    // sehingga seluruh 1.393 menu (A-Z, Indonesia & International) ikut tereksplor.
+    // dengan rotasi per minggu & deprioritas menu minggu lalu agar variasi terjaga.
+    const avoidSet = new Set(
+      (avoidNames || []).map((n) => String(n || '').trim().toLowerCase()).filter(Boolean)
+    );
+    const seedNum = typeof rotationSeed === 'number' ? rotationSeed : hashSeed(rotationSeed);
+    let strataIdx = 0;
     const pickedMap = new Map();
     const addSome = (candidates, count) => {
-      for (const row of spreadOrder(candidates)) {
+      strataIdx++;
+      for (const row of prioritizeFresh(candidates, (r) => r.food_name, avoidSet, seedNum + strataIdx * 19)) {
         if (pickedMap.size >= targetLimit || count <= 0) break;
         if (!pickedMap.has(row.food_id)) {
           pickedMap.set(row.food_id, row);
