@@ -415,7 +415,8 @@ Setiap klien seed telah memiliki:
     "message": "Klien berhasil ditambahkan",
     "data": {
       "relation": {
-        "id": "relasi-uuid-baru",
+        "id": "client-uuid-baru",
+        "relation_id": "relasi-uuid-baru",
         "trainer_id": "trainer-uuid",
         "client_id": "client-uuid-baru",
         "is_active": true
@@ -1043,7 +1044,16 @@ Setiap klien seed telah memiliki:
   {
     "status": "success",
     "message": "Undangan berhasil diterima. Anda telah terhubung dengan trainer.",
-    "data": { ... }
+    "data": {
+      "message": "Undangan berhasil diterima. Anda telah terhubung dengan trainer.",
+      "relation": {
+        "id": "client-uuid",
+        "relation_id": "relasi-uuid",
+        "trainer_id": "trainer-uuid",
+        "client_id": "client-uuid",
+        "is_active": true
+      }
+    }
   }
   ```
 
