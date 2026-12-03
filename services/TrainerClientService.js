@@ -10,8 +10,11 @@ class TrainerClientService {
         const recentLogs = await dailyLogService.getRecentByClientId(c.client_id, 7);
         const completionRate = this.calcCompletionRate(recentLogs);
         return {
-          ...c,
+          id: c.client_id,
+          relation_id: c.id,
+          trainer_id: c.trainer_id,
           client_id: c.client_id,
+          is_active: c.is_active,
           client_name: c.client_name,
           client_email: c.client_email,
           client_avatar: c.client_avatar,

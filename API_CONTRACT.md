@@ -380,7 +380,8 @@ Setiap klien seed telah memiliki:
     "data": {
       "clients": [
         {
-          "id": "relasi-uuid-1",
+          "id": "bima-uuid",
+          "relation_id": "relasi-uuid-1",
           "trainer_id": "trainer-uuid",
           "client_id": "bima-uuid",
           "is_active": 1,
