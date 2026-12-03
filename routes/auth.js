@@ -3,6 +3,7 @@ const router = express.Router();
 const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
 const otpService = require('../services/OtpService');
+const trainerInviteService = require('../services/TrainerInviteService');
 const healthProfileRepository = require('../repositories/HealthProfileRepository');
 const { loginLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
@@ -28,7 +29,7 @@ const getBearerToken = (req) => {
 
 // REGISTER (mendukung peran TRAINER dan CLIENT)
 router.post('/register', asyncHandler(async (req, res) => {
-  const { email, password, fullName, role, emailVerification } = req.body;
+  const { email, password, fullName, role, emailVerification, trainerCode } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
@@ -37,6 +38,7 @@ router.post('/register', asyncHandler(async (req, res) => {
     password,
     fullName,
     role,
+    trainerCode,
     // Mobile mengirim true supaya token baru terbit setelah OTP diverifikasi.
     emailVerification: emailVerification === true,
   });
@@ -90,9 +92,15 @@ router.get('/me', asyncHandler(async (req, res) => {
   const decoded = authService.verifyToken(token);
   const user = await userService.getById(decoded.id);
   const profile = await healthProfileRepository.findByUserId(decoded.id);
+  const trainerCode =
+    user.role === 'TRAINER'
+      ? await trainerInviteService.ensureTrainerCode(user.id)
+      : null;
+
   success(res, 'User data berhasil diambil', {
     user: {
       ...user,
+      trainerCode,
       hasPersonalization: !!profile,
     },
   });

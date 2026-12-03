@@ -344,10 +344,10 @@ router.get('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
 }));
 
 router.post('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
-  const { clientId } = req.body;
-  if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
-  const relation = await trainerClientService.addClient(req.user.id, clientId);
-  success(res, 'Klien berhasil ditambahkan', { relation }, 201);
+  throw new ApiError(
+    403,
+    'Penambahan klien harus melalui undangan atau kode coach dengan persetujuan kedua pihak'
+  );
 }));
 
 router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req, res) => {
@@ -359,12 +359,27 @@ router.post('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
   const { clientEmail } = req.body;
   if (!clientEmail) throw new ApiError(400, 'clientEmail wajib diisi');
   const result = await trainerInviteService.createInvite(req.user.id, clientEmail);
-  success(res, result.autoLinked ? 'Klien berhasil ditautkan langsung' : 'Undangan berhasil dibuat', result, 201);
+  success(res, 'Undangan berhasil dibuat dan menunggu persetujuan klien', result, 201);
 }));
 
 router.get('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
-  const invites = await trainerInviteService.getTrainerInvites(req.user.id);
-  success(res, 'Daftar undangan berhasil diambil', { invites });
+  const { invites, trainerCode } = await trainerInviteService.getTrainerInvites(req.user.id);
+  success(res, 'Daftar undangan berhasil diambil', { invites, trainerCode });
+}));
+
+router.post('/trainer/invites/:inviteId/approve', trainerOnly, asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.approveClientRequest(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.post('/trainer/invites/:inviteId/reject', trainerOnly, asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.rejectClientRequest(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.get('/invites/pending', asyncHandler(async (req, res) => {
+  const invites = await trainerInviteService.getPendingForClient(req.user.id);
+  success(res, 'Daftar undangan masuk berhasil diambil', { invites });
 }));
 
 router.post('/invites/accept', asyncHandler(async (req, res) => {
@@ -372,6 +387,18 @@ router.post('/invites/accept', asyncHandler(async (req, res) => {
   if (!inviteCode) throw new ApiError(400, 'inviteCode wajib diisi');
   const result = await trainerInviteService.acceptInvite(inviteCode, req.user.id);
   success(res, result.message, result);
+}));
+
+router.post('/invites/:inviteId/reject', asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.rejectInviteByClient(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.post('/invites/request-trainer', asyncHandler(async (req, res) => {
+  const { trainerCode } = req.body;
+  if (!trainerCode) throw new ApiError(400, 'trainerCode wajib diisi');
+  const result = await trainerInviteService.requestTrainerByCode(trainerCode, req.user.id);
+  success(res, result.message, result, 201);
 }));
 
 // ============================================================

@@ -378,6 +378,20 @@ async function runMigrations() {
          AND (publish_at IS NULL OR publish_at <= NOW())
     `);
 
+    // 13. Two-way trainer-client consent & personal coach code (PT-XXXXXX)
+    await addColumn('users', 'trainer_code',
+      `ALTER TABLE users ADD COLUMN trainer_code VARCHAR(32) NULL AFTER role`);
+    await addIndex('users', 'uq_users_trainer_code',
+      `ALTER TABLE users ADD UNIQUE INDEX uq_users_trainer_code (trainer_code)`);
+    await addColumn('trainer_invites', 'initiated_by',
+      `ALTER TABLE trainer_invites ADD COLUMN initiated_by ENUM('TRAINER','CLIENT') NOT NULL DEFAULT 'TRAINER' AFTER invite_code`);
+    await addColumn('trainer_invites', 'client_id',
+      `ALTER TABLE trainer_invites ADD COLUMN client_id CHAR(36) NULL AFTER trainer_id`);
+    await pool.query(`
+      ALTER TABLE trainer_invites
+      MODIFY COLUMN status ENUM('PENDING', 'ACCEPTED', 'REJECTED', 'EXPIRED') DEFAULT 'PENDING'
+    `);
+
     console.log('[MIGRATION] Auto-migration completed successfully');
   } catch (err) {
     // If DB is offline (e.g. during offline test), log warning instead of crashing
