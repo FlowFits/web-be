@@ -169,7 +169,7 @@ function extractMobileConstants() {
 
     calls.push({
       // Base URL mobile sudah mencakup /api/v1, jadi endpoint relatif.
-      path: normalizePath(`/api/v1${value}`),
+      path: normalizePath(`/api${value}`),
       source: path.relative(WORKSPACE_ROOT, file),
       line: source.slice(0, match.index).split("\n").length,
       name,
@@ -199,7 +199,7 @@ function extractMobileDioCalls() {
       if (!raw.startsWith("/")) continue;
 
       calls.push({
-        path: normalizePath(`/api/v1${raw}`),
+        path: normalizePath(`/api${raw}`),
         source: path.relative(WORKSPACE_ROOT, file),
         line: source.slice(0, match.index).split("\n").length,
         name: `${match[1].toUpperCase()} literal`,

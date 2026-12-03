@@ -341,10 +341,10 @@ router.get('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
 }));
 
 router.post('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
-  const { clientId } = req.body;
-  if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
-  const relation = await trainerClientService.addClient(req.user.id, clientId);
-  success(res, 'Klien berhasil ditambahkan', { relation }, 201);
+  throw new ApiError(
+    403,
+    'Penambahan klien harus melalui undangan dan persetujuan klien'
+  );
 }));
 
 router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req, res) => {
@@ -354,9 +354,17 @@ router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req
 
 router.post('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
   const { clientEmail } = req.body;
-  if (!clientEmail) throw new ApiError(400, 'clientEmail wajib diisi');
-  const result = await trainerInviteService.createInvite(req.user.id, clientEmail);
-  success(res, result.autoLinked ? 'Klien berhasil ditautkan langsung' : 'Undangan berhasil dibuat', result, 201);
+
+  if (!clientEmail) {
+    throw new ApiError(400, 'clientEmail wajib diisi');
+  }
+
+  const result = await trainerInviteService.createInvite(
+    req.user.id,
+    clientEmail
+  );
+
+  success(res, 'Undangan berhasil dibuat', result, 201);
 }));
 
 router.get('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
