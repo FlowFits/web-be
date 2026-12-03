@@ -12,12 +12,17 @@ class UserRepository {
     return rows[0] || null;
   }
 
-  async create({ email, fullName, role, passwordHash = null, avatarUrl = null, fcmToken = null }) {
+  async create({ email, fullName, role, passwordHash = null, avatarUrl = null, fcmToken = null, emailVerified = true }) {
     const id = uuidv4();
     await pool.execute(
-      'INSERT INTO users (id, email, full_name, password_hash, role, avatar_url, fcm_token) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [id, email, fullName, passwordHash, role, avatarUrl, fcmToken]
+      'INSERT INTO users (id, email, full_name, password_hash, role, avatar_url, fcm_token, email_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, email, fullName, passwordHash, role, avatarUrl, fcmToken, emailVerified ? 1 : 0]
     );
+    return this.findById(id);
+  }
+
+  async markEmailVerified(id) {
+    await pool.execute('UPDATE users SET email_verified = 1 WHERE id = ?', [id]);
     return this.findById(id);
   }
 

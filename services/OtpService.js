@@ -34,8 +34,23 @@ function otpResendCooldownSeconds() {
 
 const failedAttempts = new Map();
 
+function pruneOtpMemoryCaches() {
+  const now = Date.now();
+  for (const [key, entry] of recentOtps.entries()) {
+    if (!entry || entry.expiresAt <= now) {
+      recentOtps.delete(key);
+    }
+  }
+  for (const [key, entry] of failedAttempts.entries()) {
+    if (!entry || entry.expiresAt <= now) {
+      failedAttempts.delete(key);
+    }
+  }
+}
+
 class OtpService {
   async sendOtp(email, type = 'forget-password') {
+    pruneOtpMemoryCaches();
     if (!email) throw new ApiError(400, 'Email wajib diisi');
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -128,8 +143,12 @@ class OtpService {
     const dbRecord = await otpRepository.findValid(normalizedEmail, cleanOtp, type);
 
     if (!isMemoryValid && !dbRecord) {
-      const attempts = (failedAttempts.get(normalizedEmail) || 0) + 1;
-      failedAttempts.set(normalizedEmail, attempts);
+      const prevFailed = failedAttempts.get(normalizedEmail);
+      const attempts = (prevFailed?.count || 0) + 1;
+      failedAttempts.set(normalizedEmail, {
+        count: attempts,
+        expiresAt: Date.now() + otpTtlSeconds() * 1000,
+      });
       if (attempts >= otpMaxAttempts()) {
         await otpRepository.invalidate(normalizedEmail);
         recentOtps.delete(normalizedEmail);

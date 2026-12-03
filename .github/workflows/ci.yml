@@ -50,6 +50,9 @@ jobs:
       - name: Run nutrition policy unit tests
         run: npm run test:nutrition
 
+      - name: Run health normalization unit tests
+        run: npm run test:health
+
       - name: Dependency vulnerability audit (production, best effort)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
@@ -133,6 +136,9 @@ jobs:
 
       - name: Run full API smoke tests
         run: npm test
+
+      - name: Run OTP E2E tests
+        run: npm run test:otp
 
       - name: Check API contract (best effort)
         run: npm run check:contracts

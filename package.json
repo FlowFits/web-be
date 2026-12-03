@@ -11,6 +11,8 @@
     "test": "node scripts/smoke.js",
     "test:ai": "node scripts/test-ai-weekly-plan.js",
     "test:nutrition": "node scripts/test-nutrition-targets.js",
+    "test:health": "node scripts/test-health-normalize.js",
+    "test:otp": "node scripts/test-otp-e2e.js",
     "check:contracts": "node scripts/check-contracts.js"
   },
   "repository": {

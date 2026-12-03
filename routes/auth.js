@@ -4,7 +4,8 @@ const authService = require('../services/AuthService');
 const userService = require('../services/UserService');
 const otpService = require('../services/OtpService');
 const healthProfileRepository = require('../repositories/HealthProfileRepository');
-const { loginLimiter, otpLimiter } = require('../middleware/rateLimiter');
+const authMiddleware = require('../middleware/authMiddleware');
+const { loginLimiter, registerLimiter, otpLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -14,20 +15,8 @@ const asyncHandler = (fn) => (req, res, next) => {
 const success = (res, message, data = null, statusCode = 200) =>
   res.status(statusCode).json({ status: 'success', message, data });
 
-// Ambil token dari header Authorization: Bearer <token>
-const getBearerToken = (req) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) throw new ApiError(401, 'Token tidak ditemukan');
-
-  const parts = authHeader.split(' ');
-  if (parts.length !== 2 || parts[0] !== 'Bearer') {
-    throw new ApiError(401, 'Format token tidak valid');
-  }
-  return parts[1];
-};
-
 // REGISTER (mendukung peran TRAINER dan CLIENT)
-router.post('/register', asyncHandler(async (req, res) => {
+router.post('/register', registerLimiter, asyncHandler(async (req, res) => {
   const { email, password, fullName, role, emailVerification } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
@@ -85,17 +74,29 @@ router.post('/reset-password', otpLimiter, asyncHandler(async (req, res) => {
 }));
 
 // GET CURRENT USER
-router.get('/me', asyncHandler(async (req, res) => {
-  const token = getBearerToken(req);
-  const decoded = authService.verifyToken(token);
-  const user = await userService.getById(decoded.id);
-  const profile = await healthProfileRepository.findByUserId(decoded.id);
+router.get('/me', authMiddleware, asyncHandler(async (req, res) => {
+  const user = await userService.getById(req.user.id);
+  const profile = await healthProfileRepository.findByUserId(req.user.id);
   success(res, 'User data berhasil diambil', {
     user: {
       ...user,
       hasPersonalization: !!profile,
     },
   });
+}));
+
+// CHANGE PASSWORD (authenticated)
+router.post('/change-password', authMiddleware, asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  const result = await authService.changePassword(req.user.id, currentPassword, newPassword);
+  success(res, result.message);
+}));
+
+// DELETE OWN ACCOUNT (authenticated + password confirmation)
+router.delete('/account', authMiddleware, asyncHandler(async (req, res) => {
+  const { password } = req.body || {};
+  const result = await authService.deleteOwnAccount(req.user.id, password);
+  success(res, result.message);
 }));
 
 // LOGOUT

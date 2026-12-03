@@ -12,7 +12,7 @@ USE fitness_app;
 CREATE TABLE users (    id CHAR(36) NOT NULL,        email VARCHAR(255) NOT NULL UNIQUE,
     full_name VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('TRAINER', 'CLIENT') NOT NULL DEFAULT 'CLIENT',    avatar_url TEXT,    fcm_token TEXT,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    role ENUM('TRAINER', 'CLIENT') NOT NULL DEFAULT 'CLIENT',    email_verified BOOLEAN NOT NULL DEFAULT true,    avatar_url TEXT,    fcm_token TEXT,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,    PRIMARY KEY (id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 -- trainer_clients table (many-to-many relationship between trainers and clients)
 CREATE TABLE trainer_clients (    id CHAR(36) NOT NULL,    trainer_id CHAR(36) NOT NULL,    client_id CHAR(36) NOT NULL,    is_active BOOLEAN DEFAULT true,    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,    PRIMARY KEY (id),    FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE,    FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE CASCADE,    UNIQUE KEY (trainer_id, client_id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 -- health_profiles table

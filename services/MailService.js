@@ -241,10 +241,45 @@ async function sendOtpEmail(to, code, { expiresInMinutes = 10, type = 'register'
   });
 }
 
+async function sendTrainerInviteEmail(to, { trainerName = 'Trainer FlowFits', inviteCode, expiresAt }) {
+  const expiryText = expiresAt
+    ? new Date(expiresAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '7 hari';
+  const subject = `[FlowFits] ${trainerName} mengundang Anda bergabung`;
+  return sendMail({
+    to,
+    subject,
+    text: [
+      `Halo,`,
+      '',
+      `${trainerName} mengundang Anda untuk terhubung sebagai klien di FlowFits.`,
+      `Kode Undangan Anda: ${inviteCode}`,
+      `Berlaku sampai: ${expiryText}`,
+      '',
+      'Buka aplikasi mobile FlowFits -> Profil -> Hubungkan Trainer, lalu masukkan kode undangan di atas.',
+    ].join('\n'),
+    html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background:#111314; color:#ffffff; padding:24px;">
+      <div style="max-width:520px; margin:0 auto; background:#1D2021; border:1px solid #303334; border-radius:16px; padding:28px;">
+        <h2 style="margin:0 0 12px 0; color:#ffffff;">Undangan Trainer FlowFits</h2>
+        <p style="color:#9CA3AF; font-size:14px; line-height:1.6;">
+          <strong style="color:#ffffff;">${trainerName}</strong> mengundang Anda untuk terhubung sebagai klien di aplikasi FlowFits.
+        </p>
+        <div style="margin:20px 0; padding:16px; background:#17191A; border:1px solid #12E6DF; border-radius:12px; text-align:center;">
+          <div style="font-size:11px; letter-spacing:1px; color:#9CA3AF; text-transform:uppercase; margin-bottom:6px;">Kode Undangan</div>
+          <div style="font-family:monospace; font-size:24px; font-weight:700; color:#12E6DF;">${inviteCode}</div>
+          <div style="font-size:12px; color:#9CA3AF; margin-top:8px;">Berlaku sampai ${expiryText}</div>
+        </div>
+        <p style="color:#9CA3AF; font-size:13px;">Buka aplikasi FlowFits &rarr; Profil &rarr; Hubungkan Trainer, lalu masukkan kode di atas.</p>
+      </div>
+    </div>`,
+  });
+}
+
 module.exports = {
   transporter,
   verifyMailer,
   sendMail,
   sendOtpEmail,
+  sendTrainerInviteEmail,
   buildOtpTemplate,
 };

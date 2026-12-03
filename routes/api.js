@@ -79,6 +79,17 @@ router.put('/users/:id', asyncHandler(async (req, res) => {
   if (!fullName && !avatarUrl && !fcmToken) {
     throw new ApiError(400, 'Minimal satu field (fullName, avatarUrl, fcmToken) harus diisi');
   }
+  if (avatarUrl !== undefined && avatarUrl !== null && String(avatarUrl).trim() !== '') {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(String(avatarUrl).trim());
+    } catch {
+      throw new ApiError(400, 'Format avatarUrl tidak valid');
+    }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      throw new ApiError(400, 'avatarUrl harus menggunakan protokol http atau https');
+    }
+  }
   const user = await userService.update(req.params.id, { fullName, avatarUrl, fcmToken });
   success(res, 'User berhasil diperbarui', { user });
 }));
@@ -353,6 +364,11 @@ router.get('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
   success(res, 'Daftar undangan berhasil diambil', { invites });
 }));
 
+router.delete('/trainer/invites/:id', trainerOnly, asyncHandler(async (req, res) => {
+  await trainerInviteService.deleteInvite(req.user.id, req.params.id);
+  success(res, 'Undangan berhasil dibatalkan');
+}));
+
 router.post('/invites/accept', asyncHandler(async (req, res) => {
   const { inviteCode } = req.body;
   if (!inviteCode) throw new ApiError(400, 'inviteCode wajib diisi');
@@ -594,8 +610,23 @@ router.get('/daily-logs', asyncHandler(async (req, res) => {
 }));
 
 router.post('/daily-logs', asyncHandler(async (req, res) => {
-  const { clientId, logDate } = req.body;
+  const { clientId, logDate, stepCount, loggedWeight } = req.body;
   if (!clientId || !logDate) throw new ApiError(400, 'clientId dan logDate wajib diisi');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(logDate))) {
+    throw new ApiError(400, 'Format logDate harus YYYY-MM-DD');
+  }
+  if (stepCount !== undefined && stepCount !== null) {
+    const steps = Number(stepCount);
+    if (!Number.isFinite(steps) || steps < 0 || steps > 200000) {
+      throw new ApiError(400, 'stepCount harus berupa angka antara 0 hingga 200000');
+    }
+  }
+  if (loggedWeight !== undefined && loggedWeight !== null) {
+    const weight = Number(loggedWeight);
+    if (!Number.isFinite(weight) || weight < 20 || weight > 400) {
+      throw new ApiError(400, 'loggedWeight harus berupa angka antara 20 hingga 400 kg');
+    }
+  }
   await assertClientAccess(req, clientId);
   const dailyLog = await dailyLogService.upsert(clientId, req.body);
   success(res, 'Daily log berhasil disimpan', { dailyLog }, 201);
@@ -789,6 +820,20 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
 
   if (!mealCategory) {
     throw new ApiError(400, 'mealCategory wajib diisi');
+  }
+  const normalizedCategory = String(mealCategory).trim().toUpperCase();
+  if (!['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'].includes(normalizedCategory)) {
+    throw new ApiError(400, 'mealCategory harus salah satu dari BREAKFAST, LUNCH, DINNER, SNACK');
+  }
+  mealCategory = normalizedCategory;
+
+  for (const [field, val] of Object.entries({ calories, protein, carbs, fats })) {
+    if (val !== undefined && val !== null) {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num < 0) {
+        throw new ApiError(400, `${field} harus berupa angka >= 0`);
+      }
+    }
   }
 
   // Mode katalog: user pilih makanan dari /foods + preset porsi rumah tangga

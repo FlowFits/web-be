@@ -41,6 +41,12 @@ async function addIndex(table, index, ddl) {
 async function runMigrations() {
   try {
     // 1. Table verification for Better Auth / OTP
+    await addColumn(
+      'users',
+      'email_verified',
+      'ALTER TABLE users ADD COLUMN email_verified TINYINT(1) NOT NULL DEFAULT 1 AFTER role'
+    );
+
     await pool.query(`
       CREATE TABLE IF NOT EXISTS verification (
         id VARCHAR(36) NOT NULL PRIMARY KEY,

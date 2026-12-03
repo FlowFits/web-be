@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const trainerInviteRepository = require('../repositories/TrainerInviteRepository');
 const userRepository = require('../repositories/UserRepository');
 const trainerClientService = require('./TrainerClientService');
+const mailService = require('./MailService');
 const { ApiError } = require('../middleware/errorHandler');
 
 class TrainerInviteService {
@@ -40,14 +41,41 @@ class TrainerInviteService {
       };
     }
 
+    let emailSent = false;
+    if ((process.env.OTP_MODE || 'console').trim().toLowerCase() === 'email') {
+      try {
+        await mailService.sendTrainerInviteEmail(normalizedEmail, {
+          trainerName: trainer.full_name || 'Trainer FlowFits',
+          inviteCode,
+          expiresAt,
+        });
+        emailSent = true;
+      } catch (err) {
+        console.error(`[TrainerInvite] Gagal mengirim email undangan ke ${normalizedEmail}: ${err.message}`);
+      }
+    }
+
     return {
       invite,
       autoLinked: false,
+      emailSent,
     };
   }
 
   async getTrainerInvites(trainerId) {
     return trainerInviteRepository.findByTrainerId(trainerId);
+  }
+
+  async deleteInvite(trainerId, inviteId) {
+    const invite = await trainerInviteRepository.findById(inviteId);
+    if (!invite) {
+      throw new ApiError(404, 'Undangan tidak ditemukan');
+    }
+    if (invite.trainer_id !== trainerId) {
+      throw new ApiError(403, 'Anda tidak memiliki akses untuk menghapus undangan ini');
+    }
+    await trainerInviteRepository.delete(inviteId);
+    return { deleted: true };
   }
 
   async acceptInvite(inviteCode, clientId) {

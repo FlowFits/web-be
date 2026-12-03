@@ -4,9 +4,21 @@ const cors = require('../middleware/cors');
 const logger = require('../middleware/logger');
 const { generalLimiter } = require('../middleware/rateLimiter');
 const { errorHandler, ApiError } = require('../middleware/errorHandler');
+const pool = require('./config/database');
 const runMigrations = require('./config/migrate');
 
 const app = express();
+
+// Keamanan dasar HTTP & dukungan reverse proxy (Nginx/Cloudflare)
+app.disable('x-powered-by');
+app.set('trust proxy', process.env.TRUST_PROXY === 'false' ? false : 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-XSS-Protection', '0');
+  next();
+});
 
 // 0. Auto-migration (idempotent) — dijalankan sekali saat modul dimuat.
 //    Sengaja dipanggil sebelum router dipasang supaya request pertama tidak
@@ -19,8 +31,8 @@ app.migrationsReady = migrationsReady;
 // 1. CORS (izinkan origin frontend)
 app.use(cors);
 
-// 2. Parse JSON body
-app.use(express.json({ limit: '10kb' }));
+// 2. Parse JSON body (100kb agar bulk update workout/meal items tidak ditolak)
+app.use(express.json({ limit: '100kb' }));
 
 // 3. Logger request
 app.use(logger);
@@ -28,9 +40,14 @@ app.use(logger);
 // Rate limiting
 app.use('/api/', generalLimiter);
 
-// Health check route
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Server is running' });
+// Health check route (cek konektivitas DB)
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok', message: 'Server is running', db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', message: 'Database unavailable', db: 'error' });
+  }
 });
 
 // 4. Router — auth routes dulu (publik), baru api routes (protected)
