@@ -15,8 +15,17 @@ const verifyRole = (...allowedRoles) => (req, res, next) => {
   next();
 };
 
+const isAdmin = verifyRole('ADMIN');
 const isTrainer = verifyRole('TRAINER');
 const isClient = verifyRole('CLIENT');
+const isAdminOrTrainer = verifyRole('ADMIN', 'TRAINER');
 const isTrainerOrClient = verifyRole('TRAINER', 'CLIENT');
 
-module.exports = { verifyRole, isTrainer, isClient, isTrainerOrClient };
+module.exports = {
+  verifyRole,
+  isAdmin,
+  isTrainer,
+  isClient,
+  isAdminOrTrainer,
+  isTrainerOrClient,
+};

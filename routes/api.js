@@ -46,6 +46,7 @@ const success = (res, message, data = null, statusCode = 200) =>
   res.status(statusCode).json({ status: 'success', message, data });
 
 const trainerOnly = verifyRole('TRAINER');
+const adminOnly = verifyRole('ADMIN');
 
 // Semua route di bawah ini wajib token. Otorisasi role dipasang per route.
 router.use(authMiddleware);
@@ -54,29 +55,31 @@ router.use(authMiddleware);
 // USERS
 // ============================================================
 
-router.get('/users', trainerOnly, asyncHandler(async (req, res) => {
+router.get('/users', adminOnly, asyncHandler(async (req, res) => {
   const users = await userService.getAll();
   success(res, 'Daftar user berhasil diambil', { users });
 }));
 
 router.get('/users/:id', asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
+  await assertSelfOrTrainer(req, req.params.id);
   const user = await userService.getById(req.params.id);
   success(res, 'User berhasil diambil', { user });
 }));
 
-router.post('/users', trainerOnly, asyncHandler(async (req, res) => {
-  const { email, password, fullName } = req.body;
+router.post('/users', adminOnly, asyncHandler(async (req, res) => {
+  const { email, password, fullName, role } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  // Role tidak boleh berasal dari body. Akun baru selalu CLIENT.
-  const result = await authService.register({ email, password, fullName });
+  const allowedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
+  const result = await authService.register({ email, password, fullName, role: allowedRole });
   success(res, 'User berhasil dibuat', result, 201);
 }));
 
 router.put('/users/:id', asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
+  if (req.user.id !== req.params.id && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Anda hanya boleh mengubah data akun sendiri');
+  }
   const { fullName, avatarUrl, fcmToken } = req.body;
   if (!fullName && !avatarUrl && !fcmToken) {
     throw new ApiError(400, 'Minimal satu field (fullName, avatarUrl, fcmToken) harus diisi');
@@ -85,7 +88,7 @@ router.put('/users/:id', asyncHandler(async (req, res) => {
   success(res, 'User berhasil diperbarui', { user });
 }));
 
-router.delete('/users/:id', trainerOnly, asyncHandler(async (req, res) => {
+router.delete('/users/:id', adminOnly, asyncHandler(async (req, res) => {
   if (req.params.id === req.user.id) {
     throw new ApiError(400, 'Tidak dapat menghapus akun sendiri');
   }

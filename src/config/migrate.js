@@ -1,3 +1,5 @@
+const bcrypt = require('bcrypt');
+const { v4: uuidv4 } = require('uuid');
 const pool = require('./database');
 
 async function columnExists(table, column) {
@@ -391,6 +393,30 @@ async function runMigrations() {
       ALTER TABLE trainer_invites
       MODIFY COLUMN status ENUM('PENDING', 'ACCEPTED', 'REJECTED', 'EXPIRED') DEFAULT 'PENDING'
     `);
+
+    // 14. Role ADMIN (Studio Admin) untuk manajemen daftar pengguna (/users)
+    await pool.query(`
+      ALTER TABLE users
+      MODIFY COLUMN role ENUM('CLIENT', 'TRAINER', 'ADMIN') NOT NULL DEFAULT 'CLIENT'
+    `);
+
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const adminPassword = (process.env.ADMIN_PASSWORD || '').trim();
+    if (adminEmail && adminPassword) {
+      const [existingAdmin] = await pool.query(
+        'SELECT id FROM users WHERE email = ? LIMIT 1',
+        [adminEmail]
+      );
+      if (existingAdmin.length === 0) {
+        const hash = await bcrypt.hash(adminPassword, 10);
+        await pool.query(
+          `INSERT INTO users (id, email, full_name, password_hash, role)
+           VALUES (?, ?, ?, ?, 'ADMIN')`,
+          [uuidv4(), adminEmail, process.env.ADMIN_NAME || 'Studio Admin', hash]
+        );
+        console.log(`[MIGRATION] Seeded default ADMIN account: ${adminEmail}`);
+      }
+    }
 
     console.log('[MIGRATION] Auto-migration completed successfully');
   } catch (err) {
