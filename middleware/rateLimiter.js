@@ -52,4 +52,17 @@ const otpLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter, otpLimiter };
+// Onboarding first-plan bersifat idempoten: kalau plan sudah ada, request
+// berikutnya tidak memanggil AI sama sekali. Karena itu request yang berhasil
+// (termasuk retry idempoten) tidak perlu dihitung, hanya kegagalan yang dihitung.
+const aiOnboardingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: Number(process.env.AI_ONBOARDING_RATE_LIMIT_MAX) || 20,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => (req.user?.id ? `user:${req.user.id}` : 'anon'),
+  message: { status: 'fail', message: 'Terlalu banyak permintaan plan onboarding, coba lagi dalam 15 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter, otpLimiter, aiOnboardingLimiter };

@@ -3,6 +3,17 @@ const dailyLogService = require('./DailyLogService');
 const { ApiError } = require('../middleware/errorHandler');
 
 class TrainerClientService {
+  // `id` sengaja diarahkan ke id user klien supaya konsisten dengan clientId
+  // yang dipakai endpoint lain; id relasi disimpan di `relation_id`.
+  normalizeRelation(relation) {
+    if (!relation) return relation;
+    return {
+      ...relation,
+      id: relation.client_id,
+      relation_id: relation.id,
+    };
+  }
+
   async getTrainerClients(trainerId) {
     const clients = await trainerClientRepository.findByTrainerId(trainerId);
     const clientsWithStats = await Promise.all(
@@ -10,8 +21,7 @@ class TrainerClientService {
         const recentLogs = await dailyLogService.getRecentByClientId(c.client_id, 7);
         const completionRate = this.calcCompletionRate(recentLogs);
         return {
-          ...c,
-          client_id: c.client_id,
+          ...this.normalizeRelation(c),
           client_name: c.client_name,
           client_email: c.client_email,
           client_avatar: c.client_avatar,
@@ -36,9 +46,10 @@ class TrainerClientService {
     if (existing) {
       if (existing.is_active) throw new ApiError(400, 'Relasi sudah aktif');
       await trainerClientRepository.activate(existing.id);
-      return trainerClientRepository.findById(existing.id);
+      return this.normalizeRelation(await trainerClientRepository.findById(existing.id));
     }
-    return trainerClientRepository.create({ trainerId, clientId });
+    const created = await trainerClientRepository.create({ trainerId, clientId });
+    return this.normalizeRelation(created);
   }
 
   async removeClient(trainerId, clientId) {

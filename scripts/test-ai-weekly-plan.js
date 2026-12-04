@@ -100,16 +100,16 @@ function buildMealSchedule(foods, targetCalories) {
   });
 }
 
-async function buildMockPlan(clientId) {
+async function buildMockPlan(clientId, catalog = null) {
   const personalization = await catalogRepository.getPersonalization(clientId);
   const nutrition = healthMetricService.computeNutritionTargets(personalization);
-  const exercises = await catalogRepository.getExercises({
+  const exercises = catalog?.exercises || await catalogRepository.getExercises({
     equipmentAccess: personalization.equipment_access,
     experienceLevel: personalization.experience_level,
     injuries: personalization.injuries,
     limit: 70,
   });
-  const foods = await catalogRepository.getFoods({
+  const foods = catalog?.foods || await catalogRepository.getFoods({
     dietaryPattern: personalization.dietary_pattern,
     halalRequired: personalization.halal_required,
     allergies: personalization.allergies,
@@ -187,12 +187,21 @@ async function run() {
     const clientToken = register.json?.data?.token;
     assert(Boolean(clientId && clientToken), 'Token klien baru tersedia');
 
-    const link = await api('/trainer/clients', {
+    const invite = await api('/trainer/invites', {
       method: 'POST',
       token: trainerToken,
-      body: { clientId },
+      body: { clientEmail: email },
     });
-    assert(link.status === 201, 'Trainer terhubung ke klien baru');
+    assert(invite.status === 201, 'Undangan trainer dibuat');
+    const inviteCode = invite.json?.data?.invite?.invite_code;
+    assert(Boolean(inviteCode), 'Kode undangan tersedia');
+
+    const link = await api('/invites/accept', {
+      method: 'POST',
+      token: clientToken,
+      body: { inviteCode },
+    });
+    assert(link.status === 200, 'Trainer terhubung ke klien baru');
 
     const health = await api('/health-profile', {
       method: 'POST',
@@ -245,15 +254,37 @@ async function run() {
     );
 
     // ---------- Mock OpenAI ----------
+    // Generator merotasi katalog per minggu (rotationSeed) dan membatasi
+    // jumlah item, jadi mock harus memakai daftar yang sama persis. Rekam
+    // hasil fetch terakhir dan pakai itu saat menyusun mock plan.
     let mockPlan = null;
     let mockDelayMs = 0;
+    let mockClientId = null;
+    let mockCatalog = null;
+    const originalGetPersonalization = catalogRepository.getPersonalization.bind(catalogRepository);
+    const originalGetExercises = catalogRepository.getExercises.bind(catalogRepository);
+    const originalGetFoods = catalogRepository.getFoods.bind(catalogRepository);
+    catalogRepository.getPersonalization = async (id) => {
+      mockClientId = id;
+      return originalGetPersonalization(id);
+    };
+    catalogRepository.getExercises = async (opts) => {
+      const list = await originalGetExercises(opts);
+      mockCatalog = { ...(mockCatalog || {}), exercises: list };
+      return list;
+    };
+    catalogRepository.getFoods = async (opts) => {
+      const list = await originalGetFoods(opts);
+      mockCatalog = { ...(mockCatalog || {}), foods: list };
+      return list;
+    };
     openAiClient.provider = 'openai';
     openAiClient.generateWeeklyPlan = async () => {
       if (mockDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, mockDelayMs));
       }
       return {
-        data: mockPlan,
+        data: await buildMockPlan(mockClientId, mockCatalog),
         meta: {
           provider: 'openai',
           model: 'mock-model',

@@ -4,7 +4,7 @@ const { ApiError } = require('../middleware/errorHandler');
 const authMiddleware = require('../middleware/authMiddleware');
 const { verifyRole } = require('../middleware/roleMiddleware');
 const { assertClientAccess } = require('../middleware/accessControl');
-const { aiGenerateLimiter } = require('../middleware/rateLimiter');
+const { aiGenerateLimiter, aiOnboardingLimiter } = require('../middleware/rateLimiter');
 const weeklyPlanGenerator = require('../services/ai/WeeklyPlanGenerator');
 const openAiClient = require('../services/ai/OpenAiClient');
 const aiGenerationJobRepository = require('../repositories/AiGenerationJobRepository');
@@ -30,7 +30,7 @@ router.use(authMiddleware);
 // ganti dengan DB advisory lock.
 const onboardingInFlight = new Map();
 
-router.post('/onboarding/first-plan', aiGenerateLimiter, asyncHandler(async (req, res) => {
+router.post('/onboarding/first-plan', aiOnboardingLimiter, asyncHandler(async (req, res) => {
   if (req.user.role !== 'CLIENT') {
     throw new ApiError(403, 'Endpoint ini hanya untuk akun klien');
   }

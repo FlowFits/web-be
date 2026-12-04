@@ -161,11 +161,16 @@ class WeeklyPlanGenerator {
         personalization.workout_frequency
       );
 
+      const rotationSeed = `${clientId}:w${weekNumber}:${weekStart}`;
+      const previousWeek = await catalogRepository.getRecentPlanItemNames(clientId);
+
       const exercises = await catalogRepository.getExercises({
         equipmentAccess: personalization.equipment_access,
         experienceLevel: personalization.experience_level,
         injuries: personalization.injuries,
         limit: 70,
+        rotationSeed,
+        avoidNames: previousWeek.exercises,
       });
       const foods = await catalogRepository.getFoods({
         dietaryPattern: personalization.dietary_pattern,
@@ -174,6 +179,8 @@ class WeeklyPlanGenerator {
         intolerances: personalization.food_intolerances,
         dislikes: personalization.food_dislikes,
         limit: 90,
+        rotationSeed,
+        avoidNames: previousWeek.foods,
       });
 
       if (exercises.length === 0) {
@@ -198,6 +205,7 @@ class WeeklyPlanGenerator {
         weekStart,
         weekNumber,
         notes,
+        previousWeek,
       });
 
       const { data, meta } = await openAiClient.generateWeeklyPlan({

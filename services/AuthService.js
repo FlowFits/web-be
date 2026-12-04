@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const userRepository = require('../repositories/UserRepository');
@@ -11,15 +12,29 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
 
 class AuthService {
   // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)
-  async register({ email, password, fullName, role = 'CLIENT', emailVerification = false }) {
+  async register({ email, password, fullName, role = 'CLIENT', emailVerification = false, trainerCode = null }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
     }
 
     const assignedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
+
+    // Jika TRAINER_ACCESS_CODE diset di server, registrasi TRAINER wajib menyertakan kode akses yang valid.
+    const requiredTrainerCode = (process.env.TRAINER_ACCESS_CODE || '').trim();
+    if (assignedRole === 'TRAINER' && requiredTrainerCode) {
+      if (String(trainerCode || '').trim() !== requiredTrainerCode) {
+        throw new ApiError(403, 'Kode akses trainer tidak valid');
+      }
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
+    let user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
+
+    if (assignedRole === 'TRAINER') {
+      const personalCode = `PT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      user = await userRepository.setTrainerCode(user.id, personalCode);
+    }
 
     // Mobile memakai alur OTP: akun dibuat, tapi token baru diterbitkan
     // setelah /auth/otp/verify dengan type 'register' berhasil.

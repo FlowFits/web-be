@@ -12,6 +12,19 @@ class UserRepository {
     return rows[0] || null;
   }
 
+  async findByTrainerCode(trainerCode) {
+    const [rows] = await pool.execute(
+      'SELECT * FROM users WHERE trainer_code = ? AND role = "TRAINER"',
+      [String(trainerCode || '').trim().toUpperCase()]
+    );
+    return rows[0] || null;
+  }
+
+  async setTrainerCode(id, trainerCode) {
+    await pool.execute('UPDATE users SET trainer_code = ? WHERE id = ?', [trainerCode, id]);
+    return this.findById(id);
+  }
+
   async create({ email, fullName, role, passwordHash = null, avatarUrl = null, fcmToken = null }) {
     const id = uuidv4();
     await pool.execute(

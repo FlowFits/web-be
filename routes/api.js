@@ -14,6 +14,8 @@ const {
 } = require('../middleware/accessControl');
 
 const userService = require('../services/UserService');
+const avatarService = require('../services/AvatarService');
+const { singleAvatar } = require('../middleware/upload');
 const authService = require('../services/AuthService');
 const healthProfileService = require('../services/HealthProfileService');
 const clientPreferenceService = require('../services/ClientPreferenceService');
@@ -44,6 +46,7 @@ const success = (res, message, data = null, statusCode = 200) =>
   res.status(statusCode).json({ status: 'success', message, data });
 
 const trainerOnly = verifyRole('TRAINER');
+const adminOnly = verifyRole('ADMIN');
 
 // Semua route di bawah ini wajib token. Otorisasi role dipasang per route.
 router.use(authMiddleware);
@@ -52,24 +55,24 @@ router.use(authMiddleware);
 // USERS
 // ============================================================
 
-router.get('/users', trainerOnly, asyncHandler(async (req, res) => {
+router.get('/users', adminOnly, asyncHandler(async (req, res) => {
   const users = await userService.getAll();
   success(res, 'Daftar user berhasil diambil', { users });
 }));
 
 router.get('/users/:id', asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
+  await assertSelfOrTrainer(req, req.params.id);
   const user = await userService.getById(req.params.id);
   success(res, 'User berhasil diambil', { user });
 }));
 
-router.post('/users', trainerOnly, asyncHandler(async (req, res) => {
-  const { email, password, fullName } = req.body;
+router.post('/users', adminOnly, asyncHandler(async (req, res) => {
+  const { email, password, fullName, role } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
-  // Role tidak boleh berasal dari body. Akun baru selalu CLIENT.
-  const result = await authService.register({ email, password, fullName });
+  const allowedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
+  const result = await authService.register({ email, password, fullName, role: allowedRole });
   success(res, 'User berhasil dibuat', result, 201);
 }));
 
@@ -83,13 +86,26 @@ router.put('/users/:id', asyncHandler(async (req, res) => {
   success(res, 'User berhasil diperbarui', { user });
 }));
 
-router.delete('/users/:id', trainerOnly, asyncHandler(async (req, res) => {
+router.delete('/users/:id', adminOnly, asyncHandler(async (req, res) => {
   if (req.params.id === req.user.id) {
     throw new ApiError(400, 'Tidak dapat menghapus akun sendiri');
   }
   await assertClientAccess(req, req.params.id);
   await userService.delete(req.params.id);
   success(res, 'User berhasil dihapus');
+}));
+
+// Upload avatar (multipart/form-data, field "avatar"). Disimpan ke Cloudinary.
+router.post('/users/:id/avatar', singleAvatar, asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
+  const user = await avatarService.updateAvatar(req.params.id, req.file);
+  success(res, 'Avatar berhasil diperbarui', { user });
+}));
+
+router.delete('/users/:id/avatar', asyncHandler(async (req, res) => {
+  assertSelfOrTrainer(req, req.params.id);
+  const user = await avatarService.removeAvatar(req.params.id);
+  success(res, 'Avatar berhasil dihapus', { user });
 }));
 
 // ============================================================
@@ -330,10 +346,10 @@ router.get('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
 }));
 
 router.post('/trainer/clients', trainerOnly, asyncHandler(async (req, res) => {
-  const { clientId } = req.body;
-  if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
-  const relation = await trainerClientService.addClient(req.user.id, clientId);
-  success(res, 'Klien berhasil ditambahkan', { relation }, 201);
+  throw new ApiError(
+    403,
+    'Penambahan klien harus melalui undangan atau kode coach dengan persetujuan kedua pihak'
+  );
 }));
 
 router.delete('/trainer/clients/:clientId', trainerOnly, asyncHandler(async (req, res) => {
@@ -345,12 +361,27 @@ router.post('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
   const { clientEmail } = req.body;
   if (!clientEmail) throw new ApiError(400, 'clientEmail wajib diisi');
   const result = await trainerInviteService.createInvite(req.user.id, clientEmail);
-  success(res, result.autoLinked ? 'Klien berhasil ditautkan langsung' : 'Undangan berhasil dibuat', result, 201);
+  success(res, 'Undangan berhasil dibuat dan menunggu persetujuan klien', result, 201);
 }));
 
 router.get('/trainer/invites', trainerOnly, asyncHandler(async (req, res) => {
-  const invites = await trainerInviteService.getTrainerInvites(req.user.id);
-  success(res, 'Daftar undangan berhasil diambil', { invites });
+  const { invites, trainerCode } = await trainerInviteService.getTrainerInvites(req.user.id);
+  success(res, 'Daftar undangan berhasil diambil', { invites, trainerCode });
+}));
+
+router.post('/trainer/invites/:inviteId/approve', trainerOnly, asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.approveClientRequest(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.post('/trainer/invites/:inviteId/reject', trainerOnly, asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.rejectClientRequest(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.get('/invites/pending', asyncHandler(async (req, res) => {
+  const invites = await trainerInviteService.getPendingForClient(req.user.id);
+  success(res, 'Daftar undangan masuk berhasil diambil', { invites });
 }));
 
 router.post('/invites/accept', asyncHandler(async (req, res) => {
@@ -358,6 +389,18 @@ router.post('/invites/accept', asyncHandler(async (req, res) => {
   if (!inviteCode) throw new ApiError(400, 'inviteCode wajib diisi');
   const result = await trainerInviteService.acceptInvite(inviteCode, req.user.id);
   success(res, result.message, result);
+}));
+
+router.post('/invites/:inviteId/reject', asyncHandler(async (req, res) => {
+  const result = await trainerInviteService.rejectInviteByClient(req.params.inviteId, req.user.id);
+  success(res, result.message, result);
+}));
+
+router.post('/invites/request-trainer', asyncHandler(async (req, res) => {
+  const { trainerCode } = req.body;
+  if (!trainerCode) throw new ApiError(400, 'trainerCode wajib diisi');
+  const result = await trainerInviteService.requestTrainerByCode(trainerCode, req.user.id);
+  success(res, result.message, result, 201);
 }));
 
 // ============================================================

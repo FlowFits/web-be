@@ -37,6 +37,11 @@ class TrainerClientRepository {
     return rows[0] || null;
   }
 
+  async exists(trainerId, clientId) {
+    const relation = await this.findRelationship(trainerId, clientId);
+    return Boolean(relation && relation.is_active);
+  }
+
   async create({ trainerId, clientId }) {
     const id = uuidv4();
     await pool.execute(

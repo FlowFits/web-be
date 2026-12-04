@@ -18,11 +18,11 @@ const isTrainerOfClient = async (trainerId, clientId) => {
   return Boolean(relation && relation.is_active);
 };
 
-// Klien hanya boleh akses dirinya sendiri. Trainer hanya boleh akses klien binaannya.
+// Klien hanya boleh akses dirinya sendiri. Trainer hanya boleh akses klien binaannya. Admin boleh akses semua.
 const assertClientAccess = async (req, clientId) => {
   if (!clientId) throw new ApiError(400, 'clientId wajib diisi');
 
-  if (req.user.id === clientId) return;
+  if (req.user.id === clientId || req.user.role === 'ADMIN') return;
 
   if (req.user.role === 'TRAINER' && (await isTrainerOfClient(req.user.id, clientId))) {
     return;
@@ -31,11 +31,13 @@ const assertClientAccess = async (req, clientId) => {
   throw new ApiError(403, 'Anda tidak memiliki akses ke data klien ini');
 };
 
-// User boleh membaca dirinya sendiri; trainer boleh membaca user mana pun (perlu untuk halaman user).
-const assertSelfOrTrainer = (req, targetUserId) => {
-  if (req.user.id === targetUserId) return;
-  if (req.user.role === 'TRAINER') return;
-  throw new ApiError(403, 'Anda hanya boleh mengakses data akun sendiri');
+// User boleh akses dirinya sendiri; ADMIN boleh akses semua; TRAINER hanya klien binaannya.
+const assertSelfOrTrainer = async (req, targetUserId) => {
+  if (req.user.id === targetUserId || req.user.role === 'ADMIN') return;
+  if (req.user.role === 'TRAINER' && (await isTrainerOfClient(req.user.id, targetUserId))) {
+    return;
+  }
+  throw new ApiError(403, 'Anda tidak memiliki akses ke data akun ini');
 };
 
 const loadWeeklyPlan = async (id) => {
