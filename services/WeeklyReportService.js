@@ -115,6 +115,13 @@ class WeeklyReportService {
       );
     }
 
+    const substitutions = report.mealSubstitutions;
+    if (substitutions && Number(substitutions.count) > 0) {
+      parts.push(
+        `${substitutions.count} makan diganti dengan custom meal.`
+      );
+    }
+
     if (Number(report.stepTargetTotal) > 0) {
       parts.push(
         `Langkah: ${this.formatNumber(report.stepTotal)} dari ${this.formatNumber(report.stepTargetTotal)} (${this.formatPercent(report.stepPercentage)}).`
@@ -168,6 +175,7 @@ class WeeklyReportService {
       stepPercentage: Number(row.step_percentage),
       stepIsScored: Boolean(row.step_is_scored),
       mealIntake: reportJson?.mealIntake || null,
+      mealSubstitutions: reportJson?.mealSubstitutions || null,
       complianceScore: row.compliance_score != null ? Number(row.compliance_score) : null,
       scoreWeights,
       scoreVersion: row.score_version,
@@ -213,6 +221,7 @@ class WeeklyReportService {
     );
     const meal = await weeklyReportRepository.getMealAggregate(
       weeklyPlan.id,
+      weeklyPlan.client_id,
       periodStart,
       periodEnd
     );
@@ -238,6 +247,11 @@ class WeeklyReportService {
       periodEnd
     );
     const mealIntake = this.summarizeMealIntake(intakeDaily);
+    const mealSubstitutions = await weeklyReportRepository.getSubstitutionSummary(
+      weeklyPlan.client_id,
+      periodStart,
+      periodEnd
+    );
 
     const workoutPercentage = workout.total > 0
       ? Math.round((workout.completed / workout.total) * 10000) / 100
@@ -281,6 +295,7 @@ class WeeklyReportService {
         target: row.target_steps != null ? Number(row.target_steps) : null,
       })),
       mealIntake,
+      mealSubstitutions,
       scoreNote:
         'Langkah harian ditampilkan sebagai total aktual/target dan tidak masuk compliance score.',
     };

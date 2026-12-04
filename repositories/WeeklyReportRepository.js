@@ -112,6 +112,9 @@ class WeeklyReportRepository {
                      AND dl2.log_date BETWEEN ? AND ?
                      AND cm.meal_category = mi.meal_category
                      AND cm.is_substitute = TRUE
+                     AND WEEKDAY(dl2.log_date) = FIELD(mp.day,
+                           'MONDAY','TUESDAY','WEDNESDAY','THURSDAY',
+                           'FRIDAY','SATURDAY','SUNDAY') - 1
                 ) THEN 1
                 ELSE 0
               END) AS completed

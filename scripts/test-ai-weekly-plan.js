@@ -703,6 +703,61 @@ async function run() {
       'Summary laporan memuat caution asupan'
     );
 
+    // ---------- Substitusi custom meal: skor + ringkasan ----------
+    const substituteCategory =
+      overDay.json?.data?.meal?.items?.[0]?.mealCategory || 'BREAKFAST';
+    const substituteRes = await api('/custom-meals', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        clientId,
+        date: overDate,
+        mealCategory: substituteCategory,
+        isSubstitute: true,
+        foodName: 'Uji Ganti Menu',
+        portionDescription: '1 porsi uji',
+        calories: 250,
+        protein: 15,
+        carbs: 25,
+        fats: 8,
+      },
+    });
+    assert(substituteRes.status === 201, 'Custom meal pengganti dibuat');
+    const substituteId = substituteRes.json?.data?.customMeal?.id;
+
+    const substitutedReportRes = await api('/weekly-reports/generate', {
+      method: 'POST',
+      token: trainerToken,
+      body: { weeklyPlanId: plan1.id },
+    });
+    const substitutedReport = substitutedReportRes.json?.data?.report;
+    assert(
+      Number(substitutedReport?.mealSubstitutions?.count) >= 1,
+      'Report menghitung substitusi meal',
+      JSON.stringify(substitutedReport?.mealSubstitutions)
+    );
+    assert(
+      substitutedReport?.summaryText?.includes('diganti'),
+      'Summary laporan menyebut substitusi'
+    );
+
+    await api(`/custom-meals/${substituteId}`, {
+      method: 'PATCH',
+      token: clientToken,
+      body: { isSubstitute: false },
+    });
+    const undoneReportRes = await api('/weekly-reports/generate', {
+      method: 'POST',
+      token: trainerToken,
+      body: { weeklyPlanId: plan1.id },
+    });
+    const undoneReport = undoneReportRes.json?.data?.report;
+    assert(
+      Number(undoneReport?.mealSubstitutions?.count) === 0,
+      'Substitusi bisa dibatalkan',
+      JSON.stringify(undoneReport?.mealSubstitutions)
+    );
+
     // ---------- Edit setelah publish: versi + soft archive ----------
     const editableWorkout = workoutPlans.find((wp) => wp.day === 'SATURDAY')
       || workoutPlans[workoutPlans.length - 1];

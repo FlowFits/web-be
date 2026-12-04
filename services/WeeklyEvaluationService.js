@@ -31,6 +31,7 @@ ATURAN
 5. Jangan menyebut dirimu AI. Tulis seperti coach yang memberi catatan.
 6. Maksimal 600 karakter.
 7. Jika ada hari yang asupan kalorinya melebihi target harian, sebutkan dengan lembut sebagai bahan perhatian coach, tanpa menghakimi.
+8. Jika ada makan yang diganti dengan custom meal, sebutkan singkat sebagai konteks, bukan sebagai kesalahan.
 
 Kembalikan JSON sesuai schema.`;
   }
@@ -58,6 +59,7 @@ Kembalikan JSON sesuai schema.`;
       weightDelta: report.weightDelta,
       complianceScore: report.complianceScore,
       mealIntake: report.mealIntake,
+      mealSubstitutions: report.mealSubstitutions,
       deterministicSummary: report.summaryText,
     };
 
