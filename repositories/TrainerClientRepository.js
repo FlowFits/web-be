@@ -37,12 +37,25 @@ class TrainerClientRepository {
     return rows[0] || null;
   }
 
+  async exists(trainerId, clientId) {
+    const [rows] = await pool.execute(
+      'SELECT 1 FROM trainer_clients WHERE trainer_id = ? AND client_id = ? AND is_active = true LIMIT 1',
+      [trainerId, clientId]
+    );
+    return rows.length > 0;
+  }
+
   async create({ trainerId, clientId }) {
     const id = uuidv4();
     await pool.execute(
       'INSERT INTO trainer_clients (id, trainer_id, client_id) VALUES (?, ?, ?)',
       [id, trainerId, clientId]
     );
+    return this.findById(id);
+  }
+
+  async reactivate(id) {
+    await pool.execute('UPDATE trainer_clients SET is_active = true WHERE id = ?', [id]);
     return this.findById(id);
   }
 

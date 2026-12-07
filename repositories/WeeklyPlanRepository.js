@@ -137,6 +137,9 @@ class WeeklyPlanRepository {
   }
 
   async update(id, {
+    weekNumber,
+    startDate,
+    endDate,
     evalMessage,
     aiRawResponse,
     aiMeta,
@@ -153,6 +156,9 @@ class WeeklyPlanRepository {
     const fields = [];
     const values = [];
 
+    if (weekNumber !== undefined) { fields.push('week_number = ?'); values.push(weekNumber); }
+    if (startDate !== undefined) { fields.push('start_date = ?'); values.push(startDate); }
+    if (endDate !== undefined) { fields.push('end_date = ?'); values.push(endDate); }
     if (evalMessage !== undefined) { fields.push('eval_message = ?'); values.push(evalMessage); }
     if (aiRawResponse !== undefined) { fields.push('ai_raw_response = ?'); values.push(JSON.stringify(aiRawResponse)); }
     if (aiMeta !== undefined) { fields.push('ai_meta = ?'); values.push(JSON.stringify(aiMeta)); }

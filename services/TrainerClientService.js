@@ -45,7 +45,8 @@ class TrainerClientService {
     const existing = await trainerClientRepository.findRelationship(trainerId, clientId);
     if (existing) {
       if (existing.is_active) throw new ApiError(400, 'Relasi sudah aktif');
-      return this.normalizeRelation(await trainerClientRepository.findById(existing.id));
+      const reactivated = await trainerClientRepository.reactivate(existing.id);
+      return this.normalizeRelation(reactivated);
     }
     const created = await trainerClientRepository.create({ trainerId, clientId });
     return this.normalizeRelation(created);

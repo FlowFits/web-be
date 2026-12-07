@@ -31,10 +31,10 @@ const errorHandler = (err, req, res, next) => {
     });
   }
 
-  if (err.code === '23505') {
-    err = new ApiError(400, err.detail || 'Duplicate entry');
-  } else if (err.code === '23503') {
-    err = new ApiError(400, 'Related record not found');
+  if (err.code === '23505' || err.code === 'ER_DUP_ENTRY') {
+    err = new ApiError(409, err.detail || 'Data duplikat sudah terdaftar');
+  } else if (err.code === '23503' || err.code === 'ER_NO_REFERENCED_ROW_2') {
+    err = new ApiError(400, 'Data relasi terkait tidak ditemukan');
   }
 
   if (req.app.get('env') === 'development') {
@@ -48,7 +48,7 @@ const errorHandler = (err, req, res, next) => {
 
   return res.status(err.statusCode).json({
     status: err.status,
-    message: err.message || 'Internal Server Error'
+    message: err.isOperational ? err.message : 'Internal Server Error'
   });
 };
 

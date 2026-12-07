@@ -241,10 +241,42 @@ async function sendOtpEmail(to, code, { expiresInMinutes = 10, type = 'register'
   });
 }
 
+async function sendTrainerInviteEmail(to, { trainerName = 'Trainer FlowFits', inviteCode, expiresAt } = {}) {
+  const expiryText = expiresAt ? new Date(expiresAt).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }) : '7 hari';
+
+  return sendMail({
+    to,
+    subject: `[FlowFits] Undangan Coaching dari ${trainerName}`,
+    text: [
+      `Halo!`,
+      '',
+      `${trainerName} mengundang Anda untuk bergabung sebagai klien di FlowFits.`,
+      `Kode Undangan Anda: ${inviteCode}`,
+      `Berlaku hingga: ${expiryText}`,
+      '',
+      'Buka aplikasi FlowFits dan masukkan kode undangan di menu Hubungkan Trainer.',
+    ].join('\n'),
+    html: `<div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background:#17191A; color:#FFFFFF; padding:32px; border-radius:16px; max-width:520px; margin:0 auto;">
+      <h2 style="color:#12E6DF; margin:0 0 12px;">Undangan Trainer FlowFits</h2>
+      <p style="color:#D4D4D8; line-height:1.6;"><strong>${trainerName}</strong> mengundang Anda untuk terhubung sebagai klien di FlowFits.</p>
+      <div style="margin:24px 0; padding:16px; background:#202324; border:1px solid #12E6DF; border-radius:12px; text-align:center;">
+        <div style="font-size:12px; color:#9CA3AF; text-transform:uppercase; letter-spacing:1px;">Kode Undangan</div>
+        <div style="font-size:26px; font-weight:800; color:#12E6DF; letter-spacing:3px; margin-top:6px;">${inviteCode}</div>
+      </div>
+      <p style="color:#9CA3AF; font-size:13px;">Berlaku hingga ${expiryText}. Masukkan kode ini di aplikasi mobile FlowFits.</p>
+    </div>`,
+  });
+}
+
 module.exports = {
   transporter,
   verifyMailer,
   sendMail,
   sendOtpEmail,
+  sendTrainerInviteEmail,
   buildOtpTemplate,
 };

@@ -407,7 +407,7 @@ class WeeklyPlanGenerator {
     const [rows] = await pool.execute(
       `SELECT u.id AS client_id, MIN(tc.trainer_id) AS trainer_id
          FROM users u
-         JOIN trainer_clients tc ON tc.client_id = u.id
+         JOIN trainer_clients tc ON tc.client_id = u.id AND tc.is_active = TRUE
          JOIN health_profiles hp ON hp.user_id = u.id
         WHERE u.role = 'CLIENT'
           AND NOT EXISTS (

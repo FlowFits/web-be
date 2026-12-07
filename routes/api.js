@@ -72,7 +72,15 @@ router.post('/users', adminOnly, asyncHandler(async (req, res) => {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
   }
   const allowedRole = role === 'TRAINER' ? 'TRAINER' : 'CLIENT';
-  const result = await authService.register({ email, password, fullName, role: allowedRole });
+  const result = await authService.register({
+    email,
+    password,
+    fullName,
+    role: allowedRole,
+    ...(allowedRole === 'TRAINER' && process.env.TRAINER_ACCESS_CODE
+      ? { trainerCode: process.env.TRAINER_ACCESS_CODE }
+      : {}),
+  });
   success(res, 'User berhasil dibuat', result, 201);
 }));
 
@@ -97,14 +105,21 @@ router.delete('/users/:id', adminOnly, asyncHandler(async (req, res) => {
 }));
 
 // Upload avatar (multipart/form-data, field "avatar"). Disimpan ke Cloudinary.
-router.post('/users/:id/avatar', singleAvatar, asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
-  const user = await avatarService.updateAvatar(req.params.id, req.file);
-  success(res, 'Avatar berhasil diperbarui', { user });
-}));
+router.post(
+  '/users/:id/avatar',
+  asyncHandler(async (req, res, next) => {
+    await assertSelfOrTrainer(req, req.params.id);
+    next();
+  }),
+  singleAvatar,
+  asyncHandler(async (req, res) => {
+    const user = await avatarService.updateAvatar(req.params.id, req.file);
+    success(res, 'Avatar berhasil diperbarui', { user });
+  })
+);
 
 router.delete('/users/:id/avatar', asyncHandler(async (req, res) => {
-  assertSelfOrTrainer(req, req.params.id);
+  await assertSelfOrTrainer(req, req.params.id);
   const user = await avatarService.removeAvatar(req.params.id);
   success(res, 'Avatar berhasil dihapus', { user });
 }));

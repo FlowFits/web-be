@@ -17,22 +17,25 @@ const app = express();
 const migrationsReady = runMigrations();
 app.migrationsReady = migrationsReady;
 
-// 1. CORS (izinkan origin frontend)
+// 1. Trust proxy (agar rate limiter & IP tracking akurat di balik reverse proxy)
+app.set('trust proxy', 1);
+
+// 2. CORS (izinkan origin frontend)
 app.use(cors);
 
-// 2. Parse JSON body
+// 3. Parse JSON body
 app.use(express.json({ limit: '10kb' }));
 
-// 3. Logger request
+// 4. Logger request
 app.use(logger);
 
-// Rate limiting
-app.use('/api/', generalLimiter);
-
-// Health check route
+// Health check route (sebelum rate limiter agar health probe tidak pernah terblokir)
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
+
+// Rate limiting
+app.use('/api/', generalLimiter);
 
 // 4. Router — auth routes dulu (publik), baru api routes (protected)
 app.use('/api/v1/auth', require('../routes/auth'));
