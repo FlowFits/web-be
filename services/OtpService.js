@@ -21,6 +21,17 @@ function otpTtlSeconds() {
   return Number.isFinite(value) && value > 0 ? value : 600;
 }
 
+function otpResendCooldownSeconds() {
+  if (process.env.NODE_ENV === 'test') return 0;
+  const value = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS);
+  return Number.isFinite(value) && value >= 0 ? value : 60;
+}
+
+function otpMaxAttempts() {
+  const value = Number(process.env.OTP_MAX_ATTEMPTS);
+  return Number.isFinite(value) && value > 0 ? value : 5;
+}
+
 class OtpService {
   async sendOtp(email, type = 'forget-password') {
     if (!email) throw new ApiError(400, 'Email wajib diisi');
@@ -29,6 +40,24 @@ class OtpService {
     const user = await userRepository.findByEmail(normalizedEmail);
     if (!user) {
       throw new ApiError(404, 'User dengan email ini tidak ditemukan');
+    }
+
+    const cooldownSeconds = otpResendCooldownSeconds();
+    const existingCache = recentOtps.get(normalizedEmail);
+    if (
+      cooldownSeconds > 0 &&
+      existingCache &&
+      existingCache.type === type &&
+      existingCache.sentAt &&
+      Date.now() - existingCache.sentAt < cooldownSeconds * 1000
+    ) {
+      const remaining = Math.ceil(
+        (cooldownSeconds * 1000 - (Date.now() - existingCache.sentAt)) / 1000
+      );
+      throw new ApiError(
+        429,
+        `Tunggu ${remaining} detik sebelum meminta kode OTP baru`
+      );
     }
 
     // Generate 6-digit numeric OTP code
@@ -44,11 +73,13 @@ class OtpService {
       type,
     });
 
-    // Save to memory cache for quick dev/test lookup
+    // Save to memory cache for quick dev/test lookup & cooldown/attempt tracking
     recentOtps.set(normalizedEmail, {
       otp,
       type,
       expiresAt: expiresAt.getTime(),
+      sentAt: Date.now(),
+      attempts: 0,
     });
 
     const mode = otpMode();
@@ -99,10 +130,31 @@ class OtpService {
       cached.type === type &&
       cached.expiresAt > Date.now();
 
+    const maxAttempts = otpMaxAttempts();
+    if (cached && cached.type === type && (cached.attempts || 0) >= maxAttempts) {
+      await otpRepository.invalidate(normalizedEmail);
+      recentOtps.delete(normalizedEmail);
+      throw new ApiError(
+        429,
+        'Terlalu banyak percobaan OTP gagal. Silakan minta kode OTP baru.'
+      );
+    }
+
     // Check database
     const dbRecord = await otpRepository.findValid(normalizedEmail, cleanOtp, type);
 
     if (!isMemoryValid && !dbRecord) {
+      if (cached && cached.type === type) {
+        cached.attempts = (cached.attempts || 0) + 1;
+        if (cached.attempts >= maxAttempts) {
+          await otpRepository.invalidate(normalizedEmail);
+          recentOtps.delete(normalizedEmail);
+          throw new ApiError(
+            429,
+            'Terlalu banyak percobaan OTP gagal. Silakan minta kode OTP baru.'
+          );
+        }
+      }
       throw new ApiError(400, 'Kode OTP tidak valid atau telah kedaluwarsa');
     }
 

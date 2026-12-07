@@ -7,23 +7,31 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   message: { status: 'fail', message: 'Terlalu banyak percobaan login, coba lagi dalam 15 menit' },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.REGISTER_RATE_LIMIT_MAX) || 15,
+  message: { status: 'fail', message: 'Terlalu banyak percobaan registrasi, coba lagi dalam 15 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.OTP_RATE_LIMIT_MAX) || 15,
+  message: { status: 'fail', message: 'Terlalu banyak permintaan OTP, coba lagi dalam 15 menit' },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 general requests per windowMs
-  message: { error: 'Too many requests, please try again after 15 minutes' },
+  max: Number(process.env.GENERAL_RATE_LIMIT_MAX) || 150,
+  message: { status: 'fail', message: 'Terlalu banyak permintaan, coba lagi dalam 15 menit' },
   standardHeaders: true,
-  legacyHeaders: false
-});
-
-const harshLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 30, // limit each IP to 30 requests per minute
-  message: { error: 'Too many requests, please try again in a minute' },
-  standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
 });
 
 const aiEstimateLimiter = rateLimit({
@@ -57,4 +65,12 @@ const aiOnboardingLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { loginLimiter, generalLimiter, harshLimiter, aiEstimateLimiter, aiGenerateLimiter, aiOnboardingLimiter };
+module.exports = {
+  loginLimiter,
+  registerLimiter,
+  otpLimiter,
+  generalLimiter,
+  aiEstimateLimiter,
+  aiGenerateLimiter,
+  aiOnboardingLimiter,
+};

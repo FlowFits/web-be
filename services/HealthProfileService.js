@@ -17,7 +17,7 @@ class HealthProfileService {
     this.validate(data);
     const profile = await healthProfileRepository.create({ userId, ...data });
     await this.recomputeStepTargets(userId);
-    return profile;
+    return this.format(profile);
   }
 
   async update(userId, data) {
@@ -29,7 +29,7 @@ class HealthProfileService {
     this.validate(data);
     const profile = await healthProfileRepository.update(userId, data);
     await this.recomputeStepTargets(userId);
-    return profile;
+    return this.format(profile);
   }
 
   async upsert(userId, data) {
@@ -39,7 +39,7 @@ class HealthProfileService {
       ? await healthProfileRepository.update(userId, data)
       : await healthProfileRepository.create({ userId, ...data });
     await this.recomputeStepTargets(userId);
-    return profile;
+    return this.format(profile);
   }
 
   /**
@@ -146,11 +146,21 @@ class HealthProfileService {
     return allowed.includes(key) ? key : null;
   }
 
+  safeJsonParse(value, fallback = []) {
+    if (typeof value !== 'string') return value ?? fallback;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return fallback;
+    }
+  }
+
   format(profile) {
+    if (!profile) return null;
     return {
       ...profile,
-      injuries: typeof profile.injuries === 'string' ? JSON.parse(profile.injuries) : profile.injuries,
-      allergies: typeof profile.allergies === 'string' ? JSON.parse(profile.allergies) : profile.allergies,
+      injuries: this.safeJsonParse(profile.injuries, []),
+      allergies: this.safeJsonParse(profile.allergies, []),
     };
   }
 }

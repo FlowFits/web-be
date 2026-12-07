@@ -5,7 +5,7 @@ const userService = require('../services/UserService');
 const otpService = require('../services/OtpService');
 const trainerInviteService = require('../services/TrainerInviteService');
 const healthProfileRepository = require('../repositories/HealthProfileRepository');
-const { loginLimiter } = require('../middleware/rateLimiter');
+const { loginLimiter, registerLimiter, otpLimiter } = require('../middleware/rateLimiter');
 const { ApiError } = require('../middleware/errorHandler');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -28,7 +28,7 @@ const getBearerToken = (req) => {
 };
 
 // REGISTER (mendukung peran TRAINER dan CLIENT)
-router.post('/register', asyncHandler(async (req, res) => {
+router.post('/register', registerLimiter, asyncHandler(async (req, res) => {
   const { email, password, fullName, role, emailVerification, trainerCode } = req.body;
   if (!email || !password || !fullName) {
     throw new ApiError(400, 'email, password, dan fullName wajib diisi');
@@ -56,14 +56,14 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
 }));
 
 // OTP: SEND
-router.post('/otp/send', asyncHandler(async (req, res) => {
+router.post('/otp/send', otpLimiter, asyncHandler(async (req, res) => {
   const { email, type = 'forget-password' } = req.body;
   const result = await otpService.sendOtp(email, type);
   success(res, 'Kode OTP berhasil dikirim', result);
 }));
 
 // OTP: VERIFY
-router.post('/otp/verify', asyncHandler(async (req, res) => {
+router.post('/otp/verify', otpLimiter, asyncHandler(async (req, res) => {
   const { email, otp, type = 'forget-password' } = req.body;
 
   // OTP register: setelah valid, kode dihapus dan token sesi diterbitkan
@@ -80,7 +80,7 @@ router.post('/otp/verify', asyncHandler(async (req, res) => {
 }));
 
 // RESET PASSWORD
-router.post('/reset-password', asyncHandler(async (req, res) => {
+router.post('/reset-password', otpLimiter, asyncHandler(async (req, res) => {
   const { email, otp, newPassword } = req.body;
   const result = await otpService.resetPassword(email, otp, newPassword);
   success(res, 'Password berhasil direset', result);

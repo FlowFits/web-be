@@ -187,7 +187,18 @@ class WeeklyPlanService {
     const index = PLAN_DAYS.indexOf(String(day || '').toUpperCase());
     if (index < 0) return;
 
-    const targetDate = addDays(plan.start_date, index);
+    // Hitung tanggal sebenarnya dari `day` relatif terhadap `plan.start_date`.
+    // Untuk Week 1 onboarding (`startToday: true`), `start_date` bisa bukan Senin.
+    const startDateStr =
+      plan.start_date instanceof Date
+        ? `${plan.start_date.getFullYear()}-${String(plan.start_date.getMonth() + 1).padStart(2, '0')}-${String(plan.start_date.getDate()).padStart(2, '0')}`
+        : String(plan.start_date).slice(0, 10);
+    const [sy, sm, sd] = startDateStr.split('-').map(Number);
+    const startObj = new Date(sy, sm - 1, sd);
+    const startDayIndex = (startObj.getDay() + 6) % 7; // 0 = MONDAY .. 6 = SUNDAY
+    const dayOffset = (index - startDayIndex + 7) % 7;
+    const targetDate = addDays(startDateStr, dayOffset);
+
     const today = new Date();
     const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
@@ -320,38 +331,46 @@ class WeeklyPlanService {
   }
 
   async enrich(plan) {
-    const workoutPlans = await workoutPlanRepository.findByWeeklyPlanId(plan.id);
-    const mealPlans = await mealPlanRepository.findByWeeklyPlanId(plan.id);
+    const [workoutPlans, mealPlans, preferences] = await Promise.all([
+      workoutPlanRepository.findByWeeklyPlanId(plan.id),
+      mealPlanRepository.findByWeeklyPlanId(plan.id),
+      clientPreferenceRepository.findByUserId(plan.client_id),
+    ]);
 
-    const enrichedWorkouts = [];
-    for (const wp of workoutPlans) {
-      const items = await workoutItemRepository.findByWorkoutPlanId(wp.id);
-      enrichedWorkouts.push({ ...wp, items });
-    }
-
-    const enrichedMeals = [];
-    for (const mp of mealPlans) {
-      const items = await mealItemRepository.findByMealPlanId(mp.id);
-      enrichedMeals.push({ ...mp, items });
-    }
+    const [enrichedWorkouts, enrichedMeals] = await Promise.all([
+      Promise.all(
+        workoutPlans.map(async (wp) => ({
+          ...wp,
+          items: await workoutItemRepository.findByWorkoutPlanId(wp.id),
+        }))
+      ),
+      Promise.all(
+        mealPlans.map(async (mp) => ({
+          ...mp,
+          items: await mealItemRepository.findByMealPlanId(mp.id),
+        }))
+      ),
+    ]);
 
     let aiMeta = plan.ai_meta;
     if (typeof aiMeta === 'string') {
       try { aiMeta = JSON.parse(aiMeta); } catch { aiMeta = null; }
     }
 
+    let aiRawResponse = plan.ai_raw_response;
+    if (typeof aiRawResponse === 'string') {
+      try { aiRawResponse = JSON.parse(aiRawResponse); } catch { aiRawResponse = null; }
+    }
+
     const editLocked = plan.review_state === 'LOCKED'
       || (plan.edit_locked_at ? isPast(plan.edit_locked_at) : false);
 
-    const preferences = await clientPreferenceRepository.findByUserId(plan.client_id);
     const workoutDays = normalizeWorkoutDays(preferences?.workout_days);
 
     return {
       ...plan,
       ai_meta: aiMeta,
-      ai_raw_response: typeof plan.ai_raw_response === 'string'
-        ? JSON.parse(plan.ai_raw_response)
-        : plan.ai_raw_response,
+      ai_raw_response: aiRawResponse,
       isPublished: Boolean(plan.published_at),
       isEditLocked: editLocked,
       canEdit: !editLocked,

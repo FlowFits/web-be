@@ -13,7 +13,20 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 class AuthService {
   // Registrasi mendukung peran TRAINER atau CLIENT (default: CLIENT)
   async register({ email, password, fullName, role = 'CLIENT', emailVerification = false, trainerCode = null }) {
-    const existing = await userRepository.findByEmail(email);
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const cleanFullName = String(fullName || '').trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new ApiError(400, 'Format email tidak valid');
+    }
+    if (cleanFullName.length < 2) {
+      throw new ApiError(400, 'Nama lengkap minimal 2 karakter');
+    }
+    if (String(password || '').length < 6) {
+      throw new ApiError(400, 'Password minimal 6 karakter');
+    }
+
+    const existing = await userRepository.findByEmail(normalizedEmail);
     if (existing) {
       throw new ApiError(400, 'Email sudah terdaftar');
     }
@@ -29,7 +42,12 @@ class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    let user = await userRepository.create({ email, fullName, role: assignedRole, passwordHash });
+    let user = await userRepository.create({
+      email: normalizedEmail,
+      fullName: cleanFullName,
+      role: assignedRole,
+      passwordHash,
+    });
 
     if (assignedRole === 'TRAINER') {
       const personalCode = `PT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -63,7 +81,8 @@ class AuthService {
 
   // Terbitkan sesi (token + user) untuk email yang sudah terverifikasi.
   async issueSessionForEmail(email) {
-    const user = await userRepository.findByEmail(email);
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const user = await userRepository.findByEmail(normalizedEmail);
     if (!user) {
       throw new ApiError(404, 'User dengan email ini tidak ditemukan');
     }
@@ -85,7 +104,8 @@ class AuthService {
   }
 
   async login({ email, password }) {
-    const user = await userRepository.findByEmail(email);
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const user = await userRepository.findByEmail(normalizedEmail);
     if (!user) {
       throw new ApiError(401, 'Email atau password salah');
     }

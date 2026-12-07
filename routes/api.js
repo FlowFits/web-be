@@ -711,6 +711,11 @@ router.get('/clients/:clientId/stats', asyncHandler(async (req, res) => {
 // TODAY AGGREGATE
 // ============================================================
 
+function todayLocalDate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 router.get('/today', asyncHandler(async (req, res) => {
   let { clientId, date } = req.query;
 
@@ -725,7 +730,7 @@ router.get('/today', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!date) {
-    date = new Date().toISOString().slice(0, 10);
+    date = todayLocalDate();
   } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new ApiError(400, 'Format date harus YYYY-MM-DD');
   }
@@ -823,7 +828,7 @@ router.get('/custom-meals', asyncHandler(async (req, res) => {
   }
 
   await assertClientAccess(req, clientId);
-  const targetDate = date || new Date().toISOString().slice(0, 10);
+  const targetDate = date || todayLocalDate();
   const meals = await customMealRepository.findByClientAndDate(clientId, targetDate);
   success(res, 'Daftar custom meals berhasil diambil', { customMeals: meals });
 }));
@@ -882,7 +887,7 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!dailyLogId) {
-    const targetDate = date || new Date().toISOString().slice(0, 10);
+    const targetDate = date || todayLocalDate();
     let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, targetDate);
     if (!dailyLog) {
       dailyLog = await dailyLogRepository.create({ clientId, logDate: targetDate, stepCount: 0 });
