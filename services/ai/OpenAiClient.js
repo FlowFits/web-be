@@ -40,6 +40,64 @@ class OpenAiClient {
     }
   }
 
+  parseJsonContent(content, errorMessage) {
+    try {
+      if (typeof content === 'string') {
+        const cleaned = content
+          .trim()
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        return JSON.parse(cleaned);
+      }
+      return content;
+    } catch {
+      throw new ApiError(502, errorMessage);
+    }
+  }
+
+  async postChatCompletions(payload, signal) {
+    // Retry untuk 502/503/504 sementara dari proxy/upstream (mis. cfrouter).
+    const maxAttempts = 3;
+    let response = null;
+    let bodyText = '';
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      response = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify(payload),
+        signal,
+      });
+
+      bodyText = await response.text();
+      if (response.ok) return { response, bodyText };
+
+      const retryable = [502, 503, 504].includes(response.status);
+      if (retryable && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+        continue;
+      }
+
+      let detail = bodyText.slice(0, 500);
+      try {
+        const parsed = JSON.parse(bodyText);
+        detail = parsed?.error?.message || detail;
+      } catch {
+        // biarkan detail mentah
+      }
+      throw new ApiError(
+        response.status === 429 ? 429 : 502,
+        `OpenAI request gagal (${response.status}): ${detail}`
+      );
+    }
+
+    throw new ApiError(502, 'OpenAI request gagal setelah beberapa percobaan');
+  }
+
   async generateWeeklyPlan({ systemPrompt, userPrompt, schema }) {
     this.assertConfigured();
 
@@ -73,51 +131,8 @@ class OpenAiClient {
         payload.temperature = 0.2;
       }
 
-      // Retry sekali-dua kali untuk 502/503/504 dari proxy/upstream.
-      // Provider seperti cfrouter kadang mengembalikan 502 sementara.
-      const maxAttempts = 3;
-      let response = null;
-      let bodyText = '';
-
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        response = await fetch(`${this.baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
-
-        bodyText = await response.text();
-
-        if (response.ok) break;
-
-        const retryable = [502, 503, 504].includes(response.status);
-        if (retryable && attempt < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
-          continue;
-        }
-
-        let detail = bodyText.slice(0, 500);
-        try {
-          const parsed = JSON.parse(bodyText);
-          detail = parsed?.error?.message || detail;
-        } catch {
-          // biarkan detail mentah
-        }
-        throw new ApiError(
-          response.status === 429 ? 429 : 502,
-          `OpenAI request gagal (${response.status}): ${detail}`
-        );
-      }
-
+      const { bodyText } = await this.postChatCompletions(payload, controller.signal);
       const latencyMs = Date.now() - startedAt;
-
-      if (!response || !response.ok) {
-        throw new ApiError(502, 'OpenAI request gagal setelah beberapa percobaan');
-      }
 
       let body;
       try {
@@ -140,12 +155,10 @@ class OpenAiClient {
         throw new ApiError(502, 'OpenAI tidak mengembalikan konten plan');
       }
 
-      let data;
-      try {
-        data = typeof content === 'string' ? JSON.parse(content) : content;
-      } catch {
-        throw new ApiError(502, 'Konten plan dari OpenAI bukan JSON yang valid');
-      }
+      const data = this.parseJsonContent(
+        content,
+        'Konten plan dari OpenAI bukan JSON yang valid'
+      );
 
       return {
         data,
@@ -212,32 +225,8 @@ class OpenAiClient {
         payload.temperature = temperature;
       }
 
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
+      const { bodyText } = await this.postChatCompletions(payload, controller.signal);
       const latencyMs = Date.now() - startedAt;
-      const bodyText = await response.text();
-
-      if (!response.ok) {
-        let detail = bodyText.slice(0, 500);
-        try {
-          const parsed = JSON.parse(bodyText);
-          detail = parsed?.error?.message || detail;
-        } catch {
-          // biarkan detail mentah
-        }
-        throw new ApiError(
-          response.status === 429 ? 429 : 502,
-          `OpenAI request gagal (${response.status}): ${detail}`
-        );
-      }
 
       let body;
       try {
@@ -257,21 +246,10 @@ class OpenAiClient {
         throw new ApiError(502, 'OpenAI tidak mengembalikan konten');
       }
 
-      let data;
-      try {
-        if (typeof message.content === 'string') {
-          const cleaned = message.content
-            .trim()
-            .replace(/^```(?:json)?\s*/i, '')
-            .replace(/\s*```$/i, '')
-            .trim();
-          data = JSON.parse(cleaned);
-        } else {
-          data = message.content;
-        }
-      } catch {
-        throw new ApiError(502, 'Konten dari OpenAI bukan JSON yang valid');
-      }
+      const data = this.parseJsonContent(
+        message.content,
+        'Konten dari OpenAI bukan JSON yang valid'
+      );
 
       return {
         data,
