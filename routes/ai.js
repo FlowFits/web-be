@@ -25,34 +25,72 @@ router.use(authMiddleware);
 // AI ONBOARDING — WEEK 1 TANPA TRAINER
 // ============================================================
 
+// Lock in-process per client supaya dua device/tab yang membuka onboarding
+// bersamaan tidak membuat dua weekly plan. Untuk multi-instance backend,
+// ganti dengan DB advisory lock.
+const onboardingInFlight = new Map();
+
 router.post('/onboarding/first-plan', aiOnboardingLimiter, asyncHandler(async (req, res) => {
   if (req.user.role !== 'CLIENT') {
     throw new ApiError(403, 'Endpoint ini hanya untuk akun klien');
   }
 
   const clientId = req.user.id;
+  const inFlight = onboardingInFlight.get(clientId);
 
-  // Idempotensi: kalau sudah pernah dibuat, jangan generate ulang.
-  const existing = await weeklyPlanService.getActiveByClientId(clientId, {
-    publishedOnly: false,
-  });
+  if (inFlight) {
+    try {
+      await inFlight;
+    } catch {
+      // Request pertama gagal; di bawah kita cek apakah plan tetap ada.
+    }
 
-  if (existing) {
-    return success(res, 'Plan minggu pertama sudah tersedia', {
-      plan: existing,
-      existing: true,
+    const existing = await weeklyPlanService.getActiveByClientId(clientId, {
+      publishedOnly: false,
     });
+    if (existing) {
+      return success(res, 'Plan minggu pertama sudah tersedia', {
+        plan: existing,
+        existing: true,
+      });
+    }
+
+    throw new ApiError(409, 'Plan pertama sedang dibuat. Coba lagi sebentar lagi.');
   }
 
-  const result = await weeklyPlanGenerator.generate({
-    clientId,
-    trainerId: null,
-    requestedBy: clientId,
-    startToday: true,
-    publishMode: 'now',
-  });
+  const task = (async () => {
+    // Idempotensi: kalau sudah pernah dibuat, jangan generate ulang.
+    const existing = await weeklyPlanService.getActiveByClientId(clientId, {
+      publishedOnly: false,
+    });
+    if (existing) {
+      return { existing: true, plan: existing };
+    }
 
-  success(res, 'Plan AI minggu pertama berhasil dibuat', result, 201);
+    const result = await weeklyPlanGenerator.generate({
+      clientId,
+      trainerId: null,
+      requestedBy: clientId,
+      startToday: true,
+      publishMode: 'now',
+    });
+    return { existing: false, result };
+  })();
+
+  onboardingInFlight.set(clientId, task);
+
+  try {
+    const outcome = await task;
+    if (outcome.existing) {
+      return success(res, 'Plan minggu pertama sudah tersedia', {
+        plan: outcome.plan,
+        existing: true,
+      });
+    }
+    return success(res, 'Plan AI minggu pertama berhasil dibuat', outcome.result, 201);
+  } finally {
+    onboardingInFlight.delete(clientId);
+  }
 }));
 
 // ============================================================

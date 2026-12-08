@@ -1,6 +1,8 @@
 const weeklyPlanRepository = require('../../repositories/WeeklyPlanRepository');
 const weeklyPlanService = require('../../services/WeeklyPlanService');
 const weeklyReportService = require('../../services/WeeklyReportService');
+const weeklyReportRepository = require('../../repositories/WeeklyReportRepository');
+const weeklyEvaluationService = require('../../services/WeeklyEvaluationService');
 const weeklyPlanGenerator = require('../../services/ai/WeeklyPlanGenerator');
 const { dateString, addDays } = require('../utils/time');
 
@@ -120,6 +122,23 @@ async function generateNextWeekPlans() {
   return results;
 }
 
+async function generatePendingWeeklyEvaluations() {
+  if (!weeklyEvaluationService.isAiConfigured()) return [];
+
+  const rows = await weeklyReportRepository.findFinalized(100);
+  const pending = rows.filter((row) => weeklyEvaluationService.isPending(row));
+  const limit = Math.max(1, Number(process.env.AI_EVALUATION_BATCH_SIZE) || 3);
+  const batch = pending.slice(0, limit);
+  const results = [];
+
+  for (const row of batch) {
+    const evaluation = await weeklyEvaluationService.generateForReport(row);
+    results.push({ reportId: row.id, ok: Boolean(evaluation) });
+  }
+
+  return results;
+}
+
 async function runSchedulerOnce() {
   if (state.running) return { skipped: true };
   state.running = true;
@@ -129,7 +148,8 @@ async function runSchedulerOnce() {
     const locked = await lockDuePlans();
     const reports = await finalizeLastWeekReports();
     const generated = await generateNextWeekPlans();
-    return { published, locked, reports, generated };
+    const evaluations = await generatePendingWeeklyEvaluations();
+    return { published, locked, reports, generated, evaluations };
   } finally {
     state.running = false;
   }
@@ -166,4 +186,5 @@ module.exports = {
   publishDuePlans,
   lockDuePlans,
   finalizeLastWeekReports,
+  generatePendingWeeklyEvaluations,
 };

@@ -1142,6 +1142,21 @@ memakai filter yang sama, sehingga item plan yang belum publish tidak bocor.
   - `422` — output AI tidak valid (ID katalog, alergi, hari, kalori, dll).
   - `503` — `OPENAI_API_KEY` atau `OPENAI_MODEL` belum diisi.
 
+### 7.3b `POST /api/v1/ai/onboarding/first-plan`
+
+- **Auth:** Bearer Token (CLIENT only)
+- **Body:** tidak ada
+- **Fungsi:** membuat weekly plan pertama tanpa trainer, langsung publish
+  (`AUTO_WEEK1`).
+- **Idempotensi:** kalau plan sudah ada, mengembalikan plan tersebut dengan
+  `existing: true`.
+- **Lock:** request bersamaan untuk client yang sama akan menunggu request
+  pertama. Request kedua mengembalikan plan yang sama, bukan membuat plan baru.
+- **Mobile:** otomatis memanggil endpoint ini kalau client **tidak punya
+  trainer** dan belum punya plan. Ada cooldown 2 menit untuk mencegah retry
+  berulang; tombol **Coba Lagi** bypass cooldown.
+- **Response 201/200:** `{ "plan": { ... }, "existing": false|true }`
+
 ### 7.4 `GET /api/v1/ai/status`
 
 - **Auth:** Bearer Token (TRAINER only)
@@ -1376,3 +1391,40 @@ Pengaman:
 AI hanya menentukan makanan dan `portion_g`. `PlanValidator` memakai target
 server, menolak total kalori di luar ±10%, dan melakukan auto-scale porsi bila
 total terlalu kecil/besar.
+
+### 7.10 Evaluasi Mingguan Human
+
+Setiap `weekly_reports` memiliki:
+
+- `summaryText` — ringkasan deterministik dari metrik (workout %, meal %,
+  langkah, berat). Selalu tersedia.
+- `aiEvaluation` — evaluasi AI yang dibuat **setelah report final** oleh
+  scheduler, disimpan di `report_json.aiEvaluation`.
+- `isProvisional` — kalau `true`, UI menampilkan badge **Sementara** dan
+  menunda AI evaluation sampai report final.
+
+`scheduler` memproses maksimal `AI_EVALUATION_BATCH_SIZE` report per tick
+(default 3). Kalau AI gagal, `report_json.aiEvaluationStatus = FAILED` dan
+`summaryText` tetap tampil sebagai fallback.
+
+`GET /today` menyertakan report terbaru di:
+
+```json
+{
+  "weeklySummary": {
+    "id": "uuid-plan",
+    "weekNumber": 1,
+    "evalMessage": "catatan plan/trainer",
+    "report": {
+      "summaryText": "Minggu ini kamu menyelesaikan 80% latihan dan 70% meal plan...",
+      "aiEvaluation": "Kerja bagus! Minggu depan fokus ke makan malam...",
+      "workoutPercentage": 80,
+      "mealPercentage": 70,
+      "stepPercentage": 83.3,
+      "complianceScore": 76,
+      "weightDelta": -0.4,
+      "isProvisional": false
+    }
+  }
+}
+```

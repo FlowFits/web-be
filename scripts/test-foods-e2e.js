@@ -133,6 +133,8 @@ async function req(method, path, { token = null, body = null } = {}) {
       const cm = r.json.data.customMeal;
       createdMealIds.push(cm.id);
       assert.strictEqual(cm.food_name, pickedFood.foodName);
+      assert.strictEqual(cm.source, 'catalog');
+      assert.strictEqual(Number(cm.portion_g), Number(pickedFood.defaultPortion.grams));
       assert.strictEqual(Number(cm.calories), pickedFood.defaultPortion.calories);
     });
 

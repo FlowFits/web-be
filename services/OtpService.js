@@ -24,7 +24,8 @@ function otpTtlSeconds() {
 function otpResendCooldownSeconds() {
   if (process.env.NODE_ENV === 'test') return 0;
   const value = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS);
-  return Number.isFinite(value) && value >= 0 ? value : 60;
+  if (Number.isFinite(value) && value >= 0) return value;
+  return otpMode() === 'email' ? 60 : 0;
 }
 
 function otpMaxAttempts() {
@@ -32,6 +33,7 @@ function otpMaxAttempts() {
   return Number.isFinite(value) && value > 0 ? value : 5;
 }
 
+const failedAttempts = new Map();
 class OtpService {
   async sendOtp(email, type = 'forget-password') {
     if (!email) throw new ApiError(400, 'Email wajib diisi');
@@ -81,6 +83,7 @@ class OtpService {
       sentAt: Date.now(),
       attempts: 0,
     });
+    failedAttempts.delete(normalizedEmail);
 
     const mode = otpMode();
     let emailSent = false;
@@ -107,7 +110,7 @@ class OtpService {
       email: normalizedEmail,
       expiresIn: ttlSeconds,
       emailSent,
-      debugOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
+      debugOtp: mode === 'console' && process.env.NODE_ENV !== 'production' ? otp : undefined,
     };
   }
 
@@ -144,19 +147,24 @@ class OtpService {
     const dbRecord = await otpRepository.findValid(normalizedEmail, cleanOtp, type);
 
     if (!isMemoryValid && !dbRecord) {
+      const attempts = (failedAttempts.get(normalizedEmail) || 0) + 1;
+      failedAttempts.set(normalizedEmail, attempts);
       if (cached && cached.type === type) {
-        cached.attempts = (cached.attempts || 0) + 1;
-        if (cached.attempts >= maxAttempts) {
-          await otpRepository.invalidate(normalizedEmail);
-          recentOtps.delete(normalizedEmail);
-          throw new ApiError(
-            429,
-            'Terlalu banyak percobaan OTP gagal. Silakan minta kode OTP baru.'
-          );
-        }
+        cached.attempts = attempts;
+      }
+      if (attempts >= maxAttempts) {
+        await otpRepository.invalidate(normalizedEmail);
+        recentOtps.delete(normalizedEmail);
+        failedAttempts.delete(normalizedEmail);
+        throw new ApiError(
+          429,
+          'Terlalu banyak percobaan OTP gagal. Silakan minta kode OTP baru.'
+        );
       }
       throw new ApiError(400, 'Kode OTP tidak valid atau telah kedaluwarsa');
     }
+
+    failedAttempts.delete(normalizedEmail);
 
     if (consume) {
       await otpRepository.invalidate(normalizedEmail);

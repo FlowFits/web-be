@@ -8,7 +8,8 @@ const WEEKLY_PLAN_SCHEMA = {
   properties: {
     coach_summary: {
       type: 'string',
-      description: 'Ringkasan singkat plan dan alasan target langkah. Maksimal 600 karakter.',
+      description:
+        'Ringkasan plan 2-3 kalimat bahasa Indonesia sederhana dan hangat. Sebutkan fokus utama minggu ini dan satu tips singkat. Maksimal 600 karakter.',
     },
     daily_calorie_target: {
       type: 'integer',

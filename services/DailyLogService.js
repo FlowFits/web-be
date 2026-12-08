@@ -10,6 +10,7 @@ const mealPlanRepository = require('../repositories/MealPlanRepository');
 const customMealRepository = require('../repositories/CustomMealRepository');
 const trainerClientRepository = require('../repositories/TrainerClientRepository');
 const dailyStepTargetService = require('./DailyStepTargetService');
+const weeklyReportService = require('./WeeklyReportService');
 const { ApiError } = require('../middleware/errorHandler');
 const { isPast, dateOnly } = require('../src/utils/time');
 
@@ -149,19 +150,19 @@ class DailyLogService {
       };
     }
 
-    let workoutData = null;
-    let mealData = null;
-    let weeklySummary = null;
-
-    // Custom meals selalu diambil terlepas dari ada/tidaknya weekly plan aktif
     const customMeals = await customMealRepository.findByDailyLogId(dailyLog.id);
     const formattedCustomMeals = customMeals.map((cm) => ({
       id: cm.id,
       clientId: cm.client_id,
       dailyLogId: cm.daily_log_id,
       mealCategory: cm.meal_category,
+      source: cm.source || 'manual',
+      foodId: cm.food_id || null,
+      estimateCacheId: cm.estimate_cache_id || null,
+      isSubstitute: Boolean(cm.is_substitute),
       foodName: cm.food_name,
       portionDescription: cm.portion_description || null,
+      portionG: cm.portion_g != null ? Number(cm.portion_g) : null,
       calories: Number(cm.calories) || 0,
       protein: Number(cm.protein) || 0,
       carbs: Number(cm.carbs) || 0,
@@ -169,7 +170,27 @@ class DailyLogService {
       loggedAt: cm.logged_at,
     }));
 
+    const substitutedCategories = [
+      ...new Set(
+        formattedCustomMeals
+          .filter((cm) => cm.isSubstitute)
+          .map((cm) => cm.mealCategory)
+      ),
+    ];
+
+    let workoutData = null;
+    let mealData = null;
+    let weeklySummary = null;
+
     if (weeklyPlan) {
+      let latestReport = null;
+      try {
+        const reports = await weeklyReportService.getByPlanId(weeklyPlan.id);
+        latestReport = reports[0] || null;
+      } catch {
+        latestReport = null;
+      }
+
       weeklySummary = {
         id: weeklyPlan.id,
         weekNumber: weeklyPlan.week_number,
@@ -181,6 +202,7 @@ class DailyLogService {
         editLockedAt: weeklyPlan.edit_locked_at || null,
         version: Number(weeklyPlan.published_version || 0),
         evalMessage: weeklyPlan.eval_message || null,
+        report: latestReport,
       };
 
       // 4. Workout Plan & Items for this day
@@ -301,6 +323,7 @@ class DailyLogService {
           percentage,
           items,
           customMeals: formattedCustomMeals,
+          substitutedCategories,
           macroSummary: {
             targets,
             consumed,
@@ -311,7 +334,7 @@ class DailyLogService {
     }
 
     if (!mealData && formattedCustomMeals.length > 0) {
-      // Tidak ada meal plan terjadwal (atau belum ada weekly plan) tapi ada custom meals
+      // Tidak ada meal plan terjadwal (atau belum ada weekly plan published) tapi ada custom meals yang dicatat
       const consumedCalories = formattedCustomMeals.reduce((sum, i) => sum + i.calories, 0);
       const consumedProtein = formattedCustomMeals.reduce((sum, i) => sum + i.protein, 0);
       const consumedCarbs = formattedCustomMeals.reduce((sum, i) => sum + i.carbs, 0);
@@ -329,14 +352,10 @@ class DailyLogService {
         percentage: 100,
         items: [],
         customMeals: formattedCustomMeals,
+        substitutedCategories,
         macroSummary: {
           targets: { calories: 0, protein: 0, carbs: 0, fats: 0 },
-          consumed: {
-            calories: consumedCalories,
-            protein: consumedProtein,
-            carbs: consumedCarbs,
-            fats: consumedFats,
-          },
+          consumed: { calories: consumedCalories, protein: consumedProtein, carbs: consumedCarbs, fats: consumedFats },
           percentages: { calories: 0, protein: 0, carbs: 0, fats: 0 },
         },
       };

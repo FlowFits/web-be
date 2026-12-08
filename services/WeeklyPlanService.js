@@ -184,21 +184,18 @@ class WeeklyPlanService {
   async assertDayEditable(plan, day) {
     this.assertEditable(plan);
 
-    const index = PLAN_DAYS.indexOf(String(day || '').toUpperCase());
-    if (index < 0) return;
+    const targetIndex = PLAN_DAYS.indexOf(String(day || '').toUpperCase());
+    if (targetIndex < 0) return;
 
-    // Hitung tanggal sebenarnya dari `day` relatif terhadap `plan.start_date`.
-    // Untuk Week 1 onboarding (`startToday: true`), `start_date` bisa bukan Senin.
-    const startDateStr =
-      plan.start_date instanceof Date
-        ? `${plan.start_date.getFullYear()}-${String(plan.start_date.getMonth() + 1).padStart(2, '0')}-${String(plan.start_date.getDate()).padStart(2, '0')}`
-        : String(plan.start_date).slice(0, 10);
-    const [sy, sm, sd] = startDateStr.split('-').map(Number);
-    const startObj = new Date(sy, sm - 1, sd);
-    const startDayIndex = (startObj.getDay() + 6) % 7; // 0 = MONDAY .. 6 = SUNDAY
-    const dayOffset = (index - startDayIndex + 7) % 7;
-    const targetDate = addDays(startDateStr, dayOffset);
+    const startStr = typeof plan.start_date === 'string'
+      ? plan.start_date.slice(0, 10)
+      : `${plan.start_date.getFullYear()}-${String(plan.start_date.getMonth() + 1).padStart(2, '0')}-${String(plan.start_date.getDate()).padStart(2, '0')}`;
+    const [sy, sm, sd] = startStr.split('-').map(Number);
+    const startJsDay = new Date(sy, sm - 1, sd).getDay(); // 0=Sun..6=Sat
+    const startIndex = (startJsDay + 6) % 7; // 0=Mon..6=Sun
+    const offset = (targetIndex - startIndex + 7) % 7;
 
+    const targetDate = addDays(startStr, offset);
     const today = new Date();
     const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 

@@ -85,9 +85,7 @@ router.post('/users', adminOnly, asyncHandler(async (req, res) => {
 }));
 
 router.put('/users/:id', asyncHandler(async (req, res) => {
-  if (req.user.id !== req.params.id && req.user.role !== 'ADMIN') {
-    throw new ApiError(403, 'Anda hanya boleh mengubah data akun sendiri');
-  }
+  await assertClientAccess(req, req.params.id);
   const { fullName, avatarUrl, fcmToken } = req.body;
   if (!fullName && !avatarUrl && !fcmToken) {
     throw new ApiError(400, 'Minimal satu field (fullName, avatarUrl, fcmToken) harus diisi');
@@ -100,6 +98,7 @@ router.delete('/users/:id', adminOnly, asyncHandler(async (req, res) => {
   if (req.params.id === req.user.id) {
     throw new ApiError(400, 'Tidak dapat menghapus akun sendiri');
   }
+  await assertClientAccess(req, req.params.id);
   await userService.delete(req.params.id);
   success(res, 'User berhasil dihapus');
 }));
@@ -730,7 +729,7 @@ router.get('/today', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!date) {
-    date = todayLocalDate();
+    date = dateString();
   } else if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new ApiError(400, 'Format date harus YYYY-MM-DD');
   }
@@ -765,6 +764,7 @@ router.post('/foods/estimate', aiEstimateLimiter, asyncHandler(async (req, res) 
     portionSize,
     categoryHint,
     skipCache: skipCache === true,
+    clientId: req.user.id,
   });
   success(res, 'Estimasi nutrisi makanan berhasil dibuat', { estimate });
 }));
@@ -795,6 +795,15 @@ router.get('/exercises/:exerciseId', asyncHandler(async (req, res) => {
 // ============================================================
 // CUSTOM MEALS
 // ============================================================
+
+const CUSTOM_MEAL_SOURCES = new Set([
+  'manual',
+  'catalog',
+  'shared_cache',
+  'ai',
+  'heuristic',
+  'user_history',
+]);
 
 router.get('/custom-meals/recent', asyncHandler(async (req, res) => {
   let { clientId, limit = 20 } = req.query;
@@ -828,7 +837,7 @@ router.get('/custom-meals', asyncHandler(async (req, res) => {
   }
 
   await assertClientAccess(req, clientId);
-  const targetDate = date || todayLocalDate();
+  const targetDate = date || dateString();
   const meals = await customMealRepository.findByClientAndDate(clientId, targetDate);
   success(res, 'Daftar custom meals berhasil diambil', { customMeals: meals });
 }));
@@ -843,8 +852,12 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
     portionKey,
     grams,
     servings,
+    source,
+    estimateCacheId,
+    isSubstitute,
     foodName,
     portionDescription,
+    portionG,
     calories,
     protein,
     carbs,
@@ -866,6 +879,7 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
     });
     foodName = foodName || resolved.foodName;
     portionDescription = portionDescription || resolved.portionDescription;
+    portionG = portionG ?? resolved.grams;
     calories = calories ?? resolved.calories;
     protein = protein ?? resolved.protein;
     carbs = carbs ?? resolved.carbs;
@@ -887,22 +901,36 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
   await assertClientAccess(req, clientId);
 
   if (!dailyLogId) {
-    const targetDate = date || todayLocalDate();
+    const targetDate = date || dateString();
     let dailyLog = await dailyLogRepository.findByClientAndDate(clientId, targetDate);
     if (!dailyLog) {
       dailyLog = await dailyLogRepository.create({ clientId, logDate: targetDate, stepCount: 0 });
     }
     dailyLogId = dailyLog.id;
   } else {
-    await assertDailyLogIdAccess(req, dailyLogId);
+    const dailyLog = await assertDailyLogIdAccess(req, dailyLogId);
+    if (dailyLog.client_id !== clientId) {
+      throw new ApiError(400, 'dailyLogId tidak sesuai dengan clientId');
+    }
   }
+
+  const resolvedSource = CUSTOM_MEAL_SOURCES.has(source)
+    ? source
+    : (foodId ? 'catalog' : 'manual');
+  // Snack selalu aditif; penggantian hanya untuk makan utama.
+  const resolvedSubstitute = isSubstitute === true && mealCategory !== 'SNACK';
 
   const customMeal = await customMealRepository.create({
     clientId,
     dailyLogId,
     mealCategory,
+    source: resolvedSource,
+    foodId: foodId || null,
+    estimateCacheId: estimateCacheId || null,
+    isSubstitute: resolvedSubstitute,
     foodName,
     portionDescription,
+    portionG,
     calories,
     protein,
     carbs,
@@ -910,6 +938,29 @@ router.post('/custom-meals', asyncHandler(async (req, res) => {
   });
 
   success(res, 'Custom meal berhasil dicatat', { customMeal }, 201);
+}));
+
+router.patch('/custom-meals/:id', asyncHandler(async (req, res) => {
+  const meal = await customMealRepository.findById(req.params.id);
+  if (!meal) throw new ApiError(404, 'Custom meal tidak ditemukan');
+  await assertClientAccess(req, meal.client_id);
+
+  const { isSubstitute } = req.body || {};
+  if (typeof isSubstitute !== 'boolean') {
+    throw new ApiError(400, 'isSubstitute wajib berupa boolean');
+  }
+  if (isSubstitute && meal.meal_category === 'SNACK') {
+    throw new ApiError(400, 'Snack tidak bisa menggantikan menu plan');
+  }
+
+  const updated = await customMealRepository.setSubstitute(meal.id, isSubstitute);
+  success(
+    res,
+    isSubstitute
+      ? 'Custom meal menggantikan menu plan'
+      : 'Penggantian menu dibatalkan',
+    { customMeal: updated }
+  );
 }));
 
 router.delete('/custom-meals/:id', asyncHandler(async (req, res) => {

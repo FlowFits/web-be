@@ -404,6 +404,7 @@ class WeeklyPlanGenerator {
 
   async findEligibleClients(weekStart, limit) {
     const pool = require('../../src/config/database');
+    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 10));
     const [rows] = await pool.execute(
       `SELECT u.id AS client_id, MIN(tc.trainer_id) AS trainer_id
          FROM users u
@@ -416,8 +417,8 @@ class WeeklyPlanGenerator {
           )
         GROUP BY u.id
         ORDER BY u.created_at ASC
-        LIMIT ?`,
-      [weekStart, Number(limit)]
+        LIMIT ${safeLimit}`,
+      [weekStart]
     );
     return rows;
   }

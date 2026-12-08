@@ -39,6 +39,11 @@ ATURAN TARGET LANGKAH
 1. Target langkah sudah dihitung server di <step_targets>. JANGAN mengubah angkanya.
 2. Kamu hanya boleh menulis ringkasan/alasan singkat di coach_summary.
 
+ATURAN COACH SUMMARY
+1. Tulis 2-3 kalimat bahasa Indonesia sederhana dan hangat.
+2. Sebutkan fokus utama plan minggu ini dan satu tips singkat.
+3. Hindari istilah teknis dan jangan memberi diagnosis medis.
+
 OUTPUT
 Kembalikan JSON yang valid sesuai schema. Tidak boleh ada teks di luar JSON.`;
 

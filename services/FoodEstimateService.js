@@ -1,5 +1,6 @@
 const foodRepository = require('../repositories/FoodRepository');
 const foodEstimateRepository = require('../repositories/FoodEstimateRepository');
+const customMealRepository = require('../repositories/CustomMealRepository');
 const openAiClient = require('./ai/OpenAiClient');
 const { buildPortionPresets, calculateNutrition } = require('./FoodService');
 const { ApiError } = require('../middleware/errorHandler');
@@ -399,17 +400,15 @@ class FoodEstimateService {
   constructor(deps = {}) {
     this.foodRepo = deps.foodRepository || foodRepository;
     this.estimateRepo = deps.foodEstimateRepository || foodEstimateRepository;
+    this.customMealRepo = deps.customMealRepository || customMealRepository;
     this.aiClient = deps.openAiClient || openAiClient;
   }
 
   /**
-   * 3-Tahap Estimator:
-   * 1. Cek tabel master `foods` (catalog-first, gratis & akurat)
-   * 2. Cek `food_estimates_cache` (shared cache lintas user)
-   * 3. Panggil AI (OpenAI-compatible) -> validasi -> simpan ke `food_estimates_cache`
-   *    (atau fallback heuristik bila AI belum dikonfigurasi/error)
+   * Kaskade: `foods` -> riwayat custom meal user -> `food_estimates_cache`
+   * -> AI (hasil disimpan ke cache) -> heuristik.
    */
-  async estimate({ query, portionSize = null, categoryHint = null, skipCache = false } = {}) {
+  async estimate({ query, portionSize = null, categoryHint = null, skipCache = false, clientId = null } = {}) {
     const parsed = parseFoodQuery(query);
 
     // ------------------------------------------------------------
@@ -418,6 +417,12 @@ class FoodEstimateService {
     if (!parsed.isComposite) {
       const catalogHit = await this._tryCatalogMatch(parsed, portionSize);
       if (catalogHit) return catalogHit;
+    }
+
+    // Riwayat pribadi lebih relevan daripada cache lintas user.
+    if (clientId) {
+      const historyHit = await this._tryUserHistory(parsed, clientId);
+      if (historyHit) return historyHit;
     }
 
     // ------------------------------------------------------------
@@ -497,6 +502,49 @@ class FoodEstimateService {
 
     // Fallback bila OPENAI_API_KEY / OPENAI_MODEL belum diset
     return buildHeuristicEstimate(parsed, { portionSize, categoryHint });
+  }
+
+  async _tryUserHistory(parsed, clientId) {
+    let rows;
+    try {
+      rows = await this.customMealRepo.findRecentByClient(clientId, 200);
+    } catch {
+      return null;
+    }
+
+    const match = (rows || []).find((row) => {
+      // Baris tanpa kalori (input manual kosong) tidak layak dipakai ulang.
+      if (!(Number(row.calories) > 0)) return false;
+      try {
+        return parseFoodQuery(row.food_name).normalizedKey === parsed.normalizedKey;
+      } catch {
+        return false;
+      }
+    });
+    if (!match) return null;
+
+    const storedGrams = Number(match.portion_g) || 0;
+    // Porsi tersimpan sudah total, jadi multiplier tidak dipakai lagi.
+    // shortcut: hanya gram eksplisit yang menskalakan riwayat; upgrade kalau user sering salah porsi.
+    const factor = parsed.explicitGrams && storedGrams > 0
+      ? parsed.explicitGrams / storedGrams
+      : 1;
+    const totalGrams = storedGrams > 0 ? Math.round(storedGrams * factor) : null;
+
+    return {
+      source: 'user_history',
+      matchedFoodId: match.food_id || null,
+      cacheId: match.estimate_cache_id || null,
+      foodName: match.food_name,
+      portionDescription: totalGrams ? `${totalGrams} g` : null,
+      estimatedGrams: totalGrams,
+      calories: Math.round((Number(match.calories) || 0) * factor),
+      protein: round1((Number(match.protein) || 0) * factor),
+      carbs: round1((Number(match.carbs) || 0) * factor),
+      fats: round1((Number(match.fats) || 0) * factor),
+      confidence: 'high',
+      notes: 'Diambil dari catatan custom meal kamu sebelumnya.',
+    };
   }
 
   async _tryCatalogMatch(parsed, portionSize) {

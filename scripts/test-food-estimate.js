@@ -1,5 +1,6 @@
 /**
- * Unit test untuk FoodEstimateService (3-tahap: catalog -> shared cache -> AI -> heuristic).
+ * Unit test untuk FoodEstimateService
+ * (katalog -> riwayat user -> shared cache -> AI -> heuristik).
  * Tidak membutuhkan koneksi DB maupun API key eksternal.
  */
 const assert = require('assert');
@@ -82,7 +83,7 @@ async function test(name, fn) {
     assert.strictEqual(clean.calories, 390);
   });
 
-  console.log('=== 3. Alur 3-Tahap FoodEstimateService ===');
+  console.log('=== 3. Kaskade FoodEstimateService ===');
 
   await test('Tahap 1: cocok di katalog `foods` tanpa panggil cache/AI', async () => {
     let aiCalled = false;
@@ -123,6 +124,92 @@ async function test(name, fn) {
     assert.strictEqual(res.estimatedGrams, 200);
     assert.strictEqual(res.calories, 550);
     assert.strictEqual(aiCalled, false);
+  });
+
+  await test('Riwayat user dipakai sebelum cache & AI', async () => {
+    let cacheCalled = false;
+    let aiCalled = false;
+    const svc = new FoodEstimateService({
+      foodRepository: { async search() { return { rows: [] }; } },
+      customMealRepository: {
+        async findRecentByClient(clientId) {
+          assert.strictEqual(clientId, 'client-1');
+          return [
+            {
+              food_name: 'Nasi Goreng Mawar',
+              portion_g: 100,
+              calories: 0,
+              protein: 0,
+              carbs: 0,
+              fats: 0,
+            },
+            {
+              food_name: 'Nasi Goreng Mawar',
+              portion_description: '250 g • 420 kkal • 12g P • 55g K • 16g L',
+              portion_g: 250,
+              calories: 420,
+              protein: 12,
+              carbs: 55,
+              fats: 16,
+              food_id: null,
+              estimate_cache_id: 'cache-9',
+            },
+          ];
+        },
+      },
+      foodEstimateRepository: {
+        async findByNormalizedKey() {
+          cacheCalled = true;
+          return null;
+        },
+      },
+      openAiClient: {
+        isConfigured: () => true,
+        async generateStructuredJson() {
+          aiCalled = true;
+        },
+      },
+    });
+
+    const res = await svc.estimate({ query: 'nasi goreng mawar', clientId: 'client-1' });
+    assert.strictEqual(res.source, 'user_history');
+    assert.strictEqual(res.calories, 420);
+    assert.strictEqual(res.estimatedGrams, 250);
+    assert.strictEqual(res.cacheId, 'cache-9');
+    assert.strictEqual(res.portionDescription, '250 g');
+    assert.strictEqual(cacheCalled, false);
+    assert.strictEqual(aiCalled, false);
+  });
+
+  await test('Riwayat user diskalakan saat query menyebut gram eksplisit', async () => {
+    const svc = new FoodEstimateService({
+      foodRepository: { async search() { return { rows: [] }; } },
+      customMealRepository: {
+        async findRecentByClient() {
+          return [
+            {
+              food_name: 'Nasi Goreng Mawar',
+              portion_g: 300,
+              calories: 600,
+              protein: 18,
+              carbs: 78,
+              fats: 24,
+            },
+          ];
+        },
+      },
+      foodEstimateRepository: {
+        async findByNormalizedKey() {
+          throw new Error('cache should not be called');
+        },
+      },
+      openAiClient: { isConfigured: () => false },
+    });
+
+    const res = await svc.estimate({ query: '150g nasi goreng mawar', clientId: 'client-1' });
+    assert.strictEqual(res.source, 'user_history');
+    assert.strictEqual(res.calories, 300);
+    assert.strictEqual(res.estimatedGrams, 150);
   });
 
   await test('Tahap 2: hit shared cache lintas user & kalikan porsi 2x', async () => {

@@ -1,13 +1,65 @@
-name: CI
+name: Backend CI/CD
 
 on:
   push:
-    branches: [main, dev-naufal]
+    branches: [main, dev-naufal, dev-andra, dev-nada, dev-rayya]
   pull_request:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      run_deploy:
+        description: 'Jalankan deploy ke self-hosted runner setelah CI lulus'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  test:
+  # ------------------------------------------------------------------
+  # 1. Fast checks: syntax, unit tests, dependency audit
+  # ------------------------------------------------------------------
+  static-and-unit:
+    name: Static & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check all backend JS files
+        run: |
+          for f in $(find src routes services repositories middleware -name '*.js'); do
+            node -c "$f"
+          done
+
+      - name: Run nutrition policy unit tests
+        run: npm run test:nutrition
+
+      - name: Dependency vulnerability audit (production, best effort)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  # ------------------------------------------------------------------
+  # 2. Integration tests against real MariaDB container
+  # ------------------------------------------------------------------
+  integration:
+    name: Integration & Smoke Tests
+    needs: static-and-unit
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -35,12 +87,13 @@ jobs:
       DB_NAME: fitness_app
       JWT_SECRET: ci-only-secret-change-me
       JWT_EXPIRES_IN: 1d
+      OTP_MODE: console
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -49,15 +102,98 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Seed database
+      - name: Seed database schema & demo data
         run: npm run seed
+
+      - name: Import foods master catalog (if present)
+        run: |
+          if [ -f data/foods/foods_master.sql ]; then
+            node -e "
+              const fs = require('fs');
+              const mysql = require('mysql2/promise');
+              (async () => {
+                const conn = await mysql.createConnection({
+                  host: process.env.DB_HOST,
+                  port: Number(process.env.DB_PORT),
+                  user: process.env.DB_USER,
+                  password: process.env.DB_PASSWORD,
+                  database: process.env.DB_NAME,
+                  multipleStatements: true,
+                });
+                const sql = fs.readFileSync('data/foods/foods_master.sql', 'utf8');
+                await conn.query(sql);
+                await conn.end();
+                console.log('foods_master.sql imported');
+              })().catch((e) => { console.error(e); process.exit(1); });
+            "
+          fi
 
       - name: Import exercise catalog
         run: node scripts/import-exercises.js
 
-      - name: Run smoke test
+      - name: Run full API smoke tests
         run: npm test
 
       - name: Check API contract (best effort)
         run: npm run check:contracts
         continue-on-error: true
+
+  # ------------------------------------------------------------------
+  # 3. Continuous Deployment via Self-Hosted GitHub Actions Runner
+  #    Aktif otomatis saat push ke `main` jika Repo Variable
+  #    ENABLE_DEPLOY=true, atau dipicu manual via workflow_dispatch.
+  # ------------------------------------------------------------------
+  deploy:
+    name: Deploy to Self-Hosted Runner
+    needs: integration
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_DEPLOY == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_deploy == true)
+    runs-on: self-hosted
+    timeout-minutes: 10
+
+    env:
+      APP_NAME: ${{ vars.PM2_APP_NAME || 'flowfits-be' }}
+      APP_PORT: ${{ vars.APP_PORT || '5000' }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync & install production dependencies
+        run: |
+          TARGET_DIR="${DEPLOY_DIR:-$PWD}"
+          if [ -n "$DEPLOY_DIR" ] && [ "$DEPLOY_DIR" != "$PWD" ]; then
+            mkdir -p "$TARGET_DIR"
+            rsync -a --delete \
+              --exclude='.git' \
+              --exclude='.env' \
+              --exclude='node_modules' \
+              ./ "$TARGET_DIR/"
+          fi
+          cd "$TARGET_DIR"
+          npm ci --omit=dev
+
+      - name: Reload backend service (PM2)
+        run: |
+          TARGET_DIR="${DEPLOY_DIR:-$PWD}"
+          cd "$TARGET_DIR"
+          if command -v pm2 >/dev/null 2>&1; then
+            if pm2 describe "$APP_NAME" >/dev/null 2>&1; then
+              pm2 reload "$APP_NAME" --update-env
+            else
+              pm2 start src/app.js --name "$APP_NAME"
+            fi
+            pm2 save
+          else
+            echo "::error::PM2 tidak ditemukan di self-hosted runner. Install dengan: npm i -g pm2"
+            exit 1
+          fi
+
+      - name: Verify /api/health endpoint
+        run: |
+          curl -fsS --retry 10 --retry-delay 2 --retry-connrefused \
+            "http://127.0.0.1:${APP_PORT}/api/health"
+          echo ""
+          echo "Deploy sukses & /api/health merespons OK."

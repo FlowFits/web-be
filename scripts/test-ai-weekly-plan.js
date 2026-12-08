@@ -11,7 +11,7 @@ const catalogRepository = require('../services/ai/CatalogRepository');
 const healthMetricService = require('../services/HealthMetricService');
 const openAiClient = require('../services/ai/OpenAiClient');
 const weeklyReportService = require('../services/WeeklyReportService');
-const { addDays } = require('../src/utils/time');
+const { addDays, dateString } = require('../src/utils/time');
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const MEAL_CATEGORIES = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
@@ -100,16 +100,16 @@ function buildMealSchedule(foods, targetCalories) {
   });
 }
 
-async function buildMockPlan(clientId) {
+async function buildMockPlan(clientId, catalog = null) {
   const personalization = await catalogRepository.getPersonalization(clientId);
   const nutrition = healthMetricService.computeNutritionTargets(personalization);
-  const exercises = await catalogRepository.getExercises({
+  const exercises = catalog?.exercises || await catalogRepository.getExercises({
     equipmentAccess: personalization.equipment_access,
     experienceLevel: personalization.experience_level,
     injuries: personalization.injuries,
     limit: 70,
   });
-  const foods = await catalogRepository.getFoods({
+  const foods = catalog?.foods || await catalogRepository.getFoods({
     dietaryPattern: personalization.dietary_pattern,
     halalRequired: personalization.halal_required,
     allergies: personalization.allergies,
@@ -187,12 +187,21 @@ async function run() {
     const clientToken = register.json?.data?.token;
     assert(Boolean(clientId && clientToken), 'Token klien baru tersedia');
 
-    const link = await api('/trainer/clients', {
+    const invite = await api('/trainer/invites', {
       method: 'POST',
       token: trainerToken,
-      body: { clientId },
+      body: { clientEmail: email },
     });
-    assert(link.status === 201, 'Trainer terhubung ke klien baru');
+    assert(invite.status === 201, 'Undangan trainer dibuat');
+    const inviteCode = invite.json?.data?.invite?.invite_code;
+    assert(Boolean(inviteCode), 'Kode undangan tersedia');
+
+    const link = await api('/invites/accept', {
+      method: 'POST',
+      token: clientToken,
+      body: { inviteCode },
+    });
+    assert(link.status === 200, 'Trainer terhubung ke klien baru');
 
     const health = await api('/health-profile', {
       method: 'POST',
@@ -245,17 +254,57 @@ async function run() {
     );
 
     // ---------- Mock OpenAI ----------
+    // Generator merotasi katalog per minggu (rotationSeed) dan membatasi
+    // jumlah item, jadi mock harus memakai daftar yang sama persis. Rekam
+    // hasil fetch terakhir dan pakai itu saat menyusun mock plan.
     let mockPlan = null;
+    let mockDelayMs = 0;
+    let mockClientId = null;
+    let mockCatalog = null;
+    const originalGetPersonalization = catalogRepository.getPersonalization.bind(catalogRepository);
+    const originalGetExercises = catalogRepository.getExercises.bind(catalogRepository);
+    const originalGetFoods = catalogRepository.getFoods.bind(catalogRepository);
+    catalogRepository.getPersonalization = async (id) => {
+      mockClientId = id;
+      return originalGetPersonalization(id);
+    };
+    catalogRepository.getExercises = async (opts) => {
+      const list = await originalGetExercises(opts);
+      mockCatalog = { ...(mockCatalog || {}), exercises: list };
+      return list;
+    };
+    catalogRepository.getFoods = async (opts) => {
+      const list = await originalGetFoods(opts);
+      mockCatalog = { ...(mockCatalog || {}), foods: list };
+      return list;
+    };
     openAiClient.provider = 'openai';
-    openAiClient.generateWeeklyPlan = async () => ({
-      data: mockPlan,
+    openAiClient.generateWeeklyPlan = async () => {
+      if (mockDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, mockDelayMs));
+      }
+      return {
+        data: await buildMockPlan(mockClientId, mockCatalog),
+        meta: {
+          provider: 'openai',
+          model: 'mock-model',
+          requestId: 'mock-request',
+          tokens: { input: 100, output: 200, total: 300 },
+          latencyMs: 1,
+          promptVersion: 'weekly-plan.v1',
+        },
+      };
+    };
+
+    openAiClient.generateStructuredJson = async () => ({
+      data: { evaluation: 'Evaluasi mock mingguan.' },
       meta: {
         provider: 'openai',
         model: 'mock-model',
-        requestId: 'mock-request',
-        tokens: { input: 100, output: 200, total: 300 },
+        requestId: 'mock-evaluation-request',
+        tokens: { input: 50, output: 20, total: 70 },
         latencyMs: 1,
-        promptVersion: 'weekly-plan.v1',
+        promptVersion: 'weekly-evaluation.v1',
       },
     });
 
@@ -578,7 +627,8 @@ async function run() {
       token: trainerToken,
       body: {
         clientId,
-        targetDate: addDays(weekStart, -2),
+        // Pasti tanggal lampau, apa pun hari plan dimulai (week 1 bisa minggu depan).
+        targetDate: addDays(dateString(), -2),
         targetSteps: 9000,
         reason: 'test',
       },
@@ -636,6 +686,26 @@ async function run() {
       }
     }
 
+    // Picu caution: asupan hari pertama melebihi target kalori harian.
+    const overDate = addDays(weekStart, 0);
+    const overDay = await api(`/today?clientId=${clientId}&date=${overDate}`, { token: clientToken });
+    const overTarget = Number(overDay.json?.data?.meal?.targetCalories) || 0;
+    await api('/custom-meals', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        clientId,
+        date: overDate,
+        mealCategory: 'SNACK',
+        foodName: 'Uji Melebihi Target',
+        portionDescription: '1 porsi uji',
+        calories: overTarget + 300,
+        protein: 10,
+        carbs: 40,
+        fats: 10,
+      },
+    });
+
     const reportRes = await api('/weekly-reports/generate', {
       method: 'POST',
       token: trainerToken,
@@ -653,6 +723,70 @@ async function run() {
       report.complianceScore === expectedCompliance,
       'Compliance 60% workout + 40% meal',
       `expected ${expectedCompliance}, got ${report.complianceScore}`
+    );
+    assert(
+      Number(report.mealIntake?.daysOverTarget) >= 1,
+      'Report menandai hari yang melebihi target harian',
+      JSON.stringify(report.mealIntake)
+    );
+    assert(
+      report.summaryText.includes('melebihi target harian'),
+      'Summary laporan memuat caution asupan'
+    );
+
+    // ---------- Substitusi custom meal: skor + ringkasan ----------
+    const substituteCategory =
+      overDay.json?.data?.meal?.items?.[0]?.mealCategory || 'BREAKFAST';
+    const substituteRes = await api('/custom-meals', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        clientId,
+        date: overDate,
+        mealCategory: substituteCategory,
+        isSubstitute: true,
+        foodName: 'Uji Ganti Menu',
+        portionDescription: '1 porsi uji',
+        calories: 250,
+        protein: 15,
+        carbs: 25,
+        fats: 8,
+      },
+    });
+    assert(substituteRes.status === 201, 'Custom meal pengganti dibuat');
+    const substituteId = substituteRes.json?.data?.customMeal?.id;
+
+    const substitutedReportRes = await api('/weekly-reports/generate', {
+      method: 'POST',
+      token: trainerToken,
+      body: { weeklyPlanId: plan1.id },
+    });
+    const substitutedReport = substitutedReportRes.json?.data?.report;
+    assert(
+      Number(substitutedReport?.mealSubstitutions?.count) >= 1,
+      'Report menghitung substitusi meal',
+      JSON.stringify(substitutedReport?.mealSubstitutions)
+    );
+    assert(
+      substitutedReport?.summaryText?.includes('diganti'),
+      'Summary laporan menyebut substitusi'
+    );
+
+    await api(`/custom-meals/${substituteId}`, {
+      method: 'PATCH',
+      token: clientToken,
+      body: { isSubstitute: false },
+    });
+    const undoneReportRes = await api('/weekly-reports/generate', {
+      method: 'POST',
+      token: trainerToken,
+      body: { weeklyPlanId: plan1.id },
+    });
+    const undoneReport = undoneReportRes.json?.data?.report;
+    assert(
+      Number(undoneReport?.mealSubstitutions?.count) === 0,
+      'Substitusi bisa dibatalkan',
+      JSON.stringify(undoneReport?.mealSubstitutions)
     );
 
     // ---------- Edit setelah publish: versi + soft archive ----------
@@ -826,19 +960,55 @@ async function run() {
     assert(prefsOnboard.status === 200, 'Preferensi onboarding');
 
     mockPlan = await buildMockPlan(onboardId);
-    const onboardGen = await api('/ai/onboarding/first-plan', {
-      method: 'POST',
-      token: onboardToken,
-    });
-    assert(
-      onboardGen.status === 201,
-      'Onboarding first-plan 201',
-      JSON.stringify(onboardGen.json)
+    mockDelayMs = 300;
+
+    const [onboardGenA, onboardGenB] = await Promise.all([
+      api('/ai/onboarding/first-plan', {
+        method: 'POST',
+        token: onboardToken,
+      }),
+      api('/ai/onboarding/first-plan', {
+        method: 'POST',
+        token: onboardToken,
+      }),
+    ]);
+    mockDelayMs = 0;
+
+    const onboardStatuses = [onboardGenA.status, onboardGenB.status].sort(
+      (a, b) => a - b
     );
-    const onboardPlan = onboardGen.json?.data?.plan;
+    assert(
+      onboardStatuses[0] === 200 && onboardStatuses[1] === 201,
+      'Dua request onboarding bersamaan sukses (200 + 201)',
+      JSON.stringify(onboardStatuses)
+    );
+
+    const onboardPlanA = onboardGenA.json?.data?.plan;
+    const onboardPlanB = onboardGenB.json?.data?.plan;
+    assert(
+      Boolean(
+        onboardPlanA?.id &&
+          onboardPlanB?.id &&
+          onboardPlanA.id === onboardPlanB.id
+      ),
+      'Kedua request mendapat plan yang sama',
+      `${onboardPlanA?.id} vs ${onboardPlanB?.id}`
+    );
+
+    const onboardPlan = onboardPlanA || onboardPlanB;
     assert(Boolean(onboardPlan?.published_at), 'Onboarding plan langsung publish');
     assert(onboardPlan?.review_state === 'AUTO_WEEK1', 'Onboarding plan AUTO_WEEK1');
     assert(onboardPlan?.trainer_id == null, 'Onboarding plan tanpa trainer');
+
+    const [jobCount] = await pool.query(
+      'SELECT COUNT(*) AS n FROM ai_generation_jobs WHERE client_id = ?',
+      [onboardId]
+    );
+    assert(
+      Number(jobCount[0].n) === 1,
+      'Hanya satu AI job untuk request bersamaan',
+      String(jobCount[0].n)
+    );
 
     const onboardAgain = await api('/ai/onboarding/first-plan', {
       method: 'POST',
