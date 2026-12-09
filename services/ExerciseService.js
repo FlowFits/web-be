@@ -3,7 +3,19 @@ const { ApiError } = require('../middleware/errorHandler');
 
 const VALID_LEVELS = new Set(['Beginner', 'Intermediate', 'Expert']);
 
+function buildFallbackDescription(row) {
+  const name = row.exercise_name || 'Gerakan ini';
+  const bodyPart = (row.body_part || 'otot target').toLowerCase();
+  const equipment = (row.equipment || 'Bodyweight').toLowerCase();
+  const level = (row.level || 'Intermediate').toLowerCase();
+  const type = (row.exercise_type || 'Strength').toLowerCase();
+  return `${name} is a ${level}-level ${type} exercise for the ${bodyPart} performed using ${equipment}. Focus on controlled tempo, stable core bracing, and full range of motion throughout every repetition.`;
+}
+
 function formatExercise(row) {
+  const desc = row.description && String(row.description).trim()
+    ? String(row.description).trim()
+    : buildFallbackDescription(row);
   return {
     exerciseId: row.exercise_id,
     exerciseName: row.exercise_name,
@@ -11,7 +23,7 @@ function formatExercise(row) {
     equipment: row.equipment,
     level: row.level,
     exerciseType: row.exercise_type,
-    description: row.description || null,
+    description: desc,
   };
 }
 

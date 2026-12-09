@@ -1,4 +1,6 @@
 /* Seed database fitness_app + dummy data dashboard */
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcrypt');
 const { v4: uuidv4 } = require('uuid');
 const mysql = require('mysql2/promise');
@@ -47,7 +49,8 @@ async function createSchema(conn) {
       email VARCHAR(255) NOT NULL UNIQUE,
       full_name VARCHAR(255) NOT NULL,
       password_hash VARCHAR(255) NOT NULL,
-      role ENUM('TRAINER','CLIENT') NOT NULL DEFAULT 'CLIENT',
+      role ENUM('ADMIN','TRAINER','CLIENT') NOT NULL DEFAULT 'CLIENT',
+      trainer_code VARCHAR(32) DEFAULT NULL UNIQUE,
       avatar_url TEXT,
       fcm_token TEXT,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -214,12 +217,15 @@ async function createSchema(conn) {
     CREATE TABLE trainer_invites (
       id CHAR(36) NOT NULL PRIMARY KEY,
       trainer_id CHAR(36) NOT NULL,
+      client_id CHAR(36) DEFAULT NULL,
       client_email VARCHAR(255) NOT NULL,
       invite_code VARCHAR(32) NOT NULL UNIQUE,
-      status ENUM('PENDING', 'ACCEPTED', 'EXPIRED') DEFAULT 'PENDING',
+      initiated_by ENUM('TRAINER', 'CLIENT') NOT NULL DEFAULT 'TRAINER',
+      status ENUM('PENDING', 'ACCEPTED', 'REJECTED', 'EXPIRED') DEFAULT 'PENDING',
       expires_at TIMESTAMP NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE
+      FOREIGN KEY (trainer_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE SET NULL
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 
@@ -610,41 +616,232 @@ function pickCompletedSet(total, completedCount) {
   return set;
 }
 
+async function importSqlCatalog(conn, relativePath, label) {
+  const fullPath = path.join(__dirname, relativePath);
+  if (!fs.existsSync(fullPath)) {
+    console.log(`[seed] Lewati ${label}: file tidak ditemukan (${relativePath})`);
+    return;
+  }
+  const raw = fs.readFileSync(fullPath, 'utf8');
+  const sql = raw.replace(/^\s*USE\s+[^;]+;\s*$/gim, '');
+  await conn.query(sql);
+  console.log(`[seed] Import ${label} selesai.`);
+}
+
 async function seed() {
   const root = await mysql.createConnection({
     host: process.env.DB_HOST || 'localhost',
     port: +(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    multipleStatements: true,
   });
   await createSchema(root);
   await root.changeUser({ database: process.env.DB_NAME || 'fitness_app' });
   const conn = root;
   try {
-
     const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
-    // TRAINER
-    const trainerId = uuidv4();
+    // 1. ADMIN
+    const adminId = uuidv4();
     await conn.query(
-      `INSERT INTO users (id, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'TRAINER')`,
-      [trainerId, 'trainer@flowfits.test', 'Coach Naufal', passwordHash]
+      `INSERT INTO users (id, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'ADMIN')`,
+      [adminId, 'admin@flowfits.test', 'Admin Studio', passwordHash]
     );
 
-    // CLIENTS — nama sama kayak dummy lama; targetRate dipakai hitung jumlah completed
+    // 2. TRAINER
+    const trainerId = uuidv4();
+    await conn.query(
+      `INSERT INTO users (id, email, full_name, password_hash, role, trainer_code) VALUES (?, ?, ?, ?, 'TRAINER', ?)`,
+      [trainerId, 'trainer@flowfits.test', 'Coach Naufal', passwordHash, 'COACH-NAUFAL']
+    );
+
+    // 3. CLIENTS — 6 klien aktif dengan variasi goal, jadwal, dan status kepatuhan (Green / Yellow / Red)
     const clients = [
-      { name: 'Bima Sakti', email: 'bima@flowfits.test', weight: 78.5, height: 172, goal: 'MUSCLE_GAIN', targetRate: 82 },
-      { name: 'Tren Rukmana', email: 'tren@flowfits.test', weight: 92.3, height: 175, goal: 'WEIGHT_LOSS', targetRate: 64 },
-      { name: 'Laras Maharani', email: 'laras@flowfits.test', weight: 55.2, height: 160, goal: 'MAINTENANCE', targetRate: 96 },
+      {
+        name: 'Bima Sakti',
+        email: 'bima@flowfits.test',
+        age: 25,
+        gender: 'MALE',
+        weight: 78.5,
+        targetWeight: 82.0,
+        height: 175,
+        goal: 'MUSCLE_GAIN',
+        activity: 'ACTIVE',
+        exp: 'ADVANCED',
+        injuries: '[]',
+        allergies: '[]',
+        targetRate: 90,
+        weightSlope: 0.08,
+        workoutDays: ['MONDAY', 'TUESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+        calTarget: 2650,
+        protTarget: 175,
+        carbTarget: 320,
+        fatTarget: 75,
+        evalMsg: 'Progres progressive overload minggu ini sangat solid! Beban Bench Press dan Squat naik stabil. Pertahankan asupan protein harian di atas 170g.',
+        customMeals: [
+          { cat: 'SNACK', name: 'Pisang Cavendish + Whey Isolate', portion: '1 buah + 1 scoop', cal: 240, p: 28, c: 30, f: 2, isSub: false },
+        ],
+        hasDraftNextWeek: true,
+      },
+      {
+        name: 'Laras Maharani',
+        email: 'laras@flowfits.test',
+        age: 27,
+        gender: 'FEMALE',
+        weight: 55.2,
+        targetWeight: 54.0,
+        height: 162,
+        goal: 'MAINTENANCE',
+        activity: 'MODERATE',
+        exp: 'INTERMEDIATE',
+        injuries: '[]',
+        allergies: '["Kacang"]',
+        targetRate: 95,
+        weightSlope: -0.04,
+        workoutDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
+        calTarget: 1850,
+        protTarget: 120,
+        carbTarget: 210,
+        fatTarget: 58,
+        evalMsg: 'Konsistensi luar biasa di 95%! Pola makan dan jadwal latihan sangat terjaga. Minggu depan kita tambahkan variasi core stability.',
+        customMeals: [
+          { cat: 'LUNCH', name: 'Gado-Gado Telur (Tanpa Kacang)', portion: '1 porsi sedang', cal: 380, p: 22, c: 42, f: 14, isSub: true },
+        ],
+        hasDraftNextWeek: false,
+      },
+      {
+        name: 'Sarah Putri',
+        email: 'sarah@flowfits.test',
+        age: 32,
+        gender: 'FEMALE',
+        weight: 66.0,
+        targetWeight: 59.0,
+        height: 160,
+        goal: 'WEIGHT_LOSS',
+        activity: 'LIGHT',
+        exp: 'BEGINNER',
+        injuries: '["Lutut kanan ringan"]',
+        allergies: '["Seafood"]',
+        targetRate: 84,
+        weightSlope: -0.14,
+        workoutDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY'],
+        calTarget: 1550,
+        protTarget: 115,
+        carbTarget: 165,
+        fatTarget: 48,
+        evalMsg: 'Awal yang bagus, Sarah! Berat badan turun konsisten tanpa gerakan high-impact di lutut. Teruskan target langkah harian di atas 8.000.',
+        customMeals: [
+          { cat: 'DINNER', name: 'Soto Ayam Bening Tanpa Santan', portion: '1 mangkuk sedang', cal: 320, p: 28, c: 32, f: 8, isSub: true },
+        ],
+        hasDraftNextWeek: false,
+      },
+      {
+        name: 'Tren Rukmana',
+        email: 'tren@flowfits.test',
+        age: 30,
+        gender: 'MALE',
+        weight: 92.3,
+        targetWeight: 82.0,
+        height: 175,
+        goal: 'WEIGHT_LOSS',
+        activity: 'MODERATE',
+        exp: 'INTERMEDIATE',
+        injuries: '["Lower back kaku"]',
+        allergies: '[]',
+        targetRate: 64,
+        weightSlope: -0.11,
+        workoutDays: ['MONDAY', 'TUESDAY', 'THURSDAY', 'SATURDAY'],
+        calTarget: 2050,
+        protTarget: 155,
+        carbTarget: 215,
+        fatTarget: 62,
+        evalMsg: 'Latihan sudah cukup baik, namun ada beberapa jadwal makan malam yang terlewat catatannya. Minggu depan kita sederhanakan menu makan malam.',
+        customMeals: [
+          { cat: 'LUNCH', name: 'Nasi Padang Ayam Bakar + Lalapan', portion: '1 porsi sedang', cal: 620, p: 42, c: 68, f: 18, isSub: true },
+        ],
+        hasDraftNextWeek: true,
+      },
+      {
+        name: 'Raka Wijaya',
+        email: 'raka@flowfits.test',
+        age: 24,
+        gender: 'MALE',
+        weight: 71.0,
+        targetWeight: 70.0,
+        height: 174,
+        goal: 'RECOMPOSITION',
+        activity: 'MODERATE',
+        exp: 'INTERMEDIATE',
+        injuries: '[]',
+        allergies: '["Susu sapi"]',
+        targetRate: 72,
+        weightSlope: -0.03,
+        workoutDays: ['TUESDAY', 'THURSDAY', 'SATURDAY', 'SUNDAY'],
+        calTarget: 2150,
+        protTarget: 160,
+        carbTarget: 240,
+        fatTarget: 62,
+        evalMsg: 'Komposisi latihan sudah bagus, fokuskan kecukupan protein nabati dan ayam di hari latihan agar massa otot tetap naik.',
+        customMeals: [
+          { cat: 'DINNER', name: 'Sate Ayam Madura (10 tusuk, bumbu pisah)', portion: '1 porsi', cal: 460, p: 44, c: 28, f: 18, isSub: true },
+        ],
+        hasDraftNextWeek: false,
+      },
+      {
+        name: 'Dimas Pratama',
+        email: 'dimas@flowfits.test',
+        age: 29,
+        gender: 'MALE',
+        weight: 86.5,
+        targetWeight: 78.0,
+        height: 173,
+        goal: 'ENDURANCE',
+        activity: 'LIGHT',
+        exp: 'BEGINNER',
+        injuries: '[]',
+        allergies: '[]',
+        targetRate: 38,
+        weightSlope: 0.05,
+        workoutDays: ['MONDAY', 'WEDNESDAY', 'SATURDAY'],
+        calTarget: 1950,
+        protTarget: 140,
+        carbTarget: 225,
+        fatTarget: 55,
+        evalMsg: 'Minggu ini baru 38% target tercapai karena jadwal lembur. Ayo mulai lagi perlahan dari 20 menit sesi ringan dan jalan santai 6.500 langkah.',
+        customMeals: [
+          { cat: 'SNACK', name: 'Kopi Susu Gula Aren (Less Sugar)', portion: '1 gelas', cal: 190, p: 5, c: 26, f: 7, isSub: false },
+        ],
+        hasDraftNextWeek: false,
+      },
     ];
 
     const days = 7;
+    const historyDays = 14;
     const workoutsPerDay = ['Upper Body Push', 'Lower Body', 'Upper Body Pull', 'Full Body', 'Push + Core', 'Leg Day', 'Active Recovery'];
     const daysEnum = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    const exerciseBank = [
+      [
+        { name: 'Barbell Bench Press', sets: 4, reps: 8, w: 60 },
+        { name: 'Incline Dumbbell Press', sets: 3, reps: 10, w: 20 },
+        { name: 'Cable Rope Push-Down', sets: 3, reps: 12, w: 18 },
+      ],
+      [
+        { name: 'Barbell Back Squat', sets: 4, reps: 6, w: 80 },
+        { name: 'Romanian Deadlift', sets: 3, reps: 10, w: 50 },
+        { name: 'Walking Dumbbell Lunge', sets: 3, reps: 12, w: 12 },
+      ],
+      [
+        { name: 'Pull Up', sets: 3, reps: 10, w: 0 },
+        { name: 'Seated Cable Row', sets: 4, reps: 10, w: 45 },
+        { name: 'Dumbbell Hammer Curl', sets: 3, reps: 12, w: 12 },
+      ],
+    ];
 
     for (let ci = 0; ci < clients.length; ci++) {
       const c = clients[ci];
       const clientId = uuidv4();
+      const bmi = Number((c.weight / Math.pow(c.height / 100, 2)).toFixed(1));
 
       await conn.query(
         `INSERT INTO users (id, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'CLIENT')`,
@@ -657,38 +854,46 @@ async function seed() {
       );
 
       await conn.query(
-        `INSERT INTO health_profiles (id, user_id, current_weight, height, age, gender, goal, activity_level, experience_level, injuries, allergies, bmi)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO health_profiles (id, user_id, current_weight, target_weight_kg, height, age, gender, goal, activity_level, experience_level, injuries, allergies, bmi)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           uuidv4(),
           clientId,
           c.weight,
+          c.targetWeight,
           c.height,
-          28,
-          'MALE',
+          c.age,
+          c.gender,
           c.goal,
-          'MODERATE',
-          'INTERMEDIATE',
-          '[]',
-          '[]',
-          Number((c.weight / Math.pow(c.height / 100, 2)).toFixed(1)),
+          c.activity,
+          c.exp,
+          c.injuries,
+          c.allergies,
+          bmi,
         ]
       );
 
-      // weekly plan minggu ini
+      await conn.query(
+        `INSERT INTO client_preferences
+          (id, user_id, dietary_pattern, halal_required, budget_level, meal_frequency, equipment_access, workout_frequency, session_duration, preferred_workout_time, workout_days)
+         VALUES (?, ?, 'STANDARD', true, 'MEDIUM', 3, 'COMMERCIAL_GYM', ?, 45, 'EVENING', ?)`,
+        [uuidv4(), clientId, c.workoutDays.length, JSON.stringify(c.workoutDays)]
+      );
+
+      // Weekly plan minggu ini (Published)
       const weeklyPlanId = uuidv4();
-      const start = dateOffset(6); // 6 hari lalu = Senin-ish
+      const start = dateOffset(6);
       const end = dateOffset(0);
       await conn.query(
         `INSERT INTO weekly_plans
           (id, client_id, trainer_id, week_number, start_date, end_date, status,
            review_state, publish_at, published_at, edit_locked_at,
-           current_version, published_version, published_by)
-         VALUES (?, ?, ?, 1, ?, ?, 'APPROVED', 'AUTO_WEEK1', NOW(), NOW(), NULL, 1, 1, NULL)`,
-        [weeklyPlanId, clientId, trainerId, start, end]
+           current_version, published_version, published_by, eval_message)
+         VALUES (?, ?, ?, 1, ?, ?, 'APPROVED', 'AUTO_WEEK1', NOW(), NOW(), NULL, 1, 1, ?, ?)`,
+        [weeklyPlanId, clientId, trainerId, start, end, trainerId, c.evalMsg]
       );
 
-      // workout plan + items
+      // Workout plan + items
       const workoutItemIds = [];
       for (let d = 0; d < days; d++) {
         const wpId = uuidv4();
@@ -697,11 +902,7 @@ async function seed() {
           `INSERT INTO workout_plans (id, weekly_plan_id, day, title) VALUES (?, ?, ?, ?)`,
           [wpId, weeklyPlanId, day, `Day ${d + 1} - ${workoutsPerDay[d]}`]
         );
-        const exercises = [
-          { name: 'Bench Press', sets: 4, reps: 8, w: 60 },
-          { name: 'Squat', sets: 4, reps: 6, w: 80 },
-          { name: 'Pull Up', sets: 3, reps: 10, w: 0 },
-        ];
+        const exercises = exerciseBank[d % exerciseBank.length];
         for (let e = 0; e < exercises.length; e++) {
           const itemId = uuidv4();
           await conn.query(
@@ -712,19 +913,19 @@ async function seed() {
         }
       }
 
-      // meal plan + items
+      // Meal plan + items
       const mealItemIds = [];
       for (let d = 0; d < days; d++) {
         const mpId = uuidv4();
         const day = daysEnum[d % 7];
         await conn.query(
-          `INSERT INTO meal_plans (id, weekly_plan_id, day, target_calories, target_protein, target_carbs, target_fats) VALUES (?, ?, ?, 2200, 150, 250, 70)`,
-          [mpId, weeklyPlanId, day]
+          `INSERT INTO meal_plans (id, weekly_plan_id, day, target_calories, target_protein, target_carbs, target_fats) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [mpId, weeklyPlanId, day, c.calTarget, c.protTarget, c.carbTarget, c.fatTarget]
         );
         const meals = [
-          { cat: 'BREAKFAST', food: 'Oatmeal + Whey', portion: '80gr oat', cal: 450, prot: 35, carb: 55, fat: 8 },
-          { cat: 'LUNCH', food: 'Dada Ayam + Nasi', portion: '200gr ayam', cal: 650, prot: 50, carb: 80, fat: 12 },
-          { cat: 'DINNER', food: 'Salmon + Salad', portion: '150gr salmon', cal: 550, prot: 40, carb: 20, fat: 25 },
+          { cat: 'BREAKFAST', food: 'Oatmeal + Telur Rebus & Buah', portion: '80g oat + 2 telur', cal: Math.round(c.calTarget * 0.28), prot: Math.round(c.protTarget * 0.25), carb: Math.round(c.carbTarget * 0.30), fat: Math.round(c.fatTarget * 0.25) },
+          { cat: 'LUNCH', food: 'Dada Ayam Panggang + Nasi Merah + Sayur', portion: '180g ayam + 150g nasi', cal: Math.round(c.calTarget * 0.40), prot: Math.round(c.protTarget * 0.42), carb: Math.round(c.carbTarget * 0.42), fat: Math.round(c.fatTarget * 0.35) },
+          { cat: 'DINNER', food: 'Ikan Salmon / Tuna + Tumis Brokoli', portion: '150g ikan + sayur', cal: Math.round(c.calTarget * 0.32), prot: Math.round(c.protTarget * 0.33), carb: Math.round(c.carbTarget * 0.28), fat: Math.round(c.fatTarget * 0.40) },
         ];
         for (const m of meals) {
           const itemId = uuidv4();
@@ -736,13 +937,11 @@ async function seed() {
         }
       }
 
-      // daily_logs 7 hari + workout/meal logs
-      // 7 days × 3 workout items = 21 slots; 7 × 3 meal = 21 slots; total 42
+      // 14 hari daily_logs (7 hari sebelumnya untuk tren grafik, 7 hari terakhir + workout/meal completion)
       const totalWorkoutSlots = workoutItemIds.length;
       const totalMealSlots = mealItemIds.length;
       const totalSlots = totalWorkoutSlots + totalMealSlots;
       const totalCompleted = Math.round((c.targetRate / 100) * totalSlots);
-      // split completed across workout+meal proportionally
       const workoutCompletedTarget = Math.round((totalWorkoutSlots / totalSlots) * totalCompleted);
       const mealCompletedTarget = totalCompleted - workoutCompletedTarget;
       const workoutDoneSet = pickCompletedSet(totalWorkoutSlots, workoutCompletedTarget);
@@ -750,75 +949,167 @@ async function seed() {
 
       let wIdx = 0;
       let mIdx = 0;
-      for (let d = 0; d < days; d++) {
+      let totalStepsWeek = 0;
+      let totalStepTargetWeek = 0;
+      let todayLogId = null;
+
+      for (let d = 0; d < historyDays; d++) {
         const dailyLogId = uuidv4();
-        const logDate = dateOffset(days - 1 - d);
-        const weight = (c.weight + (d - 3) * 0.15).toFixed(2);
-        const steps = 6000 + d * 350 + ci * 400;
+        const daysAgo = historyDays - 1 - d;
+        const logDate = dateOffset(daysAgo);
+        const weight = Number((c.weight - (historyDays - 1 - d) * c.weightSlope).toFixed(2));
+        const baseStepActual = c.targetRate >= 80 ? 8400 : c.targetRate >= 55 ? 6900 : 4800;
+        const steps = baseStepActual + ((d * 317 + ci * 211) % 1600);
+
         await conn.query(
           `INSERT INTO daily_logs (id, client_id, log_date, logged_weight, step_count) VALUES (?, ?, ?, ?, ?)`,
           [dailyLogId, clientId, logDate, weight, steps]
         );
 
-        // 3 workout items that day
-        for (let k = 0; k < 3 && wIdx < totalWorkoutSlots; k++, wIdx++) {
-          const done = workoutDoneSet.has(wIdx);
+        if (daysAgo === 0) todayLogId = dailyLogId;
+
+        // 7 hari terakhir: isi daily_workout_logs, daily_meal_logs, dan daily_step_targets
+        if (daysAgo < days) {
+          const dayIdx = days - 1 - daysAgo;
+          totalStepsWeek += steps;
+
+          for (let k = 0; k < 3 && wIdx < totalWorkoutSlots; k++, wIdx++) {
+            const done = workoutDoneSet.has(wIdx);
+            await conn.query(
+              `INSERT INTO daily_workout_logs (id, daily_log_id, workout_item_id, is_completed, completed_at) VALUES (?, ?, ?, ?, ?)`,
+              [uuidv4(), dailyLogId, workoutItemIds[wIdx], done, done ? new Date() : null]
+            );
+          }
+
+          for (let k = 0; k < 3 && mIdx < totalMealSlots; k++, mIdx++) {
+            const done = mealDoneSet.has(mIdx);
+            await conn.query(
+              `INSERT INTO daily_meal_logs (id, daily_log_id, meal_item_id, is_completed, completed_at) VALUES (?, ?, ?, ?, ?)`,
+              [uuidv4(), dailyLogId, mealItemIds[mIdx], done, done ? new Date() : null]
+            );
+          }
+
+          const baseSteps = bmi < 18.5 ? 7000 : bmi < 25 ? 8500 : bmi < 30 ? 9500 : 10000;
+          const goalAdjust =
+            c.goal === 'WEIGHT_LOSS' ? 1000 :
+            c.goal === 'MUSCLE_GAIN' ? 500 :
+            c.goal === 'RECOMPOSITION' ? 750 :
+            c.goal === 'ENDURANCE' ? 1500 : 0;
+          const dayTitle = workoutsPerDay[dayIdx];
+          const dayFactor = /leg|lower/i.test(dayTitle) ? 0.9
+            : /cardio|endurance|recovery/i.test(dayTitle) ? 1.2
+            : 1;
+          const rawTarget = Math.round((baseSteps + goalAdjust + 500) * dayFactor);
+          const targetSteps = Math.min(15000, Math.max(4000, Math.round(rawTarget / 500) * 500));
+          totalStepTargetWeek += targetSteps;
+
           await conn.query(
-            `INSERT INTO daily_workout_logs (id, daily_log_id, workout_item_id, is_completed, completed_at) VALUES (?, ?, ?, ?, ?)`,
-            [uuidv4(), dailyLogId, workoutItemIds[wIdx], done, done ? new Date() : null]
+            `INSERT INTO daily_step_targets
+              (id, client_id, weekly_plan_id, target_date, target_steps, base_steps,
+               bmi_value, bmi_category, context, source, policy_version, reason)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RULE', 'v1', ?)`,
+            [
+              uuidv4(),
+              clientId,
+              weeklyPlanId,
+              logDate,
+              targetSteps,
+              baseSteps,
+              bmi,
+              bmi < 18.5 ? 'UNDERWEIGHT' : bmi < 25 ? 'NORMAL' : bmi < 30 ? 'OVERWEIGHT' : 'OBESE',
+              JSON.stringify({ goal: c.goal, dayType: dayTitle, factor: dayFactor }),
+              `Seed: BMI ${bmi}, goal ${c.goal}, hari ${dayTitle}`,
+            ]
           );
         }
+      }
 
-        // 3 meal items that day
-        for (let k = 0; k < 3 && mIdx < totalMealSlots; k++, mIdx++) {
-          const done = mealDoneSet.has(mIdx);
+      // Custom meals untuk hari ini
+      if (todayLogId && c.customMeals?.length) {
+        for (const cm of c.customMeals) {
           await conn.query(
-            `INSERT INTO daily_meal_logs (id, daily_log_id, meal_item_id, is_completed, completed_at) VALUES (?, ?, ?, ?, ?)`,
-            [uuidv4(), dailyLogId, mealItemIds[mIdx], done, done ? new Date() : null]
+            `INSERT INTO custom_meals
+              (id, client_id, daily_log_id, meal_category, source, is_substitute, food_name, portion_description, calories, protein, carbs, fats)
+             VALUES (?, ?, ?, ?, 'ai', ?, ?, ?, ?, ?, ?, ?)`,
+            [uuidv4(), clientId, todayLogId, cm.cat, cm.isSub, cm.name, cm.portion, cm.cal, cm.p, cm.c, cm.f]
           );
         }
+      }
 
-        // target langkah harian (deterministik dari BMI + goal + tipe hari)
-        const bmi = Number((c.weight / Math.pow(c.height / 100, 2)).toFixed(1));
-        const baseSteps = bmi < 18.5 ? 7000 : bmi < 25 ? 8500 : bmi < 30 ? 9500 : 10000;
-        const goalAdjust =
-          c.goal === 'WEIGHT_LOSS' ? 1000 :
-          c.goal === 'MUSCLE_GAIN' ? 500 :
-          c.goal === 'RECOMPOSITION' ? 750 :
-          c.goal === 'ENDURANCE' ? 1500 : 0;
-        const dayTitle = workoutsPerDay[d];
-        const dayFactor = /leg|lower/i.test(dayTitle) ? 0.9
-          : /cardio|endurance|recovery/i.test(dayTitle) ? 1.2
-          : /mobility|stretch|yoga/i.test(dayTitle) ? 0.9
-          : 1;
-        const rawTarget = Math.round((baseSteps + goalAdjust + 500) * dayFactor);
-        const targetSteps = Math.min(15000, Math.max(4000, Math.round(rawTarget / 500) * 500));
+      // Weekly Report untuk Week 1
+      const wPct = Number(((workoutCompletedTarget / totalWorkoutSlots) * 100).toFixed(2));
+      const mPct = Number(((mealCompletedTarget / totalMealSlots) * 100).toFixed(2));
+      const sPct = totalStepTargetWeek > 0 ? Number(((totalStepsWeek / totalStepTargetWeek) * 100).toFixed(2)) : 0;
+      const score = Number((wPct * 0.6 + mPct * 0.4).toFixed(2));
+      const weightStart = Number((c.weight - 6 * c.weightSlope).toFixed(2));
+      const weightDelta = Number((c.weight - weightStart).toFixed(2));
+
+      await conn.query(
+        `INSERT INTO weekly_reports
+          (id, weekly_plan_id, client_id, week_number, period_start, period_end,
+           workout_total, workout_completed, workout_percentage,
+           meal_total, meal_completed, meal_percentage,
+           weight_start, weight_end, weight_delta,
+           step_total, step_target_total, step_percentage, step_is_scored,
+           compliance_score, score_weights, score_version, is_fully_compliant, is_provisional)
+         VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false, ?, ?, 'v1', ?, false)`,
+        [
+          uuidv4(), weeklyPlanId, clientId, start, end,
+          totalWorkoutSlots, workoutCompletedTarget, wPct,
+          totalMealSlots, mealCompletedTarget, mPct,
+          weightStart, c.weight, weightDelta,
+          totalStepsWeek, totalStepTargetWeek, sPct,
+          score, JSON.stringify({ workout: 0.6, meal: 0.4 }), score >= 85,
+        ]
+      );
+
+      // Optional: Week 2 DRAFT plan menunggu review trainer (meramaikan AI Plan Reviewer & Notifikasi!)
+      if (c.hasDraftNextWeek) {
+        const nextPlanId = uuidv4();
+        const nextStart = dateOffset(-1);
+        const nextEnd = dateOffset(-7);
         await conn.query(
-          `INSERT INTO daily_step_targets
-            (id, client_id, weekly_plan_id, target_date, target_steps, base_steps,
-             bmi_value, bmi_category, context, source, policy_version, reason)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RULE', 'v1', ?)`,
+          `INSERT INTO weekly_plans
+            (id, client_id, trainer_id, week_number, start_date, end_date, status,
+             review_state, publish_at, published_at, edit_locked_at,
+             current_version, published_version, eval_message)
+           VALUES (?, ?, ?, 2, ?, ?, 'DRAFT', 'PENDING_REVIEW', DATE_ADD(NOW(), INTERVAL 2 DAY), NULL, DATE_ADD(NOW(), INTERVAL 3 DAY), 1, 0, ?)`,
           [
-            uuidv4(),
-            clientId,
-            weeklyPlanId,
-            logDate,
-            targetSteps,
-            baseSteps,
-            bmi,
-            bmi < 18.5 ? 'UNDERWEIGHT' : bmi < 25 ? 'NORMAL' : bmi < 30 ? 'OVERWEIGHT' : 'OBESE',
-            JSON.stringify({ goal: c.goal, dayType: dayTitle, factor: dayFactor }),
-            `Seed: BMI ${bmi}, goal ${c.goal}, hari ${dayTitle}`,
+            nextPlanId, clientId, trainerId, nextStart, nextEnd,
+            `Draf AI Minggu 2 untuk ${c.name}: penyesuaian progresif berdasarkan skor kepatuhan ${score}%.`,
           ]
         );
       }
     }
 
-    console.log('Seed selesai.');
-    console.log('Trainer login: trainer@flowfits.test / password123');
-    console.log('Client login : bima@flowfits.test / password123 (dll)');
+    // 4. Klien tambahan yang mengirim permintaan koneksi (Two-Way Invite PENDING dari CLIENT)
+    const pendingClientId = uuidv4();
+    await conn.query(
+      `INSERT INTO users (id, email, full_name, password_hash, role) VALUES (?, ?, ?, ?, 'CLIENT')`,
+      [pendingClientId, 'maya@flowfits.test', 'Maya Kusuma', passwordHash]
+    );
+
+    await conn.query(
+      `INSERT INTO trainer_invites (id, trainer_id, client_id, client_email, invite_code, initiated_by, status, expires_at)
+       VALUES
+         (?, ?, ?, 'maya@flowfits.test', 'REQ-MAYA26', 'CLIENT', 'PENDING', DATE_ADD(NOW(), INTERVAL 7 DAY)),
+         (?, ?, NULL, 'calon.klien@flowfits.test', 'INV-FLOW01', 'TRAINER', 'PENDING', DATE_ADD(NOW(), INTERVAL 7 DAY)),
+         (?, ?, NULL, 'bima@flowfits.test', 'INV-BIMA01', 'TRAINER', 'ACCEPTED', DATE_ADD(NOW(), INTERVAL 7 DAY))`,
+      [uuidv4(), trainerId, pendingClientId, uuidv4(), trainerId, uuidv4(), trainerId]
+    );
+
+    // 5. Import Katalog Makanan & Katalog Latihan (termasuk 100% deskripsi workout!)
+    await importSqlCatalog(conn, 'data/foods/foods_master.sql', 'Katalog Makanan (foods)');
+    await importSqlCatalog(conn, 'data/workouts/exercises_master.sql', 'Katalog Latihan (exercises)');
+
+    console.log('Seed selesai!');
+    console.log('Admin login  : admin@flowfits.test / password123');
+    console.log('Trainer login: trainer@flowfits.test / password123 (Kode Coach: COACH-NAUFAL)');
+    console.log('Client login : bima@flowfits.test, laras@flowfits.test, sarah@flowfits.test, tren@flowfits.test, raka@flowfits.test, dimas@flowfits.test / password123');
     const [[{ n }]] = await conn.query('SELECT COUNT(*) n FROM users');
-    console.log(`Total users: ${n}`);
+    const [[{ f }]] = await conn.query('SELECT COUNT(*) f FROM foods');
+    const [[{ e }]] = await conn.query('SELECT COUNT(*) e FROM exercises');
+    console.log(`Total users: ${n} | foods: ${f} | exercises: ${e}`);
   } finally {
     await conn.end();
   }
