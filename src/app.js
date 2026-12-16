@@ -1,6 +1,8 @@
 require('dotenv').config();
 
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
 const cors = require('../middleware/cors');
 const logger = require('../middleware/logger');
 const { generalLimiter } = require('../middleware/rateLimiter');
@@ -34,6 +36,20 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
+// Swagger API Docs (sebelum rate limiter agar aset UI tidak terblokir)
+app.get('/api-docs.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customSiteTitle: 'FlowFits API Docs',
+  })
+);
+
 // Rate limiting
 app.use('/api/', generalLimiter);
 
@@ -62,6 +78,7 @@ if (require.main === module) {
     .finally(() => {
       app.listen(PORT, HOST, () => {
         console.log(`Server running on http://${HOST}:${PORT}`);
+        console.log(`Swagger docs available at http://${HOST}:${PORT}/api-docs`);
 
         // Scheduler publish/lock/report weekly plan. Tidak jalan saat app
         // di-import oleh test (require.main !== module).

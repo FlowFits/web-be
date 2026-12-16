@@ -10,6 +10,10 @@
     "smoke": "node scripts/smoke.js",
     "test": "node scripts/smoke.js",
     "test:ai": "node scripts/test-ai-weekly-plan.js",
+    "test:ai:generators": "node scripts/test-ai-generators.js",
+    "test:ai:meal": "node scripts/test-ai-generators.js --meal",
+    "test:ai:workout": "node scripts/test-ai-generators.js --workout",
+    "test:ai:overview": "node scripts/test-ai-generators.js --overview",
     "test:nutrition": "node scripts/test-nutrition-targets.js",
     "test:evaluation": "node scripts/test-weekly-evaluation.js",
     "check:contracts": "node scripts/check-contracts.js"
@@ -38,6 +42,7 @@
     "multer": "^2.5.0",
     "mysql2": "^3.24.4",
     "nodemailer": "^10.6.1",
+    "swagger-ui-express": "^5.0.1",
     "uuid": "^14.0.2"
   }
 }
