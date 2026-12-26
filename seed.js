@@ -9,11 +9,17 @@ require('dotenv').config();
 const PASSWORD = 'password123';
 
 async function createSchema(conn) {
-  const rawDbName = process.env.DB_NAME || 'fitness_app';
+  const rawDbName = process.env.DB_NAME || process.env.MYSQLDATABASE || 'fitness_app';
   const dbName = rawDbName.replace(/[^a-zA-Z0-9_]/g, '');
-  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  try {
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  } catch (err) {
+    // Pada beberapa managed DB (mis. Railway), database sudah dibuatkan dan user tidak punya privilege CREATE DATABASE
+    console.warn(`[seed] Lewati CREATE DATABASE (${err.message})`);
+  }
   await conn.query(`USE \`${dbName}\``);
 
+  await conn.query('SET FOREIGN_KEY_CHECKS = 0');
   const tables = [
     `DROP VIEW IF EXISTS v_client_personalization`,
     `DROP TABLE IF EXISTS food_estimates_cache`,
@@ -42,6 +48,7 @@ async function createSchema(conn) {
     `DROP TABLE IF EXISTS users`,
   ];
   for (const sql of tables) await conn.query(sql);
+  await conn.query('SET FOREIGN_KEY_CHECKS = 1');
 
   await conn.query(`
     CREATE TABLE users (
@@ -629,15 +636,16 @@ async function importSqlCatalog(conn, relativePath, label) {
 }
 
 async function seed() {
+  const dbName = process.env.DB_NAME || process.env.MYSQLDATABASE || 'fitness_app';
   const root = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    port: +(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
+    host: process.env.DB_HOST || process.env.MYSQLHOST || 'localhost',
+    port: +(process.env.DB_PORT || process.env.MYSQLPORT || 3306),
+    user: process.env.DB_USER || process.env.MYSQLUSER || 'root',
+    password: process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? '',
     multipleStatements: true,
   });
   await createSchema(root);
-  await root.changeUser({ database: process.env.DB_NAME || 'fitness_app' });
+  await root.changeUser({ database: dbName });
   const conn = root;
   try {
     const passwordHash = await bcrypt.hash(PASSWORD, 10);
@@ -875,9 +883,9 @@ async function seed() {
 
       await conn.query(
         `INSERT INTO client_preferences
-          (id, user_id, dietary_pattern, halal_required, budget_level, meal_frequency, equipment_access, workout_frequency, session_duration, preferred_workout_time, workout_days)
-         VALUES (?, ?, 'STANDARD', true, 'MEDIUM', 3, 'COMMERCIAL_GYM', ?, 45, 'EVENING', ?)`,
-        [uuidv4(), clientId, c.workoutDays.length, JSON.stringify(c.workoutDays)]
+          (user_id, dietary_pattern, halal_required, budget_level, meal_frequency, equipment_access, workout_frequency, session_duration, preferred_workout_time, workout_days)
+         VALUES (?, 'OMNIVORE', true, 'MEDIUM', '3x Makan', 'FULL_GYM', ?, '45 Menit', 'EVENING', ?)`,
+        [clientId, `${c.workoutDays.length} Hari / Minggu`, JSON.stringify(c.workoutDays)]
       );
 
       // Weekly plan minggu ini (Published)

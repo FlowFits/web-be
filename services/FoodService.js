@@ -96,6 +96,51 @@ function buildPortionPresets(food) {
   });
 }
 
+const FOOD_NUMERIC_FIELDS = [
+  { key: 'caloriesPer100g', max: 99999.99 },
+  { key: 'proteinGPer100g', max: 9999.99 },
+  { key: 'fatGPer100g', max: 9999.99 },
+  { key: 'carbsGPer100g', max: 9999.99 },
+];
+
+function normalizeFoodPayload(input, { partial = false } = {}) {
+  const data = input || {};
+  const result = {};
+
+  if (!partial || data.foodName !== undefined) {
+    const foodName = String(data.foodName ?? '').trim();
+    if (!foodName) throw new ApiError(400, 'foodName wajib diisi');
+    if (foodName.length > 255) throw new ApiError(400, 'foodName maksimal 255 karakter');
+    result.foodName = foodName;
+  }
+
+  if (!partial || data.menuType !== undefined) {
+    const menuType = String(data.menuType ?? '').trim().toUpperCase();
+    if (!VALID_MENU_TYPES.has(menuType)) {
+      throw new ApiError(400, 'menuType harus INDONESIA atau INTERNATIONAL');
+    }
+    result.menuType = menuType;
+  }
+
+  for (const { key, max } of FOOD_NUMERIC_FIELDS) {
+    if (data[key] === undefined || data[key] === null || data[key] === '') {
+      if (partial) continue;
+      result[key] = 0;
+      continue;
+    }
+    const value = Number(data[key]);
+    if (!Number.isFinite(value) || value < 0) {
+      throw new ApiError(400, `${key} harus berupa angka >= 0`);
+    }
+    if (value > max) {
+      throw new ApiError(400, `${key} maksimal ${max}`);
+    }
+    result[key] = Math.round(value * 100) / 100;
+  }
+
+  return result;
+}
+
 function formatFood(row, requestedGrams = null) {
   const portionPresets = buildPortionPresets(row);
   const defaultPortion = portionPresets.find((p) => p.isDefault) || portionPresets[0];
@@ -164,6 +209,79 @@ class FoodService {
       throw new ApiError(404, 'Makanan tidak ditemukan di katalog');
     }
     return formatFood(row, grams);
+  }
+
+  async create(payload = {}) {
+    const data = normalizeFoodPayload(payload);
+
+    const duplicate = await foodRepository.findByMenuAndName(data.menuType, data.foodName);
+    if (duplicate) {
+      throw new ApiError(
+        409,
+        'Makanan dengan nama tersebut sudah ada pada kategori menu ini'
+      );
+    }
+
+    let created = null;
+    let lastError = null;
+    for (let attempt = 0; attempt < 3 && !created; attempt += 1) {
+      const foodId = await foodRepository.nextFoodId(data.menuType);
+      try {
+        created = await foodRepository.create({ foodId, ...data });
+      } catch (err) {
+        if (err.code !== 'ER_DUP_ENTRY') throw err;
+        lastError = err;
+        const duplicateNow = await foodRepository.findByMenuAndName(data.menuType, data.foodName);
+        if (duplicateNow) {
+          throw new ApiError(
+            409,
+            'Makanan dengan nama tersebut sudah ada pada kategori menu ini'
+          );
+        }
+      }
+    }
+
+    if (!created) {
+      if (lastError) throw lastError;
+      throw new ApiError(409, 'Gagal membuat ID makanan unik, silakan coba lagi');
+    }
+    return formatFood(created);
+  }
+
+  async update(foodId, payload = {}) {
+    const id = String(foodId || '').trim();
+    if (!id) throw new ApiError(400, 'foodId wajib diisi');
+
+    const existing = await foodRepository.findById(id);
+    if (!existing) throw new ApiError(404, 'Makanan tidak ditemukan di katalog');
+
+    const data = normalizeFoodPayload(payload, { partial: true });
+    if (Object.keys(data).length === 0) {
+      throw new ApiError(400, 'Minimal satu field harus diisi');
+    }
+
+    const nextMenuType = data.menuType ?? existing.menu_type;
+    const nextName = data.foodName ?? existing.food_name;
+    const duplicate = await foodRepository.findByMenuAndName(nextMenuType, nextName);
+    if (duplicate && duplicate.food_id !== id) {
+      throw new ApiError(
+        409,
+        'Makanan dengan nama tersebut sudah ada pada kategori menu ini'
+      );
+    }
+
+    const updated = await foodRepository.update(id, data);
+    return formatFood(updated);
+  }
+
+  async delete(foodId) {
+    const id = String(foodId || '').trim();
+    if (!id) throw new ApiError(400, 'foodId wajib diisi');
+
+    const existing = await foodRepository.findById(id);
+    if (!existing) throw new ApiError(404, 'Makanan tidak ditemukan di katalog');
+
+    await foodRepository.delete(id);
   }
 
   /**

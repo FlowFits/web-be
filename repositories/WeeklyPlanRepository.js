@@ -70,13 +70,45 @@ class WeeklyPlanRepository {
     return rows[0] || null;
   }
 
-  async findByTrainerId(trainerId) {    const [rows] = await pool.execute(
+  async findByTrainerId(trainerId) {
+    const [rows] = await pool.execute(
       `SELECT wp.*, u.full_name as client_name
        FROM weekly_plans wp
        JOIN users u ON wp.client_id = u.id
        WHERE wp.trainer_id = ?
        ORDER BY wp.week_number DESC, wp.start_date DESC`,
       [trainerId]
+    );
+    return rows;
+  }
+
+  async findAll({ clientId = null, trainerId = null, limit = 100 } = {}) {
+    const conditions = [];
+    const params = [];
+
+    if (clientId) {
+      conditions.push('wp.client_id = ?');
+      params.push(clientId);
+    }
+    if (trainerId) {
+      conditions.push('wp.trainer_id = ?');
+      params.push(trainerId);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
+
+    const [rows] = await pool.execute(
+      `SELECT wp.*,
+              uc.full_name AS client_name,
+              ut.full_name AS trainer_name
+         FROM weekly_plans wp
+         JOIN users uc ON wp.client_id = uc.id
+         LEFT JOIN users ut ON wp.trainer_id = ut.id
+        ${whereClause}
+        ORDER BY wp.week_number DESC, wp.start_date DESC, wp.created_at DESC
+        LIMIT ${safeLimit}`,
+      params
     );
     return rows;
   }

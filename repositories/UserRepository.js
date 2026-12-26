@@ -34,11 +34,13 @@ class UserRepository {
     return this.findById(id);
   }
 
-  async update(id, { fullName, avatarUrl, fcmToken }) {
+  async update(id, { fullName, email, role, avatarUrl, fcmToken }) {
     const fields = [];
     const values = [];
 
     if (fullName !== undefined) { fields.push('full_name = ?'); values.push(fullName); }
+    if (email !== undefined) { fields.push('email = ?'); values.push(email); }
+    if (role !== undefined) { fields.push('role = ?'); values.push(role); }
     if (avatarUrl !== undefined) { fields.push('avatar_url = ?'); values.push(avatarUrl); }
     if (fcmToken !== undefined) { fields.push('fcm_token = ?'); values.push(fcmToken); }
 
@@ -66,6 +68,46 @@ class UserRepository {
   async findByRole(role) {
     const [rows] = await pool.execute('SELECT * FROM users WHERE role = ?', [role]);
     return rows;
+  }
+
+  async findAllFiltered({ q = '', role = null, limit = null, offset = 0 } = {}) {
+    const conditions = [];
+    const params = [];
+
+    const keyword = String(q || '').trim();
+    if (keyword) {
+      conditions.push('(full_name LIKE ? OR email LIKE ?)');
+      const like = `%${keyword}%`;
+      params.push(like, like);
+    }
+    if (role) {
+      conditions.push('role = ?');
+      params.push(role);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [countRows] = await pool.execute(
+      `SELECT COUNT(*) AS total FROM users ${whereClause}`,
+      params
+    );
+    const total = Number(countRows[0]?.total || 0);
+
+    let query = `SELECT * FROM users ${whereClause} ORDER BY created_at DESC, email ASC`;
+    const queryParams = [...params];
+    if (limit !== null && limit !== undefined) {
+      query += ` LIMIT ${Number(limit)} OFFSET ${Number(offset) || 0}`;
+    }
+    const [rows] = await pool.execute(query, queryParams);
+    return { rows, total };
+  }
+
+  async countByRole(role) {
+    const [rows] = await pool.execute(
+      'SELECT COUNT(*) AS total FROM users WHERE role = ?',
+      [role]
+    );
+    return Number(rows[0]?.total || 0);
   }
 }
 
