@@ -38,6 +38,15 @@ class WeeklyPlanService {
     return Promise.all(plans.map((p) => this.enrich(p)));
   }
 
+  async listAll({ clientId = null, trainerId = null, limit = 100 } = {}) {
+    const plans = await weeklyPlanRepository.findAll({
+      clientId: clientId || null,
+      trainerId: trainerId || null,
+      limit,
+    });
+    return Promise.all(plans.map((p) => this.enrich(p)));
+  }
+
   async create(data) {
     const { workoutPlans = [], mealPlans = [], ...planData } = data;
 

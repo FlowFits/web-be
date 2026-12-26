@@ -1,10 +1,13 @@
 const pool = require('../src/config/database');
 
+const EXERCISE_COLUMNS = `exercise_id, exercise_name, body_part, equipment, level,
+  exercise_type, description`;
+
 /**
  * Repository katalog latihan (`exercises`).
  *
  * Tabel ini berisi hasil normalisasi dataset workout dan dipakai juga oleh
- * AI weekly plan generator. Endpoint publik hanya membaca data.
+ * AI weekly plan generator. Endpoint publik hanya membaca data; CRUD hanya ADMIN.
  */
 class ExerciseRepository {
   async search({
@@ -50,8 +53,7 @@ class ExerciseRepository {
     const safeOffset = Math.max(Number(offset) || 0, 0);
 
     const [rows] = await pool.execute(
-      `SELECT exercise_id, exercise_name, body_part, equipment, level,
-              exercise_type, description
+      `SELECT ${EXERCISE_COLUMNS}
          FROM exercises
         ${whereSql}
         ORDER BY exercise_name ASC
@@ -96,14 +98,84 @@ class ExerciseRepository {
 
   async findById(exerciseId) {
     const [rows] = await pool.execute(
-      `SELECT exercise_id, exercise_name, body_part, equipment, level,
-              exercise_type, description
+      `SELECT ${EXERCISE_COLUMNS}
          FROM exercises
         WHERE exercise_id = ?
         LIMIT 1`,
       [exerciseId]
     );
     return rows[0] || null;
+  }
+
+  async findByName(exerciseName) {
+    const [rows] = await pool.execute(
+      `SELECT ${EXERCISE_COLUMNS}
+         FROM exercises
+        WHERE exercise_name = ?
+        LIMIT 1`,
+      [exerciseName]
+    );
+    return rows[0] || null;
+  }
+
+  async nextExerciseId() {
+    const [rows] = await pool.execute(
+      `SELECT MAX(CAST(SUBSTRING(exercise_id, 4) AS UNSIGNED)) AS max_num
+         FROM exercises
+        WHERE exercise_id LIKE 'EX-%'`
+    );
+    const nextNumber = Number(rows[0]?.max_num || 0) + 1;
+    return `EX-${String(nextNumber).padStart(4, '0')}`;
+  }
+
+  async create({
+    exerciseId,
+    exerciseName,
+    bodyPart,
+    equipment,
+    level,
+    exerciseType,
+    description = null,
+  }) {
+    await pool.execute(
+      `INSERT INTO exercises
+        (exercise_id, exercise_name, body_part, equipment, level, exercise_type, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [exerciseId, exerciseName, bodyPart, equipment, level, exerciseType, description]
+    );
+    return this.findById(exerciseId);
+  }
+
+  async update(exerciseId, data = {}) {
+    const mapping = {
+      exerciseName: 'exercise_name',
+      bodyPart: 'body_part',
+      equipment: 'equipment',
+      level: 'level',
+      exerciseType: 'exercise_type',
+      description: 'description',
+    };
+
+    const fields = [];
+    const values = [];
+    for (const [key, column] of Object.entries(mapping)) {
+      if (data[key] !== undefined) {
+        fields.push(`${column} = ?`);
+        values.push(data[key]);
+      }
+    }
+    if (fields.length === 0) return this.findById(exerciseId);
+
+    values.push(exerciseId);
+    await pool.execute(
+      `UPDATE exercises SET ${fields.join(', ')} WHERE exercise_id = ?`,
+      values
+    );
+    return this.findById(exerciseId);
+  }
+
+  async delete(exerciseId) {
+    await pool.execute('DELETE FROM exercises WHERE exercise_id = ?', [exerciseId]);
   }
 }
 

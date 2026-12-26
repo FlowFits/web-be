@@ -19,12 +19,42 @@ class WeeklyReportRepository {
 
   async findByClientId(clientId, limit = 12) {
     const [rows] = await pool.execute(
-      `SELECT * FROM weekly_reports
-        WHERE client_id = ?
-        ORDER BY period_start DESC LIMIT ?`,
+      `SELECT wr.*, u.full_name AS client_name
+         FROM weekly_reports wr
+         JOIN users u ON wr.client_id = u.id
+        WHERE wr.client_id = ?
+        ORDER BY wr.period_start DESC LIMIT ?`,
       [clientId, limit]
     );
     return rows;
+  }
+
+  async findAll({ clientId = null, limit = 50 } = {}) {
+    const conditions = [];
+    const params = [];
+
+    if (clientId) {
+      conditions.push('wr.client_id = ?');
+      params.push(clientId);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 500);
+
+    const [rows] = await pool.execute(
+      `SELECT wr.*, u.full_name AS client_name
+         FROM weekly_reports wr
+         JOIN users u ON wr.client_id = u.id
+        ${whereClause}
+        ORDER BY wr.period_start DESC, wr.generated_at DESC
+        LIMIT ${safeLimit}`,
+      params
+    );
+    return rows;
+  }
+
+  async delete(id) {
+    await pool.execute('DELETE FROM weekly_reports WHERE id = ?', [id]);
   }
 
   async findByPlanId(weeklyPlanId) {

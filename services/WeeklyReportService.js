@@ -1,4 +1,5 @@
 const weeklyReportRepository = require('../repositories/WeeklyReportRepository');
+const { ApiError } = require('../middleware/errorHandler');
 const { dateString, dateOnly } = require('../src/utils/time');
 
 const WORKOUT_WEIGHT = 0.6;
@@ -158,6 +159,7 @@ class WeeklyReportService {
       id: row.id,
       weeklyPlanId: row.weekly_plan_id,
       clientId: row.client_id,
+      clientName: row.client_name || null,
       weekNumber: Number(row.week_number),
       periodStart: row.period_start,
       periodEnd: row.period_end,
@@ -342,6 +344,98 @@ class WeeklyReportService {
   async getByClientId(clientId, limit = 12) {
     const rows = await weeklyReportRepository.findByClientId(clientId, limit);
     return rows.map((row) => this.format(row));
+  }
+
+  async getAll({ clientId = null, limit = 50 } = {}) {
+    const rows = await weeklyReportRepository.findAll({
+      clientId: clientId || null,
+      limit,
+    });
+    return rows.map((row) => this.format(row));
+  }
+
+  async getById(id) {
+    const reportId = String(id || '').trim();
+    if (!reportId) throw new ApiError(400, 'id report wajib diisi');
+    const row = await weeklyReportRepository.findById(reportId);
+    if (!row) throw new ApiError(404, 'Weekly report tidak ditemukan');
+    return this.format(row);
+  }
+
+  async updateById(id, payload = {}) {
+    const reportId = String(id || '').trim();
+    if (!reportId) throw new ApiError(400, 'id report wajib diisi');
+
+    const row = await weeklyReportRepository.findById(reportId);
+    if (!row) throw new ApiError(404, 'Weekly report tidak ditemukan');
+
+    const { aiEvaluation, isProvisional, reportJson } = payload || {};
+    const updates = {};
+
+    let baseJson = {};
+    if (row.report_json) {
+      try {
+        const parsed = typeof row.report_json === 'string'
+          ? JSON.parse(row.report_json)
+          : row.report_json;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          baseJson = { ...parsed };
+        }
+      } catch {
+        baseJson = {};
+      }
+    }
+
+    let nextJson = baseJson;
+    let jsonChanged = false;
+
+    if (reportJson !== undefined) {
+      if (!reportJson || typeof reportJson !== 'object' || Array.isArray(reportJson)) {
+        throw new ApiError(400, 'reportJson harus berupa object JSON');
+      }
+      nextJson = { ...reportJson };
+      jsonChanged = true;
+    }
+
+    if (aiEvaluation !== undefined) {
+      if (aiEvaluation !== null && typeof aiEvaluation !== 'string') {
+        throw new ApiError(400, 'aiEvaluation harus berupa string');
+      }
+      nextJson = {
+        ...nextJson,
+        aiEvaluation: aiEvaluation === null ? '' : aiEvaluation.trim(),
+      };
+      jsonChanged = true;
+    }
+
+    if (jsonChanged) {
+      updates.reportJson = nextJson;
+    }
+
+    if (isProvisional !== undefined) {
+      if (typeof isProvisional !== 'boolean') {
+        throw new ApiError(400, 'isProvisional wajib berupa boolean');
+      }
+      updates.isProvisional = isProvisional;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      throw new ApiError(
+        400,
+        'Minimal satu field (aiEvaluation, isProvisional, reportJson) harus diisi'
+      );
+    }
+
+    const updated = await weeklyReportRepository.update(reportId, updates);
+    return this.format(updated);
+  }
+
+  async delete(id) {
+    const reportId = String(id || '').trim();
+    if (!reportId) throw new ApiError(400, 'id report wajib diisi');
+    const row = await weeklyReportRepository.findById(reportId);
+    if (!row) throw new ApiError(404, 'Weekly report tidak ditemukan');
+    await weeklyReportRepository.delete(reportId);
   }
 
   async getByClientAndPeriod(clientId, weekNumber, periodStart) {

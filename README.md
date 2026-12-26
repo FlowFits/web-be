@@ -246,13 +246,13 @@ Header autentikasi wajib untuk endpoint ber-token:
 | | `GET` | `/api/v1/auth/me` | Bearer | Data profil user dari token |
 | | `POST` | `/api/v1/auth/logout` | Bearer | Logout sesi pengguna |
 | **Today Agregat** | `GET` | `/api/v1/today?clientId=&date=` | Bearer | **Single round-trip** data hari ini (workout, meal, logs, status) |
-| **Users** | `GET` | `/api/v1/users` | Trainer | Daftar semua user |
-| | `GET` | `/api/v1/users/:id` | Self/Trainer | Detail profil user |
-| | `POST` | `/api/v1/users` | Trainer | Pembuatan user baru oleh trainer |
-| | `PUT` | `/api/v1/users/:id` | Self/Trainer | Perbarui data user (`fullName`, `avatarUrl`, `fcmToken`) |
-| | `POST` | `/api/v1/users/:id/avatar` | Self/Trainer | Upload avatar (`multipart/form-data`, field `avatar`) ke Cloudinary |
-| | `DELETE` | `/api/v1/users/:id/avatar` | Self/Trainer | Hapus avatar user |
-| | `DELETE` | `/api/v1/users/:id` | Trainer | Hapus user |
+| **Users** | `GET` | `/api/v1/users?q=&role=&limit=&offset=` | Admin | Daftar user dengan filter & pagination (`{ users, pagination }`) |
+| | `GET` | `/api/v1/users/:id` | Self/Trainer/Admin | Detail profil user |
+| | `POST` | `/api/v1/users` | Admin | Buat user baru (role `ADMIN`/`TRAINER`/`CLIENT`) |
+| | `PUT` | `/api/v1/users/:id` | Self/Trainer/Admin | Perbarui profil; admin dapat mengubah `email`, `role`, `password` |
+| | `POST` | `/api/v1/users/:id/avatar` | Self/Trainer/Admin | Upload avatar (`multipart/form-data`, field `avatar`) ke Cloudinary |
+| | `DELETE` | `/api/v1/users/:id/avatar` | Self/Trainer/Admin | Hapus avatar user |
+| | `DELETE` | `/api/v1/users/:id` | Admin | Hapus user (guard admin terakhir & akun sendiri) |
 | **Health Profile**| `GET` | `/api/v1/health-profile?userId=` | Self/Trainer | Ambil profil kesehatan klien |
 | | `POST` | `/api/v1/health-profile` | Self/Trainer | Buat profil kesehatan |
 | | `PUT` | `/api/v1/health-profile` | Self/Trainer | Upsert profil kesehatan |
@@ -260,28 +260,31 @@ Header autentikasi wajib untuk endpoint ber-token:
 | **Trainer Clients**| `GET` | `/api/v1/trainer/clients` | Trainer | Daftar klien binaan + statistik kepatuhan 7 hari |
 | | `POST` | `/api/v1/trainer/clients` | Trainer | Tambahkan relasi trainer-klien |
 | | `DELETE` | `/api/v1/trainer/clients/:clientId` | Trainer | Hapus relasi klien dari trainer |
-| **Weekly Plans** | `GET` | `/api/v1/weekly-plans?clientId=` | Self/Trainer | Daftar rencana mingguan klien |
-| | `POST` | `/api/v1/weekly-plans` | Trainer | Buat rencana mingguan baru |
-| | `GET` | `/api/v1/weekly-plans/:id` | Self/Trainer | Detail lengkap rencana mingguan beserta item |
-| | `PUT` | `/api/v1/weekly-plans/:id/override` | Trainer | Override/modifikasi rencana oleh trainer |
-| | `PATCH` | `/api/v1/weekly-plans/:id/approve` | Trainer | Setujui (*approve*) rencana mingguan |
-| | `DELETE` | `/api/v1/weekly-plans/:id` | Trainer | Hapus rencana mingguan |
-| **Workout Plans** | `GET` | `/api/v1/workout-plans?weeklyPlanId=` | Self/Trainer | Daftar sesi workout per minggu |
-| | `POST` | `/api/v1/workout-plans` | Trainer | Buat sesi workout harian |
-| | `GET` | `/api/v1/workout-plans/:id` | Self/Trainer | Detail sesi workout beserta gerakan |
-| | `PUT` | `/api/v1/workout-plans/:id/items` | Trainer | Perbarui seluruh item gerakan dalam sesi |
-| | `DELETE` | `/api/v1/workout-plans/:id` | Trainer | Hapus sesi workout |
-| **Workout Items** | `GET` | `/api/v1/workout-items?workoutPlanId=` | Self/Trainer | Daftar item gerakan |
-| | `POST` | `/api/v1/workout-items` | Trainer | Tambah satu item gerakan |
-| | `DELETE` | `/api/v1/workout-items/:id` | Trainer | Hapus satu item gerakan |
-| **Meal Plans** | `GET` | `/api/v1/meal-plans?weeklyPlanId=` | Self/Trainer | Daftar target meal per minggu |
-| | `POST` | `/api/v1/meal-plans` | Trainer | Buat target nutrisi harian |
-| | `GET` | `/api/v1/meal-plans/:id` | Self/Trainer | Detail meal plan beserta menu |
-| | `PUT` | `/api/v1/meal-plans/:id/items` | Trainer | Perbarui seluruh menu dalam meal plan |
-| | `DELETE` | `/api/v1/meal-plans/:id` | Trainer | Hapus meal plan |
-| **Meal Items** | `GET` | `/api/v1/meal-items?mealPlanId=` | Self/Trainer | Daftar menu makanan |
-| | `POST` | `/api/v1/meal-items` | Trainer | Tambah satu item menu makanan |
-| | `DELETE` | `/api/v1/meal-items/:id` | Trainer | Hapus satu item menu |
+| **Weekly Plans** | `GET` | `/api/v1/weekly-plans?clientId=&trainerId=&limit=` | Self/Trainer/Admin | Admin melihat semua plan + filter; trainer melihat miliknya; klien hanya yang published |
+| | `POST` | `/api/v1/weekly-plans` | Admin/Trainer | Buat rencana mingguan baru (admin boleh isi `trainerId`) |
+| | `GET` | `/api/v1/weekly-plans/:id` | Self/Trainer/Admin | Detail lengkap rencana mingguan beserta item |
+| | `PUT` | `/api/v1/weekly-plans/:id/override` | Admin/Trainer | Override/modifikasi rencana |
+| | `PATCH` | `/api/v1/weekly-plans/:id/approve` | Admin/Trainer | Setujui (*approve*) rencana mingguan |
+| | `DELETE` | `/api/v1/weekly-plans/:id` | Admin/Trainer | Hapus rencana mingguan |
+| | `POST` | `/api/v1/weekly-plans/:id/publish` | Admin/Trainer | Publikasikan rencana mingguan |
+| | `POST` | `/api/v1/weekly-plans/:id/lock` | Admin/Trainer | Kunci rencana mingguan |
+| | `GET` | `/api/v1/weekly-plans/:id/versions` | Admin/Trainer | Riwayat versi rencana mingguan |
+| **Workout Plans** | `GET` | `/api/v1/workout-plans?weeklyPlanId=` | Self/Trainer/Admin | Daftar sesi workout per minggu |
+| | `POST` | `/api/v1/workout-plans` | Admin/Trainer | Buat sesi workout harian |
+| | `GET` | `/api/v1/workout-plans/:id` | Self/Trainer/Admin | Detail sesi workout beserta gerakan |
+| | `PUT` | `/api/v1/workout-plans/:id/items` | Admin/Trainer | Perbarui seluruh item gerakan dalam sesi |
+| | `DELETE` | `/api/v1/workout-plans/:id` | Admin/Trainer | Hapus sesi workout |
+| **Workout Items** | `GET` | `/api/v1/workout-items?workoutPlanId=` | Self/Trainer/Admin | Daftar item gerakan |
+| | `POST` | `/api/v1/workout-items` | Admin/Trainer | Tambah satu item gerakan |
+| | `DELETE` | `/api/v1/workout-items/:id` | Admin/Trainer | Hapus satu item gerakan |
+| **Meal Plans** | `GET` | `/api/v1/meal-plans?weeklyPlanId=` | Self/Trainer/Admin | Daftar target meal per minggu |
+| | `POST` | `/api/v1/meal-plans` | Admin/Trainer | Buat target nutrisi harian |
+| | `GET` | `/api/v1/meal-plans/:id` | Self/Trainer/Admin | Detail meal plan beserta menu |
+| | `PUT` | `/api/v1/meal-plans/:id/items` | Admin/Trainer | Perbarui seluruh menu dalam meal plan |
+| | `DELETE` | `/api/v1/meal-plans/:id` | Admin/Trainer | Hapus meal plan |
+| **Meal Items** | `GET` | `/api/v1/meal-items?mealPlanId=` | Self/Trainer/Admin | Daftar menu makanan |
+| | `POST` | `/api/v1/meal-items` | Admin/Trainer | Tambah satu item menu makanan |
+| | `DELETE` | `/api/v1/meal-items/:id` | Admin/Trainer | Hapus satu item menu |
 | **Daily Logs** | `GET` | `/api/v1/daily-logs?clientId=&date=\|days=` | Self/Trainer | Ambil riwayat log harian klien |
 | | `POST` | `/api/v1/daily-logs` | Self/Trainer | Upsert log harian (berat & langkah) |
 | | `POST` | `/api/v1/daily-logs/workout` | Self/Trainer | Toggle checklist penyelesaian latihan |
@@ -289,6 +292,21 @@ Header autentikasi wajib untuk endpoint ber-token:
 | | `GET` | `/api/v1/daily-logs/:id/workout-progress` | Self/Trainer | Progres checklist workout harian |
 | | `GET` | `/api/v1/daily-logs/:id/meal-progress` | Self/Trainer | Progres checklist meal harian |
 | **Client Stats** | `GET` | `/api/v1/clients/:clientId/stats?days=` | Self/Trainer | Riwayat tren bobot & rata-rata langkah |
+| **Weekly Reports** | `GET` | `/api/v1/weekly-reports?clientId=&limit=` | Self/Trainer/Admin | Admin tanpa `clientId` mendapat semua laporan; non-admin wajib `clientId` |
+| | `POST` | `/api/v1/weekly-reports/generate` | Admin/Trainer | Generate/refresh laporan dari plan published (`weeklyPlanId`, `force?`) |
+| | `GET` | `/api/v1/weekly-reports/:id` | Self/Trainer/Admin | Detail laporan mingguan |
+| | `PATCH` | `/api/v1/weekly-reports/:id` | Admin/Trainer | Update `aiEvaluation`, `isProvisional`, atau `reportJson` |
+| | `DELETE` | `/api/v1/weekly-reports/:id` | Admin/Trainer | Hapus laporan mingguan |
+| **Katalog Makanan** | `GET` | `/api/v1/foods?q=&menuType=&grams=&limit=&offset=` | Bearer | Cari katalog makanan + nutrisi per 100g/porsi |
+| | `GET` | `/api/v1/foods/:foodId` | Bearer | Detail makanan |
+| | `POST` | `/api/v1/foods` | Admin | Tambah makanan (`IDN-xxxx`/`MNU-xxxx` otomatis) |
+| | `PUT` | `/api/v1/foods/:foodId` | Admin | Perbarui makanan (validasi duplikat nama per menu) |
+| | `DELETE` | `/api/v1/foods/:foodId` | Admin | Hapus makanan dari katalog |
+| **Katalog Latihan** | `GET` | `/api/v1/exercises?q=&bodyPart=&equipment=&level=&exerciseType=&limit=&offset=` | Bearer | Cari katalog latihan + opsi filter |
+| | `GET` | `/api/v1/exercises/:exerciseId` | Bearer | Detail latihan |
+| | `POST` | `/api/v1/exercises` | Admin | Tambah latihan (`EX-xxxx` otomatis) |
+| | `PUT` | `/api/v1/exercises/:exerciseId` | Admin | Perbarui latihan (validasi nama unik) |
+| | `DELETE` | `/api/v1/exercises/:exerciseId` | Admin | Hapus latihan dari katalog |
 
 > 📖 **Dokumentasi Lengkap:**  
 > Untuk contoh payload JSON, skema respon rinci, error codes, dan integrasi Flutter/Next.js, silakan buka dokumen **[API_CONTRACT.md](API_CONTRACT.md)**.
